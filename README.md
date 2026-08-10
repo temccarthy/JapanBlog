@@ -14,6 +14,8 @@ Currently in the spec-driven design phase — no application code yet. Every fea
 - [004-drafting](specs/004-drafting/spec.md) — save/edit drafts before publishing
 - [005-threading](specs/005-threading/spec.md) — threaded comment replies
 - [006-posting-reminders](specs/006-posting-reminders/spec.md) — remind the author to post after a period of inactivity
+- [007-timeline-browsing](specs/007-timeline-browsing/spec.md) — sort, search, and paginate the timeline
+- [008-post-locations](specs/008-post-locations/spec.md) — attach locations to posts and view them on a map
 
 ## Tech stack
 

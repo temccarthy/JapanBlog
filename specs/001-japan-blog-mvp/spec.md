@@ -11,7 +11,7 @@ This spec (001) covers v1 — the smallest coherent version of the site: publish
 - I can post photos and text to the website, with a title and control over photo order.
 - Posts show up in a timeline and are easily viewable.
 - Readers can easily share a post with others via a link (still behind the password gate).
-- The site is gated by a single shared password (that I send out) to keep it away from bots/strangers.
+- The site is gated behind a single login page: a shared reader password (that I send out) keeps it away from bots/strangers, and a separate author password grants me posting/management access.
 - Readers can find a way to reach me directly (e.g. email/phone), even before comments (002) exist.
 - The site has an About page with context that isn't regular post content (e.g. who I am, what this trip/blog is).
 
@@ -112,3 +112,4 @@ existing data, not a thing with its own fields or storage:
 - **005-threading** — upgrade comments to support threaded/nested replies.
 - **006-posting-reminders** — remind the author to post after a configurable period of inactivity.
 - **007-timeline-browsing** — sort, search, and paginate the timeline.
+- **008-post-locations** — attach locations to posts and view them on a map.
