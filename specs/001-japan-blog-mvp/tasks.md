@@ -124,24 +124,46 @@ Depends on Phases 2–4.
 
 Depends on Phase 5 (needs a `postId` to attach photos to).
 
-- [ ] T029 [P] Client-side re-encode utility — canvas downscale to ~2000px
-      long edge, convert to JPEG/WebP, strips EXIF
-- [ ] T030 `app/api/photos/upload/route.ts` — `handleUpload`
+- [x] T029 [P] `lib/re-encode-photo.ts` — canvas downscale to ~2000px long
+      edge, convert to JPEG, strips EXIF (orientation applied as a pixel
+      rotation first via `imageOrientation: "from-image"`, so downscaled
+      photos aren't sideways). **Addition:** Chrome/Firefox can't decode
+      HEIC via `createImageBitmap` at all (only Safari has OS-level HEIC
+      support) — added `heic-to` (actively maintained WASM libheif decoder;
+      the more commonly-referenced `heic2any` hasn't been touched since
+      2023) to decode HEIC to a bitmap first, then it feeds the same
+      downscale/encode path.
+- [x] T030 `app/api/photos/upload/route.ts` — `handleUpload`
       `onBeforeGenerateToken`: verify author session before minting token,
       set `allowedContentTypes: ['image/jpeg','image/webp']`,
       `maximumSizeInBytes`, `addRandomSuffix: true`; `onUploadCompleted` is a
-      no-op 200 (excluded from middleware matcher via T018)
-- [ ] T031 Server Action `insertPhoto` — validates `blobUrl` hostname matches
-      the Blob store domain, inserts Photo row with `position`
-- [ ] T032 Photo upload UI in edit page — client SDK `upload()` call per
-      photo, individual per-photo status/retry, partial failure never blocks
-      publish
-- [ ] T033 Reorder UI — up/down buttons per photo; Server Action rewrites the
-      full `position` set for that post's photos
-- [ ] T034 Per-photo delete — Server Action calls `del()` on that photo's
-      Blob URL before removing its row
-- [ ] T035 `next.config` — `images.remotePatterns` set to the Blob hostname;
-      render photos via `next/image` with explicit `sizes`
+      no-op 200 (excluded from middleware matcher via T018 — verified via
+      curl, and that an unauthenticated well-formed token request is
+      correctly rejected)
+- [x] T031 Server Action `insertPhoto` (`lib/actions/photos.ts`) — validates
+      `blobUrl` hostname ends with `.blob.vercel-storage.com` (same suffix
+      @vercel/blob's own SDK validates internally), inserts Photo row with
+      `position`
+- [x] T032 Photo upload UI (`PhotoManager.tsx`) — client SDK `upload()` call
+      per photo, individual per-photo status/retry, partial failure never
+      blocks publish. Confirmed working (JPEG and HEIC, after the heic-to
+      addition) by the user.
+- [x] T033 Reorder UI — up/down buttons per photo; Server Action rewrites
+      the full `position` set for that post's photos. Confirmed working.
+      State is owned client-side (plain `useState`, not synced via
+      `router.refresh()`/`revalidatePath`) with rollback on a failed
+      mutation — avoids fighting Next's own post-Server-Action view
+      reconciliation with a second, redundant source of truth.
+- [x] T034 Per-photo delete — Server Action calls `del()` on that photo's
+      Blob URL before removing its row. Confirmed working.
+- [x] T035 `next.config` — `images.remotePatterns` set to
+      `*.public.blob.vercel-storage.com`; renders via `next/image` with
+      explicit `sizes`. **Deviation:** rendered `unoptimized` — photos are
+      already downscaled/compressed client-side (T029) so Next's Image
+      Optimizer is redundant rework, and its new (Next 16) SSRF guard on
+      resolved IPs false-positived on a NAT64 address in local dev
+      (`dangerouslyAllowLocalIP` is documented as "only for private
+      networks," which isn't this).
 
 ## Phase 7: Reader-facing routes
 

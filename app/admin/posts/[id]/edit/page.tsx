@@ -1,10 +1,11 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { posts } from "@/lib/db/schema";
+import { photos, posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { publishPost, deletePost } from "@/lib/actions/posts";
 import EditPostForm from "./EditPostForm";
+import PhotoManager from "./PhotoManager";
 
 export default async function EditPostPage({
   params,
@@ -19,10 +20,21 @@ export default async function EditPostPage({
     notFound();
   }
 
+  const postPhotos = await db
+    .select({ id: photos.id, blobUrl: photos.blobUrl, position: photos.position })
+    .from(photos)
+    .where(eq(photos.postId, id))
+    .orderBy(asc(photos.position));
+
   return (
     <main className="mx-auto max-w-lg px-4 py-16">
       <h1 className="text-xl font-semibold mb-6">Edit post</h1>
       <EditPostForm postId={post.id} title={post.title} body={post.body} />
+
+      <div className="mt-8 pt-6 border-t">
+        <h2 className="text-lg font-semibold mb-4">Photos</h2>
+        <PhotoManager key={post.id} postId={post.id} photos={postPhotos} />
+      </div>
 
       <div className="mt-8 pt-6 border-t flex items-center gap-4">
         {post.publishedAt ? (
