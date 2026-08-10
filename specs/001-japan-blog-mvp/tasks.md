@@ -30,17 +30,17 @@ tasks in the same phase — everything else is sequential as listed.
 
 ## Phase 2: Foundational — DB schema
 
-- [ ] T007 `lib/db/schema.ts` — `Post` table: `id` (uuid), `title`, `body`
+- [x] T007 `lib/db/schema.ts` — `Post` table: `id` (uuid), `title`, `body`
       (raw markdown text), `publishedAt` (nullable timestamp), `createdAt`,
       `updatedAt`
-- [ ] T008 `lib/db/schema.ts` — `Photo` table: `id`, `postId` (FK → Post,
+- [x] T008 `lib/db/schema.ts` — `Photo` table: `id`, `postId` (FK → Post,
       `ON DELETE CASCADE`), `blobUrl`, `position` (integer)
 - [ ] ~~T009 `lib/db/schema.ts` — `login_attempts` table (IP, timestamp), only
       needed if T006 finds Firewall unavailable on Hobby~~ Skipped — T006
       confirmed Firewall is available on Hobby.
-- [ ] T010 Generate and run the initial migration (`drizzle-kit`, direct
+- [x] T010 Generate and run the initial migration (`drizzle-kit`, direct
       connection string)
-- [ ] T011 `lib/db/index.ts` — Drizzle client via `drizzle-orm/neon-http`
+- [x] T011 `lib/db/index.ts` — Drizzle client via `drizzle-orm/neon-http`
       against the **pooled** connection string, for runtime use
 
 ## Phase 3: Foundational — Auth & password gate
@@ -50,7 +50,7 @@ Everything reader- or author-facing depends on this phase.
 - [x] T012 `scripts/hash-password.ts` (one-off local tool, not shipped) —
       generate bcrypt hashes at cost factor 11 for the reader and author
       passwords
-- [ ] T013 `lib/session.ts` — iron-session config: cookie payload
+- [x] T013 `lib/session.ts` — iron-session config: cookie payload
       `{ role: 'reader' | 'author' }`, `httpOnly: true`, `secure` in
       production, `sameSite: 'lax'`, `cookieOptions.maxAge: undefined`,
       `ttl: 30 days`
@@ -60,44 +60,64 @@ Everything reader- or author-facing depends on this phase.
       available.
 - [ ] ~~T015 [P] `tests/unit/rate-limit.test.ts` — unit test the lockout
       cadence math (plan §8)~~ Skipped — Firewall available.
-- [ ] T016 `app/login/route.ts` (Node runtime) — lockout check **before**
-      bcrypt; compares submitted password against **both** hashes
-      unconditionally; issues session cookie on match
-- [ ] T017 `app/login/page.tsx` — password form, `noindex` meta tag, no
-      contact info rendered here
-- [ ] T018 `middleware.ts` — decrypts session cookie (Edge-compatible),
-      enforces role (`/admin/*` → author), redirects to
-      `/login?next=<path>`; open-redirect guard via `new URL(next,
-      origin)` origin comparison (rejects `https://evil.com`, `//evil.com`,
-      and rejects `next === '/login'`); matcher excludes
-      `/_next/static`, `/_next/image`, favicon, `/robots.txt`,
-      `/api/photos/upload`
-- [ ] T019 `logout` Server Action — clears session cookie
+- [x] T016 `lib/actions/auth.ts` `login` Server Action (Node runtime) —
+      compares submitted password against **both** hashes unconditionally;
+      issues session cookie on match. **Deviation from plan:** implemented
+      as a Server Action, not `app/login/route.ts` — this Next.js version
+      hard-errors if `route.ts` and `page.tsx` coexist at the same segment.
+      Server Action gets Next's built-in Origin check for free and needs no
+      middleware matcher changes, since `/login` is already unguarded.
+- [x] T017 `app/login/page.tsx` + `LoginForm.tsx` — password form, `noindex`
+      meta tag, no contact info rendered here
+- [x] T018 `proxy.ts` — decrypts session cookie (Edge-compatible), enforces
+      role (`/admin/*` → author), redirects to `/login?next=<path>`;
+      open-redirect guard (`lib/safe-redirect.ts`, shared with the login
+      action) via `new URL(next, origin)` origin comparison (rejects
+      `https://evil.com`, `//evil.com`, `/\evil.com`, and rejects `next ===
+      '/login'`); matcher excludes `/_next/static`, `/_next/image`,
+      favicon, `/robots.txt`, `/api/photos/upload`. **Deviation from
+      plan:** file is `proxy.ts`, not `middleware.ts` — Next.js 16
+      deprecated and renamed the convention; `middleware.ts` still works
+      but warns and will eventually be removed.
+- [x] T019 `logout` Server Action (`lib/actions/auth.ts`) — clears session
+      cookie
 
 ## Phase 4: Foundational — Sanitization
 
-- [ ] T020 [P] `lib/sanitize.ts` — Markdown → HTML at render time via
-      `rehype-sanitize` allowlist
-- [ ] T021 [P] `tests/unit/sanitize.test.ts` — verify `<script>` and
-      event-handler attributes are stripped, normal Markdown output survives
+- [x] T020 [P] `lib/sanitize.ts` — `SanitizedMarkdown` component, Markdown →
+      HTML at render time via `rehype-sanitize`'s default allowlist.
+      **Addition beyond T002's dependency list:** also installed and wired
+      `rehype-raw`. Verified empirically that without it, react-markdown
+      already escapes embedded HTML as text before rehype-sanitize ever
+      sees it — making the sanitizer a no-op against literal `<script>` in
+      Markdown source, which contradicts plan §5's stated threat model.
+      `rehype-raw` parses that HTML into the tree first so rehype-sanitize
+      has something real to allowlist against.
+- [x] T021 [P] `tests/unit/sanitize.test.ts` — verify `<script>` and
+      event-handler attributes are stripped, normal Markdown output
+      survives. Added `vitest.config.ts` + `npm test` script (didn't exist
+      yet) to make this runnable — all 4 cases pass.
 
 ## Phase 5: Author posting (Post CRUD)
 
 Depends on Phases 2–4.
 
-- [ ] T022 Server Action `createPost` — title required, validated
-      server-side (non-empty), creates row with `publishedAt: null`
-- [ ] T023 `app/admin/new/page.tsx` — title-only form, submits to
-      `createPost`, redirects to the new post's edit page
-- [ ] T024 `app/admin/posts/[id]/edit/page.tsx` — edit title/body form
-      (photo UI added in Phase 6); independently re-verifies author role
-      (defense in depth, not just middleware)
-- [ ] T025 Server Action `updatePost` — edits title/body
-- [ ] T026 Server Action `publishPost` — sets `publishedAt`
-- [ ] T027 Server Action `deletePost` — deletes the Post row (DB cascade
+- [x] T022 Server Action `createPost` (`lib/actions/posts.ts`) — title
+      required, validated server-side (non-empty), creates row with
+      `publishedAt: null`
+- [x] T023 `app/admin/new/page.tsx` + `NewPostForm.tsx` — title-only form,
+      submits to `createPost`, redirects to the new post's edit page
+- [x] T024 `app/admin/posts/[id]/edit/page.tsx` — edit title/body form
+      (photo UI added in Phase 6); independently re-verifies author role via
+      `lib/require-author.ts` (defense in depth, not just middleware)
+- [x] T025 Server Action `updatePost` — edits title/body
+- [x] T026 Server Action `publishPost` — sets `publishedAt`
+- [x] T027 Server Action `deletePost` — deletes the Post row (DB cascade
       removes Photo rows) and issues `del()` against each photo's Blob URL
-      in the same action
-- [ ] T028 `app/admin/page.tsx` — lists **all** posts (published +
+      in the same action. Verified DB-layer insert/update/publish/cascade-
+      delete directly against Neon; full UI flow (create → edit → publish →
+      delete) confirmed working by the user in a real browser.
+- [x] T028 `app/admin/page.tsx` — lists **all** posts (published +
       unpublished) with edit/delete/publish entry points
 
 ## Phase 6: Photo upload pipeline
