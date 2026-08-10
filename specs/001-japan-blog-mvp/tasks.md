@@ -169,17 +169,28 @@ Depends on Phase 5 (needs a `postId` to attach photos to).
 
 Depends on Phases 2–6 (needs published posts with photos to show).
 
-- [ ] T036 `app/page.tsx` (timeline) — query `publishedAt IS NOT NULL`, order
-      `publishedAt DESC`, one representative (first-position) photo per post
-- [ ] T037 `app/posts/[id]/page.tsx` — reader sees published post or 404;
-      author sees the same route as a preview if unpublished (independently
-      re-verifies role, not just middleware)
-- [ ] T038 Copy-link button on the post page
-- [ ] T039 [P] `app/about/page.tsx` — static About content as a Markdown
-      file/component in the repo, not a DB row
-- [ ] T040 Authenticated-layout footer/header — renders contact info (visible
-      to any signed-in reader or author) and the form that posts to the
-      `logout` action; absent from `/login`
+- [x] T036 `app/(authenticated)/page.tsx` (timeline) — query `publishedAt IS
+      NOT NULL`, order `publishedAt DESC`, one representative (first-
+      position) photo per post, batched in one query (not N+1). **Bug
+      caught by the build output:** with no dynamic API used, Next
+      statically prerendered this page at build time — new posts wouldn't
+      show without a redeploy. Fixed with `export const dynamic =
+      "force-dynamic"`.
+- [x] T037 `app/(authenticated)/posts/[id]/page.tsx` — reader sees
+      published post or 404; author sees the same route as a preview if
+      unpublished (independently re-verifies role via `getSession()`, not
+      just proxy.ts)
+- [x] T038 Copy-link button (`CopyLinkButton.tsx`) on the post page
+- [x] T039 [P] `app/(authenticated)/about/page.tsx` — static About content
+      as a Markdown string rendered through the same `SanitizedMarkdown`
+      component as posts, not a DB row. Real content filled in by the user.
+- [x] T040 `app/(authenticated)/layout.tsx` — footer/header shown only
+      within a new `(authenticated)` route group (moved the timeline,
+      posts, admin routes into it; `/login` stays outside, so it renders
+      via the root layout with no header/footer/contact info at all — not
+      just visually hidden). Footer renders real contact info and the form
+      that posts to `logout`; header adds Timeline/About/Admin nav so About
+      is actually reachable.
 
 ## Phase 8: Privacy posture & styling
 
