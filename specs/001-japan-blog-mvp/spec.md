@@ -21,14 +21,14 @@ This spec (001) covers v1 — the smallest coherent version of the site: publish
 - Text-based or time-based search/filtering of posts.
 - Individual reader accounts/logins.
   - Cookies and sign-in remembering so users don't need to sign in every time
-  - Note for Plan phase: implement v1 auth (shared password + author password) using a normal session-based approach rather than a hardcoded check, so it can be extended to per-account login later without a rewrite.
+- Note for Plan phase: implement v1 auth as a single login surface where the password entered determines role/access level (reader vs. author), using a normal session-based approach rather than a hardcoded check — this is the shape a real accounts system would take later, so extending it (rather than replacing it) should be possible.
 - SMS and/or web push notifications as an alternative to email digest (SMS has per-message/international cost and needs opt-out handling; web push is free but restricted on iOS unless the site is installed to the home screen).
 - Bug reporting or feature requests
 
 ## 4. User Scenarios
 <!-- Short narratives: "As a ___, I ___." -->
 - As the author, I write a post and upload several photos in one sitting, then publish it.
-- As the author, I input a separate password to view a different page to post my photos and text.
+- As the author, I log in through the same landing page as readers, using my own password, which grants me access to write and manage posts.
 - As a first-time reader, I receive a link and a shared password from the author, open the site, enter the password, and land on the timeline of posts.
 - As a reader, I open a link to a specific post shared by someone else, and I'm prompted for the password before viewing it.
 - As a reader, I find the author's contact info (e.g. email or phone) displayed on the site and use it to reach out directly.
@@ -47,17 +47,21 @@ The system must
 - allow the author to specify image order
 - sanitize user input coming from the author on posts
 
-<!-- Sharing -->
+<!-- timeline -->
+The system must
+- display all published posts in a timeline, newest first
+- give each post its own dedicated page
+
+<!-- sharing -->
 The system must
 - allow users to share posts via link
 - prompt users for the password before viewing content reached via a shared link
 
 <!-- password page -->
 The system must
-- prompt users for a password on the landing page
-- allow readers who enter the reader password to view posts and the timeline
-- allow the author to authenticate using a separate author password
-- allow the author to view the timeline and posts
+- prompt any visitor for a password on a single shared landing page, used by both readers and the author
+- grant reader-level access (view posts and the timeline) when the reader password is entered
+- grant author-level access (reader-level access, plus the ability to create/edit/publish posts and perform other site maintenance) when the author password is entered
 
 <!-- contact info -->
 The system must
@@ -77,12 +81,16 @@ See [constitution.md](../constitution.md) for cross-cutting principles that appl
 - **Post** — title, date, body text, ordered list of Photos.
 - **Photo** — image data, order/position, belongs to one Post.
 
-Not modeled as entities (no multiple instances, no independent lifecycle —
-these are config/static content, likely edited directly rather than through
-a data-driven UI):
+Not modeled as entities — config/static content, no multiple instances or
+independent lifecycle, likely edited directly rather than through a
+data-driven UI:
 - Reader password, author password
 - Author contact info (email/phone)
 - About page content
+
+Not modeled as an entity for a different reason — a derived view over
+existing data, not a thing with its own fields or storage:
+- Timeline (all Posts, sorted by date — nothing to store beyond Post itself)
 
 ## 8. Success Criteria
 <!-- How you'd know it worked. Concrete and checkable. -->
@@ -90,6 +98,7 @@ a data-driven UI):
 - A reader can go from receiving a link to reading a post in 2 clicks or fewer.
 - A reader can get a link to a post to share in 1 click
 - A first-time reader can get past the password gate without confusion or needing help from the author.
+- After entering the password, a reader can see the full list of published posts, newest first.
 
 
 ## 9. Open Questions
@@ -102,3 +111,4 @@ a data-driven UI):
 - **004-drafting** — save/view/edit drafts before publishing.
 - **005-threading** — upgrade comments to support threaded/nested replies.
 - **006-posting-reminders** — remind the author to post after a configurable period of inactivity.
+- **007-timeline-browsing** — sort, search, and paginate the timeline.
