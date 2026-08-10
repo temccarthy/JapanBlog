@@ -18,7 +18,6 @@ This spec (001) covers v1 — the smallest coherent version of the site: publish
 ## 3. Non-Goals
 <!-- Explicitly out of scope, not currently committed to any version. -->
 - Video/other media beyond photos and text.
-- Text-based or time-based search/filtering of posts.
 - Individual reader accounts/logins.
   - Cookies and sign-in remembering so users don't need to sign in every time
 - Note for Plan phase: implement v1 auth as a single login surface where the password entered determines role/access level (reader vs. author), using a normal session-based approach rather than a hardcoded check — this is the shape a real accounts system would take later, so extending it (rather than replacing it) should be possible.
