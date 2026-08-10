@@ -20,3 +20,10 @@ Currently in the spec-driven design phase — no application code yet. Every fea
 ## Tech stack
 
 Next.js (planned — implementation not yet started).
+
+## Local development
+
+Once app code exists: `next dev`, point `.env.local` at the real (remote) Neon
+and Blob credentials, and edit away — Fast Refresh updates the browser
+immediately on save. No proxy or local backend needed; Server
+Components/Actions run in the dev server itself and call Neon/Blob directly.
