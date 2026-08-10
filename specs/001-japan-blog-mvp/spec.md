@@ -69,6 +69,7 @@ The system must
 
 ## 6. Non-Functional Requirements
 <!-- Qualities: performance, simplicity, durability, accessibility. -->
+See [constitution.md](../constitution.md) for cross-cutting principles that apply to this spec (responsive, low cost, reader privacy, sustainable maintenance).
 
 
 ## 7. Key Entities
