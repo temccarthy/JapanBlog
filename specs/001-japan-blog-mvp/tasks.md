@@ -7,23 +7,26 @@ tasks in the same phase — everything else is sequential as listed.
 
 ## Phase 1: Setup
 
-- [ ] T001 Init Next.js project (App Router, TypeScript, Tailwind)
-- [ ] T002 Install dependencies: `drizzle-orm`, `@neondatabase/serverless`,
+- [x] T001 Init Next.js project (App Router, TypeScript, Tailwind)
+- [x] T002 Install dependencies: `drizzle-orm`, `@neondatabase/serverless`,
       `drizzle-kit`, `iron-session`, `bcryptjs`, `@vercel/blob`, a Markdown
       pipeline (`remark`/`react-markdown`), `rehype-sanitize`, `vitest`,
       `@playwright/test`
-- [ ] T003 Create Neon project and Vercel Blob store; record pooled and
+- [x] T003 Create Neon project and Vercel Blob store; record pooled and
       direct `DATABASE_URL`s and `BLOB_READ_WRITE_TOKEN`
-- [ ] T004 `.env.example` documenting `READER_PASSWORD_HASH`,
+- [x] T004 `.env.example` documenting `READER_PASSWORD_HASH`,
       `AUTHOR_PASSWORD_HASH`, `SESSION_SECRET`, `DATABASE_URL`,
       `BLOB_READ_WRITE_TOKEN` (plan §3 secrets table) — no `NEXT_PUBLIC_`
       prefixes
-- [ ] T005 `drizzle.config.ts` — migrations run locally against the **direct**
+- [x] T005 `drizzle.config.ts` — migrations run locally against the **direct**
       Neon connection string, never checked into a Vercel env var
-- [ ] T006 **Dashboard check (blocking, do before building §2/§3 further):**
+- [x] T006 **Dashboard check (blocking, do before building §2/§3 further):**
       confirm Neon/Blob free-tier figures and whether Vercel Firewall
       rate-limiting is available on the Hobby plan (plan §2 note) — this
-      decides whether T024/T025 (fallback rate limiter) are needed at all
+      decides whether T009/T014/T015 (fallback rate limiter) are needed at
+      all. **Confirmed 2026-08-10: Firewall rate-limiting is available on
+      Hobby — fallback rate limiter (T009, T014, T015) is skipped; a Firewall
+      rule on `/login` is used instead.**
 
 ## Phase 2: Foundational — DB schema
 
@@ -32,8 +35,9 @@ tasks in the same phase — everything else is sequential as listed.
       `updatedAt`
 - [ ] T008 `lib/db/schema.ts` — `Photo` table: `id`, `postId` (FK → Post,
       `ON DELETE CASCADE`), `blobUrl`, `position` (integer)
-- [ ] T009 `lib/db/schema.ts` — `login_attempts` table (IP, timestamp), only
-      needed if T006 finds Firewall unavailable on Hobby
+- [ ] ~~T009 `lib/db/schema.ts` — `login_attempts` table (IP, timestamp), only
+      needed if T006 finds Firewall unavailable on Hobby~~ Skipped — T006
+      confirmed Firewall is available on Hobby.
 - [ ] T010 Generate and run the initial migration (`drizzle-kit`, direct
       connection string)
 - [ ] T011 `lib/db/index.ts` — Drizzle client via `drizzle-orm/neon-http`
@@ -43,18 +47,19 @@ tasks in the same phase — everything else is sequential as listed.
 
 Everything reader- or author-facing depends on this phase.
 
-- [ ] T012 `scripts/hash-password.ts` (one-off local tool, not shipped) —
+- [x] T012 `scripts/hash-password.ts` (one-off local tool, not shipped) —
       generate bcrypt hashes at cost factor 11 for the reader and author
       passwords
 - [ ] T013 `lib/session.ts` — iron-session config: cookie payload
       `{ role: 'reader' | 'author' }`, `httpOnly: true`, `secure` in
       production, `sameSite: 'lax'`, `cookieOptions.maxAge: undefined`,
       `ttl: 30 days`
-- [ ] T014 [P] `lib/rate-limit.ts` — pure lockout-check function against
+- [ ] ~~T014 [P] `lib/rate-limit.ts` — pure lockout-check function against
       `login_attempts` (generous threshold, e.g. 10/15min; prunes old rows on
-      write) — only if T006 requires the fallback
-- [ ] T015 [P] `tests/unit/rate-limit.test.ts` — unit test the lockout
-      cadence math (plan §8)
+      write) — only if T006 requires the fallback~~ Skipped — Firewall
+      available.
+- [ ] ~~T015 [P] `tests/unit/rate-limit.test.ts` — unit test the lockout
+      cadence math (plan §8)~~ Skipped — Firewall available.
 - [ ] T016 `app/login/route.ts` (Node runtime) — lockout check **before**
       bcrypt; compares submitted password against **both** hashes
       unconditionally; issues session cookie on match
@@ -162,10 +167,8 @@ Depends on Phases 2–7 being functionally complete.
 
 ## Phase 10: Launch polish
 
-- [ ] T052 If T006 found Firewall unavailable: confirm the `login_attempts`
-      fallback's HTTP-layer blocking behavior manually (cadence math is
-      already unit-tested in T015); if Firewall is available, verify its
-      rule manually via the dashboard instead
+- [ ] T052 Firewall confirmed available (T006) — verify the `/login`
+      rate-limit rule manually via the Vercel dashboard
 - [ ] T053 Manual pass per plan §8 (no automated coverage needed): timeline
       rendering, photo upload/ordering UI end-to-end, About page content
 - [ ] T054 Time a full author flow (write post, upload photos, publish)
