@@ -194,10 +194,20 @@ Depends on Phases 2–6 (needs published posts with photos to show).
 
 ## Phase 8: Privacy posture & styling
 
-- [ ] T041 [P] `public/robots.txt` — disallow all crawling
-- [ ] T042 [P] `noindex` meta tag applied across all pages (esp. `/login`)
-- [ ] T043 [P] Responsive layout pass — Tailwind default breakpoints applied
-      to timeline, post page, admin pages, About page
+- [x] T041 [P] `public/robots.txt` — disallow all crawling. Verified served
+      (200, not redirected — excluded from both the auth matcher and
+      middleware entirely).
+- [x] T042 [P] `noindex` meta tag applied across all pages (esp. `/login`).
+      Set once in `app/(authenticated)/layout.tsx` — Metadata merges down
+      the tree, so it covers every page in that route group without
+      repeating it per-page; `/login` already had its own from T017.
+      Verified present in the rendered HTML.
+- [x] T043 [P] Responsive layout pass — Tailwind default breakpoints applied
+      to timeline, post page, admin pages, About page. Fixed flex-row
+      layouts that could overflow on narrow screens (admin list rows,
+      timeline list items, the footer) by stacking them below `sm:`, and
+      added `w-full` to form inputs/textarea across Login/NewPost/EditPost
+      forms that had no explicit width (browser default input sizing).
 
 ## Phase 9: E2E testing (password gate)
 

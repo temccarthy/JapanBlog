@@ -19,7 +19,7 @@ export default function LoginForm({ next }: { next: string }) {
           required
           autoFocus
           autoComplete="current-password"
-          className="border rounded px-3 py-2"
+          className="border rounded px-3 py-2 w-full"
         />
       </label>
       {state.error && (

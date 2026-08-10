@@ -33,12 +33,12 @@ export default async function AdminPage() {
         {allPosts.map((post) => (
           <li
             key={post.id}
-            className="border rounded px-4 py-3 flex items-center justify-between gap-4"
+            className="border rounded px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4"
           >
-            <div>
+            <div className="min-w-0">
               <Link
                 href={`/admin/posts/${post.id}/edit`}
-                className="font-medium underline"
+                className="font-medium underline block truncate"
               >
                 {post.title}
               </Link>

@@ -29,7 +29,7 @@ export default function EditPostForm({
           name="title"
           defaultValue={title}
           required
-          className="border rounded px-3 py-2"
+          className="border rounded px-3 py-2 w-full"
         />
       </label>
       <label className="flex flex-col gap-1">
@@ -38,7 +38,7 @@ export default function EditPostForm({
           name="body"
           defaultValue={body}
           rows={16}
-          className="border rounded px-3 py-2 font-mono text-sm"
+          className="border rounded px-3 py-2 font-mono text-sm w-full"
         />
       </label>
       {state.error && (

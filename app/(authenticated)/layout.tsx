@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { logout } from "@/lib/actions/auth";
+
+// Applies to every page in this route group (Metadata merges down the
+// tree) — the whole site stays out of search indexes, not just /login.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 // Contact info + logout render here, not on /login — this is the
 // "authenticated route group" plan.md §6 describes: visible on every page
@@ -26,7 +33,7 @@ export default async function AuthenticatedLayout({
 
       <div className="flex-1 flex flex-col">{children}</div>
 
-      <footer className="border-t px-4 py-6 mt-12 text-sm text-gray-600 flex items-center justify-between">
+      <footer className="border-t px-4 py-6 mt-12 text-sm text-gray-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <p>
           {process.env.AUTHOR_EMAIL} · {process.env.AUTHOR_PHONE_US}
         </p>

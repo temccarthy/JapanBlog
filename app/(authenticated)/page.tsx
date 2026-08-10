@@ -69,7 +69,7 @@ export default async function TimelinePage() {
                     />
                   </div>
                 )}
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium underline">{post.title}</p>
                   <p className="text-sm text-gray-600">
                     {post.publishedAt?.toLocaleDateString()}
