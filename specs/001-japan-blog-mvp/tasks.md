@@ -1,0 +1,172 @@
+# Tasks: Japan Trip Blog — v1 (MVP)
+
+Derived from [plan.md](plan.md) and [spec.md](spec.md). Tasks are ordered so
+each phase's prerequisites are complete before it starts. `[P]` marks tasks
+that touch disjoint files and can be done in any order relative to other `[P]`
+tasks in the same phase — everything else is sequential as listed.
+
+## Phase 1: Setup
+
+- [ ] T001 Init Next.js project (App Router, TypeScript, Tailwind)
+- [ ] T002 Install dependencies: `drizzle-orm`, `@neondatabase/serverless`,
+      `drizzle-kit`, `iron-session`, `bcryptjs`, `@vercel/blob`, a Markdown
+      pipeline (`remark`/`react-markdown`), `rehype-sanitize`, `vitest`,
+      `@playwright/test`
+- [ ] T003 Create Neon project and Vercel Blob store; record pooled and
+      direct `DATABASE_URL`s and `BLOB_READ_WRITE_TOKEN`
+- [ ] T004 `.env.example` documenting `READER_PASSWORD_HASH`,
+      `AUTHOR_PASSWORD_HASH`, `SESSION_SECRET`, `DATABASE_URL`,
+      `BLOB_READ_WRITE_TOKEN` (plan §3 secrets table) — no `NEXT_PUBLIC_`
+      prefixes
+- [ ] T005 `drizzle.config.ts` — migrations run locally against the **direct**
+      Neon connection string, never checked into a Vercel env var
+- [ ] T006 **Dashboard check (blocking, do before building §2/§3 further):**
+      confirm Neon/Blob free-tier figures and whether Vercel Firewall
+      rate-limiting is available on the Hobby plan (plan §2 note) — this
+      decides whether T024/T025 (fallback rate limiter) are needed at all
+
+## Phase 2: Foundational — DB schema
+
+- [ ] T007 `lib/db/schema.ts` — `Post` table: `id` (uuid), `title`, `body`
+      (raw markdown text), `publishedAt` (nullable timestamp), `createdAt`,
+      `updatedAt`
+- [ ] T008 `lib/db/schema.ts` — `Photo` table: `id`, `postId` (FK → Post,
+      `ON DELETE CASCADE`), `blobUrl`, `position` (integer)
+- [ ] T009 `lib/db/schema.ts` — `login_attempts` table (IP, timestamp), only
+      needed if T006 finds Firewall unavailable on Hobby
+- [ ] T010 Generate and run the initial migration (`drizzle-kit`, direct
+      connection string)
+- [ ] T011 `lib/db/index.ts` — Drizzle client via `drizzle-orm/neon-http`
+      against the **pooled** connection string, for runtime use
+
+## Phase 3: Foundational — Auth & password gate
+
+Everything reader- or author-facing depends on this phase.
+
+- [ ] T012 `scripts/hash-password.ts` (one-off local tool, not shipped) —
+      generate bcrypt hashes at cost factor 11 for the reader and author
+      passwords
+- [ ] T013 `lib/session.ts` — iron-session config: cookie payload
+      `{ role: 'reader' | 'author' }`, `httpOnly: true`, `secure` in
+      production, `sameSite: 'lax'`, `cookieOptions.maxAge: undefined`,
+      `ttl: 30 days`
+- [ ] T014 [P] `lib/rate-limit.ts` — pure lockout-check function against
+      `login_attempts` (generous threshold, e.g. 10/15min; prunes old rows on
+      write) — only if T006 requires the fallback
+- [ ] T015 [P] `tests/unit/rate-limit.test.ts` — unit test the lockout
+      cadence math (plan §8)
+- [ ] T016 `app/login/route.ts` (Node runtime) — lockout check **before**
+      bcrypt; compares submitted password against **both** hashes
+      unconditionally; issues session cookie on match
+- [ ] T017 `app/login/page.tsx` — password form, `noindex` meta tag, no
+      contact info rendered here
+- [ ] T018 `middleware.ts` — decrypts session cookie (Edge-compatible),
+      enforces role (`/admin/*` → author), redirects to
+      `/login?next=<path>`; open-redirect guard via `new URL(next,
+      origin)` origin comparison (rejects `https://evil.com`, `//evil.com`,
+      and rejects `next === '/login'`); matcher excludes
+      `/_next/static`, `/_next/image`, favicon, `/robots.txt`,
+      `/api/photos/upload`
+- [ ] T019 `logout` Server Action — clears session cookie
+
+## Phase 4: Foundational — Sanitization
+
+- [ ] T020 [P] `lib/sanitize.ts` — Markdown → HTML at render time via
+      `rehype-sanitize` allowlist
+- [ ] T021 [P] `tests/unit/sanitize.test.ts` — verify `<script>` and
+      event-handler attributes are stripped, normal Markdown output survives
+
+## Phase 5: Author posting (Post CRUD)
+
+Depends on Phases 2–4.
+
+- [ ] T022 Server Action `createPost` — title required, validated
+      server-side (non-empty), creates row with `publishedAt: null`
+- [ ] T023 `app/admin/new/page.tsx` — title-only form, submits to
+      `createPost`, redirects to the new post's edit page
+- [ ] T024 `app/admin/posts/[id]/edit/page.tsx` — edit title/body form
+      (photo UI added in Phase 6); independently re-verifies author role
+      (defense in depth, not just middleware)
+- [ ] T025 Server Action `updatePost` — edits title/body
+- [ ] T026 Server Action `publishPost` — sets `publishedAt`
+- [ ] T027 Server Action `deletePost` — deletes the Post row (DB cascade
+      removes Photo rows) and issues `del()` against each photo's Blob URL
+      in the same action
+- [ ] T028 `app/admin/page.tsx` — lists **all** posts (published +
+      unpublished) with edit/delete/publish entry points
+
+## Phase 6: Photo upload pipeline
+
+Depends on Phase 5 (needs a `postId` to attach photos to).
+
+- [ ] T029 [P] Client-side re-encode utility — canvas downscale to ~2000px
+      long edge, convert to JPEG/WebP, strips EXIF
+- [ ] T030 `app/api/photos/upload/route.ts` — `handleUpload`
+      `onBeforeGenerateToken`: verify author session before minting token,
+      set `allowedContentTypes: ['image/jpeg','image/webp']`,
+      `maximumSizeInBytes`, `addRandomSuffix: true`; `onUploadCompleted` is a
+      no-op 200 (excluded from middleware matcher via T018)
+- [ ] T031 Server Action `insertPhoto` — validates `blobUrl` hostname matches
+      the Blob store domain, inserts Photo row with `position`
+- [ ] T032 Photo upload UI in edit page — client SDK `upload()` call per
+      photo, individual per-photo status/retry, partial failure never blocks
+      publish
+- [ ] T033 Reorder UI — up/down buttons per photo; Server Action rewrites the
+      full `position` set for that post's photos
+- [ ] T034 Per-photo delete — Server Action calls `del()` on that photo's
+      Blob URL before removing its row
+- [ ] T035 `next.config` — `images.remotePatterns` set to the Blob hostname;
+      render photos via `next/image` with explicit `sizes`
+
+## Phase 7: Reader-facing routes
+
+Depends on Phases 2–6 (needs published posts with photos to show).
+
+- [ ] T036 `app/page.tsx` (timeline) — query `publishedAt IS NOT NULL`, order
+      `publishedAt DESC`, one representative (first-position) photo per post
+- [ ] T037 `app/posts/[id]/page.tsx` — reader sees published post or 404;
+      author sees the same route as a preview if unpublished (independently
+      re-verifies role, not just middleware)
+- [ ] T038 Copy-link button on the post page
+- [ ] T039 [P] `app/about/page.tsx` — static About content as a Markdown
+      file/component in the repo, not a DB row
+- [ ] T040 Authenticated-layout footer/header — renders contact info (visible
+      to any signed-in reader or author) and the form that posts to the
+      `logout` action; absent from `/login`
+
+## Phase 8: Privacy posture & styling
+
+- [ ] T041 [P] `public/robots.txt` — disallow all crawling
+- [ ] T042 [P] `noindex` meta tag applied across all pages (esp. `/login`)
+- [ ] T043 [P] Responsive layout pass — Tailwind default breakpoints applied
+      to timeline, post page, admin pages, About page
+
+## Phase 9: E2E testing (password gate)
+
+Depends on Phases 2–7 being functionally complete.
+
+- [ ] T044 Playwright setup + seeded test database (local Postgres or a
+      throwaway Neon branch) with known-value password hashes
+- [ ] T045 E2E: unauthenticated request to `/`, `/posts/[id]`, `/admin*`
+      redirects to `/login`
+- [ ] T046 E2E: wrong password is rejected
+- [ ] T047 E2E: reader password grants reader access, `/admin*` still
+      blocked
+- [ ] T048 E2E: author password grants full access
+- [ ] T049 E2E: shared post link → login → redirected back to that exact
+      path
+- [ ] T050 E2E: `/login?next=<payload>` does not redirect off-site for
+      `https://evil.com`, `//evil.com`, `/\evil.com`
+- [ ] T051 E2E: unpublished post 404s for a reader session and is absent
+      from `/`; renders as a preview for an author session
+
+## Phase 10: Launch polish
+
+- [ ] T052 If T006 found Firewall unavailable: confirm the `login_attempts`
+      fallback's HTTP-layer blocking behavior manually (cadence math is
+      already unit-tested in T015); if Firewall is available, verify its
+      rule manually via the dashboard instead
+- [ ] T053 Manual pass per plan §8 (no automated coverage needed): timeline
+      rendering, photo upload/ordering UI end-to-end, About page content
+- [ ] T054 Time a full author flow (write post, upload photos, publish)
+      against the success criterion of well under 15 minutes
