@@ -69,15 +69,27 @@ The system must
 
 ## 6. Non-Functional Requirements
 <!-- Qualities: performance, simplicity, durability, accessibility. -->
-See [constitution.md](../constitution.md) for cross-cutting principles that apply to this spec (responsive, low cost, reader privacy, sustainable maintenance).
+See [constitution.md](../constitution.md) for cross-cutting principles that apply to this spec (responsive, low cost, reader privacy, sustainable maintenance, targeted testing).
 
 
 ## 7. Key Entities
 <!-- The "nouns" of the system and roughly what each holds. -->
+- **Post** — title, date, body text, ordered list of Photos.
+- **Photo** — image data, order/position, belongs to one Post.
 
+Not modeled as entities (no multiple instances, no independent lifecycle —
+these are config/static content, likely edited directly rather than through
+a data-driven UI):
+- Reader password, author password
+- Author contact info (email/phone)
+- About page content
 
 ## 8. Success Criteria
 <!-- How you'd know it worked. Concrete and checkable. -->
+- The author can publish a post with photos in well under 15 minutes.
+- A reader can go from receiving a link to reading a post in 2 clicks or fewer.
+- A reader can get a link to a post to share in 1 click
+- A first-time reader can get past the password gate without confusion or needing help from the author.
 
 
 ## 9. Open Questions

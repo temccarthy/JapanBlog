@@ -16,3 +16,9 @@ of feature. Individual specs should reference this rather than restating it.
    that the author can maintain the site alone, while traveling, without it
    becoming a chore. This is a guardrail against scope creep, not just a
    nice-to-have.
+5. **Targeted testing, not full coverage.** Exhaustive automated test
+   coverage fights principle 4. Two things get deliberate, automated
+   coverage: non-trivial logic (e.g. input sanitization, digest batching,
+   reminder-cadence math) via unit tests, and security-critical paths (e.g.
+   the password gate correctly blocking unauthenticated access) via a small
+   number of end-to-end tests. Everything else may be verified manually.
