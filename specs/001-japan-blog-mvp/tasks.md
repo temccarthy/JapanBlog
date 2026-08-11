@@ -213,20 +213,33 @@ Depends on Phases 2–6 (needs published posts with photos to show).
 
 Depends on Phases 2–7 being functionally complete.
 
-- [ ] T044 Playwright setup + seeded test database (local Postgres or a
-      throwaway Neon branch) with known-value password hashes
-- [ ] T045 E2E: unauthenticated request to `/`, `/posts/[id]`, `/admin*`
+- [x] T044 Playwright setup + seeded test database. **Chose a throwaway Neon
+      branch over local Postgres:** `lib/db/index.ts` uses
+      `@neondatabase/serverless`'s HTTP driver, which doesn't speak plain
+      Postgres wire protocol — a local Postgres would need Neon's own
+      Go-based `wsproxy` (or a second driver path added into production
+      code just for tests). A branch matches production exactly with zero
+      code changes. Neon branches copy the parent's data too, not just
+      schema — `tests/e2e/global-setup.ts` truncates it before each run.
+      `E2E_DATABASE_URL` lives only in the gitignored `.env.local` (public
+      repo); test password hashes/session secret are hardcoded fixtures in
+      `tests/e2e/fixtures.ts` — not real secrets, safe to commit. The test
+      server runs under `NODE_ENV=test` so Next's env loader skips
+      `.env.local` and only the fixture values apply.
+- [x] T045 E2E: unauthenticated request to `/`, `/posts/[id]`, `/admin*`
       redirects to `/login`
-- [ ] T046 E2E: wrong password is rejected
-- [ ] T047 E2E: reader password grants reader access, `/admin*` still
+- [x] T046 E2E: wrong password is rejected
+- [x] T047 E2E: reader password grants reader access, `/admin*` still
       blocked
-- [ ] T048 E2E: author password grants full access
-- [ ] T049 E2E: shared post link → login → redirected back to that exact
+- [x] T048 E2E: author password grants full access
+- [x] T049 E2E: shared post link → login → redirected back to that exact
       path
-- [ ] T050 E2E: `/login?next=<payload>` does not redirect off-site for
+- [x] T050 E2E: `/login?next=<payload>` does not redirect off-site for
       `https://evil.com`, `//evil.com`, `/\evil.com`
-- [ ] T051 E2E: unpublished post 404s for a reader session and is absent
+- [x] T051 E2E: unpublished post 404s for a reader session and is absent
       from `/`; renders as a preview for an author session
+
+All 10 tests pass (`npm run test:e2e`).
 
 ## Phase 10: Launch polish
 
