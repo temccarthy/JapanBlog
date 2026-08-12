@@ -1,12 +1,25 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { del } from "@vercel/blob";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { photos, posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
+
+// Always revalidates all four — a Save on an already-published post's
+// title/body still needs "/" and "/posts/{id}" refreshed even though this
+// particular submission's intent isn't "publish", so there's no cheap way
+// to know from the call site alone whether the public paths can be
+// skipped. revalidatePath is a lightweight cache-tag invalidation, so
+// paying for a few unnecessary calls costs less than getting this wrong.
+function revalidatePostPaths(id: string) {
+  revalidatePath(`/admin/posts/${id}/edit`);
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath(`/posts/${id}`);
+}
 
 export interface CreatePostState {
   error?: string;
@@ -34,15 +47,18 @@ export async function createPost(
 export async function publishPost(id: string) {
   await requireAuthor();
 
+  // COALESCE keeps an already-set publishedAt as-is — a stale tab or a
+  // second click after publishing can't bump the timestamp and reorder the
+  // timeline.
   await db
     .update(posts)
-    .set({ publishedAt: new Date(), updatedAt: new Date() })
+    .set({
+      publishedAt: sql`coalesce(${posts.publishedAt}, now())`,
+      updatedAt: new Date(),
+    })
     .where(eq(posts.id, id));
 
-  revalidatePath(`/admin/posts/${id}/edit`);
-  revalidatePath("/admin");
-  revalidatePath("/");
-  revalidatePath(`/posts/${id}`);
+  revalidatePostPaths(id);
 }
 
 export interface SavePostState {
@@ -75,17 +91,16 @@ export async function saveOrPublishPost(
     .set({
       title: title.trim(),
       body: typeof body === "string" ? body : "",
-      ...(publish ? { publishedAt: new Date() } : {}),
+      // COALESCE: see publishPost — republishing (stale tab, double click)
+      // must not reset an already-set publishedAt.
+      ...(publish
+        ? { publishedAt: sql`coalesce(${posts.publishedAt}, now())` }
+        : {}),
       updatedAt: new Date(),
     })
     .where(eq(posts.id, id));
 
-  revalidatePath(`/admin/posts/${id}/edit`);
-  revalidatePath("/admin");
-  if (publish) {
-    revalidatePath("/");
-    revalidatePath(`/posts/${id}`);
-  }
+  revalidatePostPaths(id);
   return {};
 }
 
@@ -100,7 +115,19 @@ export async function deletePost(id: string) {
   // Post row delete cascades to Photo rows (schema FK) — Blob storage has
   // no such cascade, so each blob is removed explicitly in the same action.
   await db.delete(posts).where(eq(posts.id, id));
-  await Promise.all(postPhotos.map((photo) => del(photo.blobUrl)));
+
+  // allSettled, not all: the DB row (source of truth) is already gone, so
+  // one blob failing to delete (transient network error, already gone)
+  // should orphan that blob — not throw past revalidate/redirect and leave
+  // the admin looking at an error page for a delete that actually succeeded.
+  const results = await Promise.allSettled(
+    postPhotos.map((photo) => del(photo.blobUrl)),
+  );
+  for (const result of results) {
+    if (result.status === "rejected") {
+      console.error("Failed to delete blob for removed post:", result.reason);
+    }
+  }
 
   revalidatePath("/admin");
   revalidatePath("/");

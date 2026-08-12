@@ -1,8 +1,10 @@
 import Link from "next/link";
-import Image from "next/image";
 import { asc, desc, inArray, isNotNull } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { photos, posts } from "@/lib/db/schema";
+import { getSession } from "@/lib/session";
+import PostImage from "@/components/PostImage";
 
 // Without a dynamic API (cookies/headers), Next statically prerenders this
 // page at build time — baking in whatever posts existed then. The timeline
@@ -10,6 +12,15 @@ import { photos, posts } from "@/lib/db/schema";
 export const dynamic = "force-dynamic";
 
 export default async function TimelinePage() {
+  // Independently re-verifies a session here (not just proxy.ts's guard) —
+  // this is the page proxy.ts's own gate exists to protect, so it gets the
+  // same defense-in-depth every role-dependent entry point has, per
+  // lib/require-author.ts's rationale (middleware-bypass CVEs).
+  const session = await getSession();
+  if (!session.role) {
+    redirect("/login");
+  }
+
   const publishedPosts = await db
     .select()
     .from(posts)
@@ -55,18 +66,7 @@ export default async function TimelinePage() {
               >
                 {photo && (
                   <div className="relative w-24 h-24 shrink-0 rounded overflow-hidden border">
-                    {/* unoptimized: see PhotoManager.tsx for why — photos
-                        are already downscaled/compressed client-side, and
-                        the Image Optimizer's SSRF guard can false-positive
-                        depending on a reader's network path. */}
-                    <Image
-                      src={photo.blobUrl}
-                      alt=""
-                      fill
-                      sizes="96px"
-                      className="object-cover"
-                      unoptimized
-                    />
+                    <PostImage src={photo.blobUrl} sizes="96px" />
                   </div>
                 )}
                 <div className="min-w-0">

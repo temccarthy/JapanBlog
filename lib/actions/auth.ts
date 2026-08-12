@@ -11,9 +11,21 @@ export interface LoginState {
 }
 
 async function requestOrigin(): Promise<string> {
+  // Vercel sets these at build/runtime — never client-controlled — so they
+  // take priority over request headers. x-forwarded-host/host ultimately
+  // come from the connecting client and would let a spoofed Host header
+  // (e.g. behind a misconfigured proxy) forge the origin safeNextPath
+  // trusts for its open-redirect check, defeating the whole guard.
+  const vercelHost =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+  if (vercelHost) {
+    return `https://${vercelHost}`;
+  }
+
+  // No Vercel env means local dev — there's no untrusted proxy in front of
+  // localhost, so the request's own Host header is safe to trust here.
   const headersList = await headers();
-  const host =
-    headersList.get("x-forwarded-host") ?? headersList.get("host") ?? "";
+  const host = headersList.get("host") ?? "localhost:3000";
   const proto = headersList.get("x-forwarded-proto") ?? "http";
   return `${proto}://${host}`;
 }

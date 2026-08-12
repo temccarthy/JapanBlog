@@ -3,12 +3,16 @@
 import { useState } from "react";
 
 export default function CopyLinkButton() {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
 
   async function handleClick() {
-    await navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setStatus("copied");
+    } catch {
+      setStatus("error");
+    }
+    setTimeout(() => setStatus("idle"), 2000);
   }
 
   return (
@@ -17,7 +21,11 @@ export default function CopyLinkButton() {
       onClick={handleClick}
       className="border rounded px-3 py-2 text-sm font-medium"
     >
-      {copied ? "Copied!" : "Copy link"}
+      {status === "copied"
+        ? "Copied!"
+        : status === "error"
+          ? "Couldn't copy"
+          : "Copy link"}
     </button>
   );
 }

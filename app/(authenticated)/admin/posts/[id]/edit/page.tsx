@@ -1,8 +1,5 @@
-import { asc, eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
-import { photos, posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
+import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
 import { deletePost } from "@/lib/actions/posts";
 import EditPostForm from "./EditPostForm";
 import PhotoManager from "./PhotoManager";
@@ -15,16 +12,12 @@ export default async function EditPostPage({
   await requireAuthor();
   const { id } = await params;
 
-  const [post] = await db.select().from(posts).where(eq(posts.id, id));
-  if (!post) {
-    notFound();
-  }
-
-  const postPhotos = await db
-    .select({ id: photos.id, blobUrl: photos.blobUrl, position: photos.position })
-    .from(photos)
-    .where(eq(photos.postId, id))
-    .orderBy(asc(photos.position));
+  // getPostPhotos doesn't depend on the post row, only on `id` from
+  // params — safe to run alongside the post lookup instead of after it.
+  const [post, postPhotos] = await Promise.all([
+    getPostOrNotFound(id),
+    getPostPhotos(id),
+  ]);
 
   return (
     <main className="mx-auto max-w-lg px-4 py-16">

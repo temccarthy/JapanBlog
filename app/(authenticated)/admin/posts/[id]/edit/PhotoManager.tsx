@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image from "next/image";
 import { upload } from "@vercel/blob/client";
 import { reEncodePhoto } from "@/lib/re-encode-photo";
 import { insertPhoto, reorderPhotos, deletePhoto } from "@/lib/actions/photos";
+import PostImage from "@/components/PostImage";
 
 interface Photo {
   id: string;
@@ -39,10 +39,14 @@ export default function PhotoManager({
   const [photos, setPhotos] = useState<Photo[]>(initialPhotos);
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const [mutationError, setMutationError] = useState<string | null>(null);
-  // Serializes reorder/delete Server Action calls so rapid clicks persist
-  // in the order they were made — each waits for the previous network
-  // round-trip to finish before firing, so a slower earlier request can't
-  // resolve after a faster later one and silently revert it.
+  // Serializes every DB-writing call (upload inserts, reorders, deletes) so
+  // they land in the order they were made — each waits for the previous
+  // network round-trip to finish before firing. This also keeps concurrent
+  // uploads from racing on insertPhoto's own MAX(position)-then-INSERT: two
+  // inserts queued through here can never read the same max position, since
+  // the first one's row is already committed before the second one queries.
+  // Always kept resolved (errors are caught inside each .then callback) so
+  // one failure never poisons every mutation queued after it.
   const mutationQueueRef = useRef<Promise<unknown>>(Promise.resolve());
 
   function updateJob(jobId: string, patch: Partial<UploadJob>) {
@@ -65,7 +69,14 @@ export default function PhotoManager({
       });
 
       updateJob(job.jobId, { status: "saving" });
-      const photo = await insertPhoto(postId, result.url);
+      // Queued (not called directly): encoding/uploading stay parallel
+      // across jobs, but the DB insert itself is serialized against every
+      // other insert/reorder/delete so it can't race on position.
+      const insertion = mutationQueueRef.current.then(() =>
+        insertPhoto(postId, result.url),
+      );
+      mutationQueueRef.current = insertion.catch(() => {});
+      const photo = await insertion;
 
       setPhotos((prev) => [...prev, photo]);
       setJobs((prev) => prev.filter((j) => j.jobId !== job.jobId));
@@ -93,7 +104,7 @@ export default function PhotoManager({
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= photos.length) return;
 
-    const previous = photos;
+    const movedId = photos[index].id;
     const reordered = [...photos];
     const [moved] = reordered.splice(index, 1);
     reordered.splice(targetIndex, 0, moved);
@@ -108,7 +119,18 @@ export default function PhotoManager({
         postId,
         reordered.map((p) => p.id),
       ).catch((error) => {
-        setPhotos(previous);
+        // Undo just this move, against whatever's current — not a snapshot
+        // from before the click. A snapshot would also discard any other
+        // mutation that already landed while this one was in flight.
+        setPhotos((current) => {
+          const from = current.findIndex((p) => p.id === movedId);
+          const to = from - direction;
+          if (from === -1 || to < 0 || to >= current.length) return current;
+          const next = [...current];
+          const [m] = next.splice(from, 1);
+          next.splice(to, 0, m);
+          return next;
+        });
         setMutationError(
           error instanceof Error ? error.message : "Reorder failed.",
         );
@@ -117,13 +139,21 @@ export default function PhotoManager({
   }
 
   function handleDelete(photoId: string) {
-    const previous = photos;
+    const originalIndex = photos.findIndex((p) => p.id === photoId);
+    const deletedPhoto = photos[originalIndex];
     setPhotos((prev) => prev.filter((p) => p.id !== photoId));
     setMutationError(null);
 
     mutationQueueRef.current = mutationQueueRef.current.then(() =>
       deletePhoto(photoId).catch((error) => {
-        setPhotos(previous);
+        // Re-insert into whatever's current, not a stale snapshot — same
+        // reasoning as move()'s rollback above.
+        setPhotos((current) => {
+          if (current.some((p) => p.id === photoId)) return current;
+          const next = [...current];
+          next.splice(Math.min(originalIndex, next.length), 0, deletedPhoto);
+          return next;
+        });
         setMutationError(
           error instanceof Error ? error.message : "Delete failed.",
         );
@@ -139,19 +169,9 @@ export default function PhotoManager({
             key={photo.id}
             className="relative aspect-square border rounded overflow-hidden"
           >
-            {/* unoptimized: photos are already downscaled/compressed
-                client-side before upload (lib/re-encode-photo.ts), so
-                Next's Image Optimizer would just be redundant re-work —
-                and its SSRF guard can false-positive on Blob's hostname
-                depending on the resolving network path (e.g. NAT64). The
-                browser fetches directly from Blob storage instead. */}
-            <Image
+            <PostImage
               src={photo.blobUrl}
-              alt=""
-              fill
               sizes="(max-width: 640px) 33vw, 200px"
-              className="object-cover"
-              unoptimized
             />
             <div className="absolute bottom-0 inset-x-0 flex items-center justify-between px-1 py-0.5 bg-white/80 text-xs text-gray-900">
               <button
