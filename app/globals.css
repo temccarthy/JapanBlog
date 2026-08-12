@@ -2,7 +2,7 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #1b2430;
 }
 
 @theme inline {
@@ -10,17 +10,81 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Design tokens — placeholder values, swapped for final brand colors later. */
+  --color-brand: #2e6fde;
+  --color-brand-dark: #2456b0;
+  --color-brand-tint: #eaf2fe;
+  --color-ink: #1b2430;
+  --color-subtle: #5b6b7c;
+  --color-line: #e1e8f0;
+  --color-shell: #f4f7fb;
+  --color-mint: #8fd9c4;
+  --color-mint-ink: #0d6b53;
+  --color-coral: #ff9f80;
+  --color-butter: #ffd873;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* Readable defaults for author-written post/about body text — no
+   Tailwind Typography plugin installed, so Preflight's reset (no default
+   margins or heading sizes) needs these to make a wall of markdown legible. */
+.markdown-body p {
+  margin: 0 0 1.1em;
+}
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3 {
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 1.4em 0 0.5em;
+}
+.markdown-body h1 {
+  font-size: 1.5em;
+}
+.markdown-body h2 {
+  font-size: 1.3em;
+}
+.markdown-body h3 {
+  font-size: 1.1em;
+}
+.markdown-body ul,
+.markdown-body ol {
+  margin: 0 0 1.1em;
+  padding-left: 1.4em;
+}
+.markdown-body ul {
+  list-style: disc;
+}
+.markdown-body ol {
+  list-style: decimal;
+}
+.markdown-body li + li {
+  margin-top: 0.3em;
+}
+.markdown-body a {
+  color: var(--color-brand);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.markdown-body strong {
+  font-weight: 700;
+}
+.markdown-body blockquote {
+  margin: 0 0 1.1em;
+  padding-left: 1em;
+  border-left: 3px solid var(--color-line);
+  color: var(--color-subtle);
+}
+.markdown-body > *:first-child {
+  margin-top: 0;
+}
+.markdown-body > *:last-child {
+  margin-bottom: 0;
 }

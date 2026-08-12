@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Button from "@/components/Button";
 
 export default function CopyLinkButton() {
   const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
@@ -16,16 +17,12 @@ export default function CopyLinkButton() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleClick}
-      className="border rounded px-3 py-2 text-sm font-medium"
-    >
+    <Button type="button" variant="ghost" onClick={handleClick}>
       {status === "copied"
         ? "Copied!"
         : status === "error"
           ? "Couldn't copy"
           : "Copy link"}
-    </button>
+    </Button>
   );
 }

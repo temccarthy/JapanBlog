@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { logout } from "@/lib/actions/auth";
+import { TopNav, BottomNav } from "@/components/SiteNav";
 
 // Applies to every page in this route group (Metadata merges down the
 // tree) — the whole site stays out of search indexes, not just /login.
@@ -20,29 +20,26 @@ export default async function AuthenticatedLayout({
   children: ReactNode;
 }) {
   const session = await getSession();
+  const isAuthor = session.role === "author";
 
   return (
     <div className="flex flex-col flex-1">
-      <header className="border-b px-4 py-3 flex items-center gap-4 text-sm">
-        <Link href="/" className="font-medium">
-          Japan Trip Blog
-        </Link>
-        <Link href="/about">About</Link>
-        {session.role === "author" && <Link href="/admin">Admin</Link>}
-      </header>
+      <TopNav isAuthor={isAuthor} />
 
-      <div className="flex-1 flex flex-col">{children}</div>
+      <div className="flex-1 flex flex-col pb-20 md:pb-0">{children}</div>
 
-      <footer className="border-t px-4 py-6 mt-12 text-sm text-gray-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <footer className="border-t border-line px-4 md:px-6 py-6 mb-16 md:mb-0 text-sm text-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 max-w-4xl w-full mx-auto">
         <p>
           {process.env.AUTHOR_EMAIL} · {process.env.AUTHOR_PHONE_US}
         </p>
         <form action={logout}>
-          <button type="submit" className="underline">
+          <button type="submit" className="font-bold text-brand">
             Log out
           </button>
         </form>
       </footer>
+
+      <BottomNav isAuthor={isAuthor} />
     </div>
   );
 }

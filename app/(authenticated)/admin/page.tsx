@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { publishPost, deletePost } from "@/lib/actions/posts";
+import Button from "@/components/Button";
+import { FileIcon, ImageIcon, PlusIcon } from "@/components/icons";
 
 export default async function AdminPage() {
   await requireAuthor();
@@ -13,53 +15,83 @@ export default async function AdminPage() {
     .from(posts)
     .orderBy(desc(posts.createdAt));
 
+  const publishedCount = allPosts.filter((p) => p.publishedAt !== null).length;
+  const draftCount = allPosts.length - publishedCount;
+
   return (
-    <main className="mx-auto max-w-2xl px-4 py-16">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-semibold">Posts</h1>
-        <Link
-          href="/admin/new"
-          className="border rounded px-3 py-2 font-medium"
-        >
-          New post
+    <main className="mx-auto max-w-4xl w-full px-4 md:px-6 py-6 md:py-10">
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="text-2xl font-extrabold">Posts</h1>
+        <Link href="/admin/new">
+          <Button>
+            <PlusIcon className="size-[18px]" />
+            New post
+          </Button>
         </Link>
       </div>
 
+      <div className="grid grid-cols-2 gap-3 mb-6 max-w-xs">
+        <div className="bg-brand-tint rounded-2xl p-3.5">
+          <p className="font-mono text-2xl font-extrabold text-brand-dark tabular-nums">
+            {publishedCount}
+          </p>
+          <p className="text-xs font-bold text-subtle mt-0.5">Published</p>
+        </div>
+        <div className="bg-brand-tint rounded-2xl p-3.5">
+          <p className="font-mono text-2xl font-extrabold text-brand-dark tabular-nums">
+            {draftCount}
+          </p>
+          <p className="text-xs font-bold text-subtle mt-0.5">Drafts</p>
+        </div>
+      </div>
+
       {allPosts.length === 0 && (
-        <p className="text-gray-600">No posts yet.</p>
+        <p className="text-subtle">No posts yet.</p>
       )}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col border border-line rounded-2xl overflow-hidden">
         {allPosts.map((post) => (
           <li
             key={post.id}
-            className="border rounded px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4"
+            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 px-4 py-3.5 border-b border-line last:border-b-0"
           >
-            <div className="min-w-0">
-              <Link
-                href={`/admin/posts/${post.id}/edit`}
-                className="font-medium underline block truncate"
+            <Link
+              href={`/admin/posts/${post.id}/edit`}
+              className="flex items-center gap-3 min-w-0"
+            >
+              <div
+                className={[
+                  "size-9 rounded-lg flex items-center justify-center shrink-0",
+                  post.publishedAt ? "bg-mint/30 text-mint-ink" : "bg-coral/20 text-[#c65c3a]",
+                ].join(" ")}
               >
-                {post.title}
-              </Link>
-              <p className="text-sm text-gray-600">
-                {post.publishedAt
-                  ? `Published ${post.publishedAt.toLocaleString()}`
-                  : "Draft"}
-              </p>
-            </div>
+                {post.publishedAt ? (
+                  <ImageIcon className="size-[17px]" />
+                ) : (
+                  <FileIcon className="size-[17px]" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="font-bold truncate">{post.title}</p>
+                <p className="text-sm text-subtle">
+                  {post.publishedAt
+                    ? `Published ${post.publishedAt.toLocaleString()}`
+                    : "Draft"}
+                </p>
+              </div>
+            </Link>
             <div className="flex items-center gap-2 shrink-0">
               {!post.publishedAt && (
                 <form action={publishPost.bind(null, post.id)}>
-                  <button type="submit" className="border rounded px-2 py-1 text-sm">
+                  <Button type="submit" variant="ghost" size="sm">
                     Publish
-                  </button>
+                  </Button>
                 </form>
               )}
               <form action={deletePost.bind(null, post.id)}>
                 <button
                   type="submit"
-                  className="border rounded px-2 py-1 text-sm text-red-600"
+                  className="text-sm font-bold text-red-600 px-2"
                 >
                   Delete
                 </button>

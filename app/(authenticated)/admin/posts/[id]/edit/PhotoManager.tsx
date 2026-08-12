@@ -5,6 +5,7 @@ import { upload } from "@vercel/blob/client";
 import { reEncodePhoto } from "@/lib/re-encode-photo";
 import { insertPhoto, reorderPhotos, deletePhoto } from "@/lib/actions/photos";
 import PostImage from "@/components/PostImage";
+import { CloseIcon } from "@/components/icons";
 
 interface Photo {
   id: string;
@@ -167,19 +168,19 @@ export default function PhotoManager({
         {photos.map((photo, index) => (
           <div
             key={photo.id}
-            className="relative aspect-square border rounded overflow-hidden"
+            className="relative aspect-square rounded-xl overflow-hidden border border-line"
           >
             <PostImage
               src={photo.blobUrl}
               sizes="(max-width: 640px) 33vw, 200px"
             />
-            <div className="absolute bottom-0 inset-x-0 flex items-center justify-between px-1 py-0.5 bg-white/80 text-xs text-gray-900">
+            <div className="absolute bottom-0 inset-x-0 flex items-center justify-between px-1.5 py-1 bg-white/90 text-xs font-bold">
               <button
                 type="button"
                 onClick={() => move(index, -1)}
                 disabled={index === 0}
                 aria-label="Move up"
-                className="disabled:text-gray-400"
+                className="text-ink disabled:text-line px-1"
               >
                 ↑
               </button>
@@ -188,14 +189,14 @@ export default function PhotoManager({
                 onClick={() => move(index, 1)}
                 disabled={index === photos.length - 1}
                 aria-label="Move down"
-                className="disabled:text-gray-400"
+                className="text-ink disabled:text-line px-1"
               >
                 ↓
               </button>
               <button
                 type="button"
                 onClick={() => handleDelete(photo.id)}
-                className="text-red-600"
+                className="text-red-600 px-1"
               >
                 Delete
               </button>
@@ -205,18 +206,20 @@ export default function PhotoManager({
       </div>
 
       {mutationError && (
-        <p role="alert" className="text-red-600 text-sm">
+        <p role="alert" className="flex items-center gap-2 text-sm font-semibold text-red-600">
+          <CloseIcon className="size-4 shrink-0" />
           {mutationError}
         </p>
       )}
 
-      <label className="flex flex-col gap-1">
-        <span>Add photos</span>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-bold text-subtle">Add photos</span>
         <input
           type="file"
           accept="image/*"
           multiple
           onChange={(e) => handleFiles(e.target.files)}
+          className="rounded-xl border-2 border-dashed border-line px-4 py-3 w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-tint file:text-brand-dark file:font-bold file:px-4 file:py-2"
         />
       </label>
 
@@ -224,15 +227,15 @@ export default function PhotoManager({
         <ul className="flex flex-col gap-2">
           {jobs.map((job) => (
             <li key={job.jobId} className="flex items-center gap-2 text-sm">
-              <span className="truncate max-w-[12rem]">{job.fileName}</span>
-              <span className="text-gray-600">{job.status}</span>
+              <span className="truncate max-w-[12rem] font-semibold">{job.fileName}</span>
+              <span className="text-subtle">{job.status}</span>
               {job.status === "error" && (
                 <>
                   <span className="text-red-600">{job.error}</span>
                   <button
                     type="button"
                     onClick={() => runJob(job)}
-                    className="underline"
+                    className="font-bold text-brand"
                   >
                     Retry
                   </button>

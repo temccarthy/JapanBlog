@@ -20,8 +20,8 @@ export default async function EditPostPage({
   ]);
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-16">
-      <h1 className="text-xl font-semibold mb-6">Edit post</h1>
+    <main className="mx-auto max-w-lg w-full px-4 md:px-6 py-8 md:py-12">
+      <h1 className="text-2xl font-extrabold mb-6">Edit post</h1>
       <EditPostForm
         postId={post.id}
         title={post.title}
@@ -29,16 +29,16 @@ export default async function EditPostPage({
         publishedAt={post.publishedAt}
       />
 
-      <div className="mt-8 pt-6 border-t">
-        <h2 className="text-lg font-semibold mb-4">Photos</h2>
+      <div className="mt-8 pt-6 border-t border-line">
+        <h2 className="text-lg font-extrabold mb-4">Photos</h2>
         <PhotoManager key={post.id} postId={post.id} photos={postPhotos} />
       </div>
 
-      <div className="mt-8 pt-6 border-t">
+      <div className="mt-8 pt-6 border-t border-line">
         <form action={deletePost.bind(null, post.id)}>
           <button
             type="submit"
-            className="border rounded px-3 py-2 font-medium text-red-600"
+            className="font-bold text-red-600"
           >
             Delete post
           </button>

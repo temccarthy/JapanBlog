@@ -13,8 +13,12 @@ import rehypeSanitize from "rehype-sanitize";
  */
 export default function SanitizedMarkdown({ body }: { body: string }) {
   return createElement(
-    Markdown,
-    { rehypePlugins: [rehypeRaw, rehypeSanitize] },
-    body,
+    "div",
+    { className: "markdown-body" },
+    createElement(
+      Markdown,
+      { rehypePlugins: [rehypeRaw, rehypeSanitize] },
+      body,
+    ),
   );
 }

@@ -24,7 +24,7 @@ or by WhatsApp under my US phone number.
 `;
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-16">
+    <main className="mx-auto max-w-2xl w-full px-4 md:px-6 py-8 md:py-12">
       <SanitizedMarkdown body={aboutContent} />
     </main>
   );

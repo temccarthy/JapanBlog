@@ -2,8 +2,13 @@
 
 import { useActionState } from "react";
 import { createPost, type CreatePostState } from "@/lib/actions/posts";
+import Button from "@/components/Button";
+import { CloseIcon } from "@/components/icons";
 
 const initialState: CreatePostState = {};
+
+const fieldClass =
+  "rounded-xl border-2 border-line px-4 py-3 w-full outline-none focus:border-brand";
 
 export default function NewPostForm() {
   const [state, formAction, pending] = useActionState(
@@ -13,28 +18,25 @@ export default function NewPostForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1">
-        <span>Title</span>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-bold text-subtle">Title</span>
         <input
           type="text"
           name="title"
           required
           autoFocus
-          className="border rounded px-3 py-2 w-full"
+          className={fieldClass}
         />
       </label>
       {state.error && (
-        <p role="alert" className="text-red-600 text-sm">
+        <p role="alert" className="flex items-center gap-2 text-sm font-semibold text-red-600">
+          <CloseIcon className="size-4 shrink-0" />
           {state.error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="border rounded px-3 py-2 font-medium disabled:opacity-50"
-      >
+      <Button type="submit" disabled={pending}>
         {pending ? "Creating…" : "Create post"}
-      </button>
+      </Button>
     </form>
   );
 }

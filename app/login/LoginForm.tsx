@@ -1,39 +1,61 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { login, type LoginState } from "@/lib/actions/auth";
+import Button from "@/components/Button";
+import { LockIcon, EyeIcon, EyeOffIcon, CloseIcon } from "@/components/icons";
 
 const initialState: LoginState = {};
 
 export default function LoginForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(login, initialState);
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="next" value={next} />
-      <label className="flex flex-col gap-1">
-        <span>Password</span>
+
+      <label
+        className={[
+          "flex items-center gap-3 rounded-xl border-2 px-4 py-3",
+          state.error ? "border-red-300" : "border-line",
+        ].join(" ")}
+      >
+        <LockIcon className="size-5 text-subtle shrink-0" />
+        <span className="sr-only">Password</span>
         <input
-          type="password"
+          type={showPassword ? "text" : "password"}
           name="password"
           required
           autoFocus
           autoComplete="current-password"
-          className="border rounded px-3 py-2 w-full"
+          placeholder="Password"
+          className="flex-1 min-w-0 outline-none placeholder:text-subtle"
         />
+        <button
+          type="button"
+          onClick={() => setShowPassword((v) => !v)}
+          aria-label={showPassword ? "Hide password" : "Show password"}
+          className="text-subtle shrink-0"
+        >
+          {showPassword ? (
+            <EyeOffIcon className="size-5" />
+          ) : (
+            <EyeIcon className="size-5" />
+          )}
+        </button>
       </label>
+
       {state.error && (
-        <p role="alert" className="text-red-600 text-sm">
+        <p role="alert" className="flex items-center gap-2 text-sm font-semibold text-red-600">
+          <CloseIcon className="size-4 shrink-0" />
           {state.error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="border rounded px-3 py-2 font-medium disabled:opacity-50"
-      >
-        {pending ? "Signing in…" : "Sign in"}
-      </button>
+
+      <Button type="submit" disabled={pending} fullWidth className="mt-1">
+        {pending ? "Entering…" : "Enter"}
+      </Button>
     </form>
   );
 }

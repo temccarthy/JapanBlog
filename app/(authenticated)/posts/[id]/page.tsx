@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
 import SanitizedMarkdown from "@/lib/sanitize";
-import PostImage from "@/components/PostImage";
+import PhotoCarousel from "@/components/PhotoCarousel";
 import CopyLinkButton from "./CopyLinkButton";
 
 export default async function PostPage({
@@ -27,39 +27,36 @@ export default async function PostPage({
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-16">
+    <main className="mx-auto max-w-4xl w-full">
       {!isPublished && (
-        <p className="mb-4 border rounded px-3 py-2 text-sm bg-yellow-50 text-yellow-900">
+        <p className="mx-4 md:mx-6 mt-4 rounded-xl px-4 py-2.5 text-sm font-semibold bg-butter/40 text-[#7a4a00]">
           Preview — not yet published.
         </p>
       )}
 
-      <h1 className="text-2xl font-semibold mb-2">{post.title}</h1>
-      {post.publishedAt && (
-        <p className="text-sm text-gray-600 mb-4">
-          {post.publishedAt.toLocaleDateString()}
-        </p>
-      )}
-
-      <CopyLinkButton />
-
-      {postPhotos.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 my-6">
-          {postPhotos.map((photo) => (
-            <div
-              key={photo.id}
-              className="relative aspect-square rounded overflow-hidden border"
-            >
-              <PostImage
-                src={photo.blobUrl}
-                sizes="(max-width: 640px) 50vw, 300px"
-              />
+      <div className="p-4 md:p-6">
+        <PhotoCarousel
+          photos={postPhotos}
+          seed={post.id}
+          overlay={
+            <div>
+              {post.publishedAt && (
+                <p className="text-sm font-semibold opacity-90 mb-1">
+                  {post.publishedAt.toLocaleDateString()}
+                </p>
+              )}
+              <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
+                {post.title}
+              </h1>
             </div>
-          ))}
-        </div>
-      )}
+          }
+        />
+      </div>
 
-      <div className="mt-6">
+      <div className="px-4 md:px-6 pb-10 max-w-2xl mx-auto md:mx-0">
+        <div className="mb-4">
+          <CopyLinkButton />
+        </div>
         <SanitizedMarkdown body={post.body} />
       </div>
     </main>
