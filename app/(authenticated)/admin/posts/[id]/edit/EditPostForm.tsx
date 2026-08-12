@@ -51,6 +51,7 @@ export default function EditPostForm({
           name="title"
           defaultValue={title}
           required
+          autoFocus={title === ""}
           className={fieldClass}
         />
       </label>

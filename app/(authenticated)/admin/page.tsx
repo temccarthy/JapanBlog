@@ -5,7 +5,8 @@ import { posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { publishPost, deletePost } from "@/lib/actions/posts";
 import Button from "@/components/Button";
-import { FileIcon, ImageIcon, PlusIcon } from "@/components/icons";
+import NewPostButton from "@/components/NewPostButton";
+import { FileIcon, ImageIcon } from "@/components/icons";
 
 export default async function AdminPage() {
   await requireAuthor();
@@ -22,12 +23,7 @@ export default async function AdminPage() {
     <main className="mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
       <div className="flex items-center justify-between mb-5">
         <h1 className="text-2xl font-extrabold">Posts</h1>
-        <Link href="/admin/new">
-          <Button>
-            <PlusIcon className="size-[18px]" />
-            New post
-          </Button>
-        </Link>
+        <NewPostButton />
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-6 max-w-xs">
@@ -49,7 +45,7 @@ export default async function AdminPage() {
         <p className="text-subtle">No posts yet.</p>
       )}
 
-      <ul className="flex flex-col border border-line rounded-2xl overflow-hidden">
+      <ul className="flex flex-col bg-white border border-line rounded-2xl overflow-hidden">
         {allPosts.map((post) => (
           <li
             key={post.id}

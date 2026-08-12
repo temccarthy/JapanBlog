@@ -35,7 +35,7 @@ export function TopNav({ isAuthor }: { isAuthor: boolean }) {
       <div className="mx-auto max-w-6xl px-4 md:px-6 py-3 flex items-center justify-between">
         <Link
           href="/"
-          className="flex items-center gap-2 font-extrabold text-lg shrink-0 rounded-lg px-2 py-1 -mx-2 transition-colors hover:bg-hover"
+          className="flex items-center gap-2 font-extrabold text-lg shrink-0"
         >
           <TorriIcon className="size-6 text-brand" />
           <span className="truncate">Tim goes to Japan</span>

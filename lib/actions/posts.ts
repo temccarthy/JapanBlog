@@ -21,32 +21,21 @@ function revalidatePostPaths(id: string) {
   revalidatePath(`/posts/${id}`);
 }
 
-export interface CreatePostState {
-  error?: string;
-}
-
-export async function createPost(
-  _prevState: CreatePostState,
-  formData: FormData,
-): Promise<CreatePostState> {
+// Triggered directly by the "New post" button (a <form> submit, never a
+// bare GET link) — it's the thing that creates the row. Photos can only
+// attach to a post that already exists (the upload path and the photos
+// table's FK both need a real postId), so an empty draft has to exist
+// before title, body, and photos can all live on one screen; a GET-visited
+// "/admin/new" page would create a fresh orphan row on every reload or
+// back-button visit instead of exactly once per click.
+export async function createDraftPost() {
   await requireAuthor();
-
-  const title = formData.get("title");
-  if (typeof title !== "string" || title.trim().length === 0) {
-    return { error: "Title is required." };
-  }
-  const body = formData.get("body");
 
   const [post] = await db
     .insert(posts)
-    .values({ title: title.trim(), body: typeof body === "string" ? body : "" })
+    .values({ title: "" })
     .returning({ id: posts.id });
 
-  // Photos can only be attached to a post that already exists (upload path
-  // and the photos table's FK both need a real postId) — that's the one
-  // piece that still can't join title/body on this first screen. Landing on
-  // the edit page immediately after means it's a one-click follow-up, not a
-  // separate flow to go find.
   redirect(`/admin/posts/${post.id}/edit`);
 }
 

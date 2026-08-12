@@ -21,7 +21,9 @@ export default async function EditPostPage({
 
   return (
     <main className="mx-auto max-w-lg w-full px-4 md:px-6 py-8 md:py-12">
-      <h1 className="text-2xl font-extrabold mb-6">Edit post</h1>
+      <h1 className="text-2xl font-extrabold mb-6">
+        {post.title === "" ? "New post" : "Edit post"}
+      </h1>
       <EditPostForm
         postId={post.id}
         title={post.title}

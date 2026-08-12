@@ -1,7 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  /* A soft canvas instead of pure white — gives the white cards and photos
+     something to sit on rather than bleeding into the page, especially on
+     wide desktop screens where the content column doesn't reach the edges. */
+  --background: #f4f7fb;
   --foreground: #1b2430;
 }
 

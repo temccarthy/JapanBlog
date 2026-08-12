@@ -5,8 +5,8 @@ import { db } from "@/lib/db";
 import { photos, posts } from "@/lib/db/schema";
 import { getSession } from "@/lib/session";
 import PostImage from "@/components/PostImage";
-import Button from "@/components/Button";
-import { ImageIcon, PlusIcon } from "@/components/icons";
+import NewPostButton from "@/components/NewPostButton";
+import { ImageIcon } from "@/components/icons";
 
 // Without a dynamic API (cookies/headers), Next statically prerenders this
 // page at build time — baking in whatever posts existed then. The timeline
@@ -29,7 +29,7 @@ function placeholderFor(id: string) {
 }
 
 function PhotoCountBadge({ count, size = "md" }: { count: number; size?: "md" | "sm" }) {
-  if (count <= 1) return null;
+  if (count === 0) return null;
   if (size === "sm") {
     return (
       <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
@@ -89,16 +89,7 @@ export default async function TimelinePage() {
 
   return (
     <main className="mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
-      {isAuthor && (
-        <div className="flex justify-end mb-4">
-          <Link href="/admin/new">
-            <Button size="sm">
-              <PlusIcon className="size-4" />
-              New post
-            </Button>
-          </Link>
-        </div>
-      )}
+      {isAuthor && <NewPostButton variant="fab" />}
 
       {publishedPosts.length === 0 && (
         <p className="text-subtle">No posts yet.</p>
