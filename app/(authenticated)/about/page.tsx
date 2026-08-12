@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import SanitizedMarkdown from "@/lib/sanitize";
 import { CameraIcon } from "@/components/icons";
+import packageJson from "@/package.json";
 
 export const metadata: Metadata = {
   title: "About",
@@ -35,6 +36,9 @@ or by WhatsApp under my US phone number.
           <SanitizedMarkdown body={aboutContent} />
         </div>
       </div>
+      <p className="mt-10 text-center text-xs text-[color:var(--color-subtle)]">
+        v{packageJson.version}
+      </p>
     </main>
   );
 }
