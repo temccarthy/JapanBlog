@@ -39,6 +39,33 @@ export async function createDraftPost() {
   redirect(`/admin/posts/${post.id}/edit`);
 }
 
+// Fire-and-forget cleanup called when the author leaves a draft's edit
+// page (see components/DraftCleanupWatcher.tsx) — re-checks DB truth
+// rather than trusting anything the client claims, since title only ever
+// transitions "" -> non-empty (Save/Publish both require a non-empty
+// title), never back, so title === "" here means Save was never once
+// successfully clicked. A post with any photo is kept regardless of
+// title, since a photo is real, deliberately-added content.
+export async function deleteIfEmptyDraft(id: string) {
+  await requireAuthor();
+
+  const [post] = await db
+    .select({ title: posts.title })
+    .from(posts)
+    .where(eq(posts.id, id));
+  if (!post || post.title !== "") return;
+
+  const [anyPhoto] = await db
+    .select({ id: photos.id })
+    .from(photos)
+    .where(eq(photos.postId, id))
+    .limit(1);
+  if (anyPhoto) return;
+
+  await db.delete(posts).where(eq(posts.id, id));
+  revalidatePath("/admin");
+}
+
 export async function publishPost(id: string) {
   await requireAuthor();
 
@@ -58,6 +85,11 @@ export async function publishPost(id: string) {
 
 export interface SavePostState {
   error?: string;
+  // What actually got saved, so the client can treat this as the new
+  // "unsaved changes" baseline without a synchronizing effect — comparing
+  // its own current field values against these on every render instead.
+  savedTitle?: string;
+  savedBody?: string;
 }
 
 // Handles both the Save and Publish buttons on the edit page, which share
@@ -75,17 +107,19 @@ export async function saveOrPublishPost(
   await requireAuthor();
 
   const title = formData.get("title");
-  const body = formData.get("body");
+  const rawBody = formData.get("body");
+  const body = typeof rawBody === "string" ? rawBody : "";
   const publish = formData.get("intent") === "publish";
   if (typeof title !== "string" || title.trim().length === 0) {
     return { error: "Title is required." };
   }
+  const trimmedTitle = title.trim();
 
   await db
     .update(posts)
     .set({
-      title: title.trim(),
-      body: typeof body === "string" ? body : "",
+      title: trimmedTitle,
+      body,
       // COALESCE: see publishPost — republishing (stale tab, double click)
       // must not reset an already-set publishedAt.
       ...(publish
@@ -96,7 +130,7 @@ export async function saveOrPublishPost(
     .where(eq(posts.id, id));
 
   revalidatePostPaths(id);
-  return {};
+  return { savedTitle: trimmedTitle, savedBody: body };
 }
 
 export async function deletePost(id: string) {

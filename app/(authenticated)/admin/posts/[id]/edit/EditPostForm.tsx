@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import {
   saveOrPublishPost,
   type SavePostState,
 } from "@/lib/actions/posts";
+import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 import Button from "@/components/Button";
 import { CloseIcon } from "@/components/icons";
 
@@ -37,19 +38,37 @@ export default function EditPostForm({
     null,
   );
 
+  const [titleValue, setTitleValue] = useState(title);
+  const [bodyValue, setBodyValue] = useState(body);
+  // The last-saved baseline comes straight from the action's own result —
+  // whatever it just wrote to the DB — rather than a separate piece of
+  // state a effect has to keep in sync after the fact. Falls back to the
+  // initial props before any save has happened yet.
+  const savedTitle = state.savedTitle ?? title;
+  const savedBody = state.savedBody ?? body;
+  // .trim() on the title side only: the server trims title before saving
+  // (never body), so comparing the raw input against a trimmed baseline
+  // would otherwise flag "unsaved changes" from incidental whitespace
+  // alone, right after a save that just succeeded.
+  const dirty = titleValue.trim() !== savedTitle || bodyValue !== savedBody;
+
+  const formRef = useRef<HTMLFormElement>(null);
+  useUnsavedChangesGuard(dirty, formRef);
+
   return (
     // Save and Publish are the same action, distinguished by which
     // button's name="intent" value gets included in the submitted
     // FormData — so they always submit the SAME title/body fields
     // (clicking Publish always saves whatever's currently typed) and
     // share one error/pending state.
-    <form action={formAction} className="flex flex-col gap-4">
+    <form ref={formRef} action={formAction} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-bold text-subtle">Title</span>
         <input
           type="text"
           name="title"
-          defaultValue={title}
+          value={titleValue}
+          onChange={(e) => setTitleValue(e.target.value)}
           required
           autoFocus={title === ""}
           className={fieldClass}
@@ -59,7 +78,8 @@ export default function EditPostForm({
         <span className="text-sm font-bold text-subtle">Body (Markdown)</span>
         <textarea
           name="body"
-          defaultValue={body}
+          value={bodyValue}
+          onChange={(e) => setBodyValue(e.target.value)}
           rows={16}
           className={`${fieldClass} font-mono text-sm`}
         />

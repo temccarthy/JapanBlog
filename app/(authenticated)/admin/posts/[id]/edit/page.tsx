@@ -1,6 +1,7 @@
 import { requireAuthor } from "@/lib/require-author";
 import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
 import { deletePost } from "@/lib/actions/posts";
+import DraftCleanupWatcher from "@/components/DraftCleanupWatcher";
 import EditPostForm from "./EditPostForm";
 import PhotoManager from "./PhotoManager";
 
@@ -21,6 +22,7 @@ export default async function EditPostPage({
 
   return (
     <main className="mx-auto max-w-lg w-full px-4 md:px-6 py-8 md:py-12">
+      {post.title === "" && <DraftCleanupWatcher postId={post.id} />}
       <h1 className="text-2xl font-extrabold mb-6">
         {post.title === "" ? "New post" : "Edit post"}
       </h1>
