@@ -33,7 +33,6 @@ export default async function EditPostPage({
         postId={post.id}
         title={post.title}
         body={post.body}
-        isPublished={post.publishedAt !== null}
         publishedAt={post.publishedAt}
       />
 

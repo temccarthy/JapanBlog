@@ -1,50 +1,44 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
-  updatePost,
-  saveAndPublishPost,
-  type UpdatePostState,
-  type SaveAndPublishState,
+  saveOrPublishPost,
+  type SavePostState,
 } from "@/lib/actions/posts";
 
-const initialSaveState: UpdatePostState = {};
-const initialPublishState: SaveAndPublishState = {};
+const initialState: SavePostState = {};
 
 export default function EditPostForm({
   postId,
   title,
   body,
-  isPublished,
   publishedAt,
 }: {
   postId: string;
   title: string;
   body: string;
-  isPublished: boolean;
   publishedAt: Date | null;
 }) {
-  const boundUpdatePost = updatePost.bind(null, postId);
-  const boundSaveAndPublish = saveAndPublishPost.bind(null, postId);
+  const isPublished = publishedAt !== null;
+  const boundSaveOrPublish = saveOrPublishPost.bind(null, postId);
 
-  const [saveState, saveAction, savePending] = useActionState(
-    boundUpdatePost,
-    initialSaveState,
+  const [state, formAction, pending] = useActionState(
+    boundSaveOrPublish,
+    initialState,
   );
-  const [publishState, publishAction, publishPending] = useActionState(
-    boundSaveAndPublish,
-    initialPublishState,
+  // pending is shared across both buttons (one action, one transition); this
+  // tracks which one was clicked so only that button's label changes.
+  const [pendingIntent, setPendingIntent] = useState<"save" | "publish" | null>(
+    null,
   );
-
-  const pending = savePending || publishPending;
-  const error = saveState.error ?? publishState.error;
 
   return (
-    // action defaults to Save (the safer no-JS fallback); Publish
-    // overrides via its own formAction below, submitting the SAME title/
-    // body fields — clicking Publish always saves whatever's currently
-    // typed, never just whatever was last explicitly Saved.
-    <form action={saveAction} className="flex flex-col gap-4">
+    // Save and Publish are the same action, distinguished by which
+    // button's name="intent" value gets included in the submitted
+    // FormData — so they always submit the SAME title/body fields
+    // (clicking Publish always saves whatever's currently typed) and
+    // share one error/pending state.
+    <form action={formAction} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1">
         <span>Title</span>
         <input
@@ -64,19 +58,21 @@ export default function EditPostForm({
           className="border rounded px-3 py-2 font-mono text-sm w-full"
         />
       </label>
-      {error && (
+      {state.error && (
         <p role="alert" className="text-red-600 text-sm">
-          {error}
+          {state.error}
         </p>
       )}
       <div className="flex items-center gap-4">
         <button
           type="submit"
-          formAction={saveAction}
+          name="intent"
+          value="save"
           disabled={pending}
+          onClick={() => setPendingIntent("save")}
           className="border rounded px-3 py-2 font-medium disabled:opacity-50"
         >
-          {savePending ? "Saving…" : "Save"}
+          {pending && pendingIntent === "save" ? "Saving…" : "Save"}
         </button>
         {isPublished ? (
           <span className="text-sm text-gray-600">
@@ -85,11 +81,13 @@ export default function EditPostForm({
         ) : (
           <button
             type="submit"
-            formAction={publishAction}
+            name="intent"
+            value="publish"
             disabled={pending}
+            onClick={() => setPendingIntent("publish")}
             className="border rounded px-3 py-2 font-medium disabled:opacity-50"
           >
-            {publishPending ? "Publishing…" : "Publish"}
+            {pending && pendingIntent === "publish" ? "Publishing…" : "Publish"}
           </button>
         )}
       </div>

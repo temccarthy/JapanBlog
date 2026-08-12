@@ -31,37 +31,6 @@ export async function createPost(
   redirect(`/admin/posts/${post.id}/edit`);
 }
 
-export interface UpdatePostState {
-  error?: string;
-}
-
-export async function updatePost(
-  id: string,
-  _prevState: UpdatePostState,
-  formData: FormData,
-): Promise<UpdatePostState> {
-  await requireAuthor();
-
-  const title = formData.get("title");
-  const body = formData.get("body");
-  if (typeof title !== "string" || title.trim().length === 0) {
-    return { error: "Title is required." };
-  }
-
-  await db
-    .update(posts)
-    .set({
-      title: title.trim(),
-      body: typeof body === "string" ? body : "",
-      updatedAt: new Date(),
-    })
-    .where(eq(posts.id, id));
-
-  revalidatePath(`/admin/posts/${id}/edit`);
-  revalidatePath("/admin");
-  return {};
-}
-
 export async function publishPost(id: string) {
   await requireAuthor();
 
@@ -76,24 +45,27 @@ export async function publishPost(id: string) {
   revalidatePath(`/posts/${id}`);
 }
 
-export interface SaveAndPublishState {
+export interface SavePostState {
   error?: string;
 }
 
-// Distinct from publishPost (used by the admin list's bare "Publish"
-// button, which has no title/body fields to submit). This one is for the
-// edit page's Publish button, sharing EditPostForm's own <form> — without
-// it, "Publish" would submit its own empty form and silently discard
-// whatever title/body text hadn't been Saved yet.
-export async function saveAndPublishPost(
+// Handles both the Save and Publish buttons on the edit page, which share
+// one <form> so that Publish always saves whatever title/body is currently
+// typed (never just whatever was last explicitly Saved). Which button was
+// clicked comes through as formData's "intent" field (set via each
+// button's name/value), not a separate action per button — that keeps
+// there to be exactly one useActionState/error to show, so a stale error
+// from one button can't mask a later success from the other.
+export async function saveOrPublishPost(
   id: string,
-  _prevState: SaveAndPublishState,
+  _prevState: SavePostState,
   formData: FormData,
-): Promise<SaveAndPublishState> {
+): Promise<SavePostState> {
   await requireAuthor();
 
   const title = formData.get("title");
   const body = formData.get("body");
+  const publish = formData.get("intent") === "publish";
   if (typeof title !== "string" || title.trim().length === 0) {
     return { error: "Title is required." };
   }
@@ -103,15 +75,17 @@ export async function saveAndPublishPost(
     .set({
       title: title.trim(),
       body: typeof body === "string" ? body : "",
-      publishedAt: new Date(),
+      ...(publish ? { publishedAt: new Date() } : {}),
       updatedAt: new Date(),
     })
     .where(eq(posts.id, id));
 
   revalidatePath(`/admin/posts/${id}/edit`);
   revalidatePath("/admin");
-  revalidatePath("/");
-  revalidatePath(`/posts/${id}`);
+  if (publish) {
+    revalidatePath("/");
+    revalidatePath(`/posts/${id}`);
+  }
   return {};
 }
 
