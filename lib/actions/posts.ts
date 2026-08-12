@@ -76,6 +76,45 @@ export async function publishPost(id: string) {
   revalidatePath(`/posts/${id}`);
 }
 
+export interface SaveAndPublishState {
+  error?: string;
+}
+
+// Distinct from publishPost (used by the admin list's bare "Publish"
+// button, which has no title/body fields to submit). This one is for the
+// edit page's Publish button, sharing EditPostForm's own <form> — without
+// it, "Publish" would submit its own empty form and silently discard
+// whatever title/body text hadn't been Saved yet.
+export async function saveAndPublishPost(
+  id: string,
+  _prevState: SaveAndPublishState,
+  formData: FormData,
+): Promise<SaveAndPublishState> {
+  await requireAuthor();
+
+  const title = formData.get("title");
+  const body = formData.get("body");
+  if (typeof title !== "string" || title.trim().length === 0) {
+    return { error: "Title is required." };
+  }
+
+  await db
+    .update(posts)
+    .set({
+      title: title.trim(),
+      body: typeof body === "string" ? body : "",
+      publishedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(posts.id, id));
+
+  revalidatePath(`/admin/posts/${id}/edit`);
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath(`/posts/${id}`);
+  return {};
+}
+
 export async function deletePost(id: string) {
   await requireAuthor();
 

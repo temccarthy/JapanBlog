@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { photos, posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
-import { publishPost, deletePost } from "@/lib/actions/posts";
+import { deletePost } from "@/lib/actions/posts";
 import EditPostForm from "./EditPostForm";
 import PhotoManager from "./PhotoManager";
 
@@ -29,28 +29,20 @@ export default async function EditPostPage({
   return (
     <main className="mx-auto max-w-lg px-4 py-16">
       <h1 className="text-xl font-semibold mb-6">Edit post</h1>
-      <EditPostForm postId={post.id} title={post.title} body={post.body} />
+      <EditPostForm
+        postId={post.id}
+        title={post.title}
+        body={post.body}
+        isPublished={post.publishedAt !== null}
+        publishedAt={post.publishedAt}
+      />
 
       <div className="mt-8 pt-6 border-t">
         <h2 className="text-lg font-semibold mb-4">Photos</h2>
         <PhotoManager key={post.id} postId={post.id} photos={postPhotos} />
       </div>
 
-      <div className="mt-8 pt-6 border-t flex items-center gap-4">
-        {post.publishedAt ? (
-          <span className="text-sm text-gray-600">
-            Published {post.publishedAt.toLocaleString()}
-          </span>
-        ) : (
-          <form action={publishPost.bind(null, post.id)}>
-            <button
-              type="submit"
-              className="border rounded px-3 py-2 font-medium"
-            >
-              Publish
-            </button>
-          </form>
-        )}
+      <div className="mt-8 pt-6 border-t">
         <form action={deletePost.bind(null, post.id)}>
           <button
             type="submit"
