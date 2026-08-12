@@ -147,10 +147,6 @@ export default function PhotoLightbox({
           </button>
         </>
       )}
-
-      <p className="text-center text-white/50 text-xs font-semibold py-3 shrink-0">
-        Tap the photo to zoom in
-      </p>
     </div>
   );
 }

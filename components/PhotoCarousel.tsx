@@ -74,7 +74,7 @@ export default function PhotoCarousel({
                 className="absolute inset-0 transition-opacity duration-300"
                 style={{ opacity: i === index ? 1 : 0 }}
               >
-                <PostImage src={photo.blobUrl} sizes="(max-width: 768px) 100vw, 896px" />
+                <PostImage src={photo.blobUrl} sizes="(max-width: 768px) 100vw, 1152px" />
               </div>
             ))}
           </button>

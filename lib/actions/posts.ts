@@ -35,12 +35,18 @@ export async function createPost(
   if (typeof title !== "string" || title.trim().length === 0) {
     return { error: "Title is required." };
   }
+  const body = formData.get("body");
 
   const [post] = await db
     .insert(posts)
-    .values({ title: title.trim() })
+    .values({ title: title.trim(), body: typeof body === "string" ? body : "" })
     .returning({ id: posts.id });
 
+  // Photos can only be attached to a post that already exists (upload path
+  // and the photos table's FK both need a real postId) — that's the one
+  // piece that still can't join title/body on this first screen. Landing on
+  // the edit page immediately after means it's a one-click follow-up, not a
+  // separate flow to go find.
   redirect(`/admin/posts/${post.id}/edit`);
 }
 

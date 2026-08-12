@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import SanitizedMarkdown from "@/lib/sanitize";
+import { CameraIcon } from "@/components/icons";
 
 export const metadata: Metadata = {
   title: "About",
@@ -25,6 +26,10 @@ or by WhatsApp under my US phone number.
 
   return (
     <main className="mx-auto max-w-2xl w-full px-4 md:px-6 py-8 md:py-12">
+      {/* Placeholder for a real profile photo, picked later. */}
+      <div className="size-28 md:size-32 rounded-full mb-6 bg-gradient-to-br from-[#cfe4fb] to-[#6fa8dc] flex items-center justify-center text-white/80">
+        <CameraIcon className="size-9" />
+      </div>
       <SanitizedMarkdown body={aboutContent} />
     </main>
   );

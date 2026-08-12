@@ -27,7 +27,7 @@ export default async function PostPage({
   }
 
   return (
-    <main className="mx-auto max-w-4xl w-full">
+    <main className="mx-auto max-w-6xl w-full">
       {!isPublished && (
         <p className="mx-4 md:mx-6 mt-4 rounded-xl px-4 py-2.5 text-sm font-semibold bg-butter/40 text-[#7a4a00]">
           Preview — not yet published.
@@ -53,7 +53,7 @@ export default async function PostPage({
         />
       </div>
 
-      <div className="px-4 md:px-6 pb-10 max-w-2xl mx-auto md:mx-0">
+      <div className="px-4 md:px-6 pb-10 max-w-2xl mx-auto">
         <div className="mb-4">
           <ShareButton />
         </div>

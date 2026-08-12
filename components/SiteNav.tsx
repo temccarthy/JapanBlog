@@ -32,18 +32,21 @@ export function TopNav({ isAuthor }: { isAuthor: boolean }) {
 
   return (
     <header className="sticky top-0 z-10 bg-white border-b border-line">
-      <div className="mx-auto max-w-4xl px-4 md:px-6 py-3 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 font-extrabold text-lg shrink-0">
+      <div className="mx-auto max-w-6xl px-4 md:px-6 py-3 flex items-center justify-between">
+        <Link
+          href="/"
+          className="flex items-center gap-2 font-extrabold text-lg shrink-0 rounded-lg px-2 py-1 -mx-2 transition-colors hover:bg-hover"
+        >
           <TorriIcon className="size-6 text-brand" />
           <span className="truncate">Tim goes to Japan</span>
         </Link>
-        <nav className="hidden md:flex items-center gap-6 text-sm font-bold text-subtle">
+        <nav className="hidden md:flex items-center gap-1 text-sm font-bold text-subtle">
           {items.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
               className={[
-                "transition-colors hover:text-brand-dark",
+                "rounded-lg px-3 py-1.5 transition-colors hover:bg-hover hover:text-brand-dark",
                 isActive(pathname, href) ? "text-brand" : "",
               ].join(" ")}
             >
@@ -72,7 +75,7 @@ export function BottomNav({ isAuthor }: { isAuthor: boolean }) {
             key={href}
             href={href}
             className={[
-              "flex-1 flex flex-col items-center gap-1 py-2 text-xs font-bold",
+              "flex-1 flex flex-col items-center gap-1 py-2 text-xs font-bold transition-colors hover:bg-hover",
               active ? "text-brand" : "text-subtle",
             ].join(" ")}
           >

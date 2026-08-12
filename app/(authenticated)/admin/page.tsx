@@ -19,7 +19,7 @@ export default async function AdminPage() {
   const draftCount = allPosts.length - publishedCount;
 
   return (
-    <main className="mx-auto max-w-4xl w-full px-4 md:px-6 py-6 md:py-10">
+    <main className="mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
       <div className="flex items-center justify-between mb-5">
         <h1 className="text-2xl font-extrabold">Posts</h1>
         <Link href="/admin/new">
@@ -53,7 +53,7 @@ export default async function AdminPage() {
         {allPosts.map((post) => (
           <li
             key={post.id}
-            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 px-4 py-3.5 border-b border-line last:border-b-0"
+            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 px-4 py-3.5 border-b border-line last:border-b-0 transition-colors hover:bg-hover"
           >
             <Link
               href={`/admin/posts/${post.id}/edit`}
