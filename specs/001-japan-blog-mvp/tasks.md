@@ -243,9 +243,9 @@ All 10 tests pass (`npm run test:e2e`).
 
 ## Phase 10: Launch polish
 
-- [ ] T052 Firewall confirmed available (T006) — verify the `/login`
+- [x] T052 Firewall confirmed available (T006) — verify the `/login`
       rate-limit rule manually via the Vercel dashboard
-- [ ] T053 Manual pass per plan §8 (no automated coverage needed): timeline
+- [x] T053 Manual pass per plan §8 (no automated coverage needed): timeline
       rendering, photo upload/ordering UI end-to-end, About page content
-- [ ] T054 Time a full author flow (write post, upload photos, publish)
+- [x] T054 Time a full author flow (write post, upload photos, publish)
       against the success criterion of well under 15 minutes
