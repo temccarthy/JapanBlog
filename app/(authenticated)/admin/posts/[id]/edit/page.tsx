@@ -38,7 +38,7 @@ export default async function EditPostPage({
         <form action={deletePost.bind(null, post.id)}>
           <button
             type="submit"
-            className="font-bold text-red-600"
+            className="font-bold text-red-600 hover:text-red-700 transition-colors"
           >
             Delete post
           </button>

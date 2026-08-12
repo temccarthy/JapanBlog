@@ -25,7 +25,7 @@ export default async function LoginPage({
           <div className="w-12 h-12 rounded-2xl bg-brand-tint text-brand-dark flex items-center justify-center mb-4">
             <TorriIcon className="size-6" />
           </div>
-          <h1 className="text-2xl font-extrabold mb-1">Japan Trip Blog</h1>
+          <h1 className="text-2xl font-extrabold mb-1">Tim goes to Japan</h1>
           <p className="text-subtle mb-6 leading-snug">
             Enter the password to see the latest posts.
           </p>

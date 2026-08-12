@@ -35,14 +35,17 @@ export function TopNav({ isAuthor }: { isAuthor: boolean }) {
       <div className="mx-auto max-w-4xl px-4 md:px-6 py-3 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 font-extrabold text-lg shrink-0">
           <TorriIcon className="size-6 text-brand" />
-          <span className="truncate">Japan Trip Blog</span>
+          <span className="truncate">Tim goes to Japan</span>
         </Link>
         <nav className="hidden md:flex items-center gap-6 text-sm font-bold text-subtle">
           {items.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
-              className={isActive(pathname, href) ? "text-brand" : ""}
+              className={[
+                "transition-colors hover:text-brand-dark",
+                isActive(pathname, href) ? "text-brand" : "",
+              ].join(" ")}
             >
               {label}
             </Link>

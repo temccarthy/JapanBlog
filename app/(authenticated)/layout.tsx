@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { logout } from "@/lib/actions/auth";
 import { TopNav, BottomNav } from "@/components/SiteNav";
+import { MailIcon } from "@/components/icons";
 
 // Applies to every page in this route group (Metadata merges down the
 // tree) — the whole site stays out of search indexes, not just /login.
@@ -26,17 +28,29 @@ export default async function AuthenticatedLayout({
     <div className="flex flex-col flex-1">
       <TopNav isAuthor={isAuthor} />
 
-      <div className="flex-1 flex flex-col pb-20 md:pb-0">{children}</div>
+      <div className="flex-1 flex flex-col pb-20 md:pb-16">{children}</div>
 
-      <footer className="border-t border-line px-4 md:px-6 py-6 mb-16 md:mb-0 text-sm text-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 max-w-4xl w-full mx-auto">
-        <p>
-          {process.env.AUTHOR_EMAIL} · {process.env.AUTHOR_PHONE_US}
-        </p>
-        <form action={logout}>
-          <button type="submit" className="font-bold text-brand">
-            Log out
-          </button>
-        </form>
+      {/* Fixed on desktop (no bottom nav there to keep Log out reachable
+          without scrolling) — stays in normal flow on mobile, above the
+          fixed BottomNav. */}
+      <footer className="border-t border-line bg-white text-sm text-subtle md:fixed md:bottom-0 md:inset-x-0 md:z-10">
+        <div className="px-4 md:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 max-w-4xl w-full mx-auto mb-16 md:mb-0">
+          <Link
+            href="/about"
+            className="inline-flex items-center gap-1.5 font-bold text-brand hover:text-brand-dark transition-colors"
+          >
+            <MailIcon className="size-4" />
+            Contact me
+          </Link>
+          <form action={logout}>
+            <button
+              type="submit"
+              className="font-bold text-brand hover:text-brand-dark transition-colors"
+            >
+              Log out
+            </button>
+          </form>
+        </div>
       </footer>
 
       <BottomNav isAuthor={isAuthor} />

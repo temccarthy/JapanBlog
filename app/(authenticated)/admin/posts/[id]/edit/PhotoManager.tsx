@@ -180,7 +180,7 @@ export default function PhotoManager({
                 onClick={() => move(index, -1)}
                 disabled={index === 0}
                 aria-label="Move up"
-                className="text-ink disabled:text-line px-1"
+                className="text-ink hover:text-brand disabled:text-line disabled:hover:text-line transition-colors px-1"
               >
                 ↑
               </button>
@@ -189,14 +189,14 @@ export default function PhotoManager({
                 onClick={() => move(index, 1)}
                 disabled={index === photos.length - 1}
                 aria-label="Move down"
-                className="text-ink disabled:text-line px-1"
+                className="text-ink hover:text-brand disabled:text-line disabled:hover:text-line transition-colors px-1"
               >
                 ↓
               </button>
               <button
                 type="button"
                 onClick={() => handleDelete(photo.id)}
-                className="text-red-600 px-1"
+                className="text-red-600 hover:text-red-700 transition-colors px-1"
               >
                 Delete
               </button>
@@ -235,7 +235,7 @@ export default function PhotoManager({
                   <button
                     type="button"
                     onClick={() => runJob(job)}
-                    className="font-bold text-brand"
+                    className="font-bold text-brand hover:text-brand-dark transition-colors"
                   >
                     Retry
                   </button>

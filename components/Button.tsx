@@ -7,11 +7,11 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:shrink-0";
+  "inline-flex items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:shrink-0";
 
 const variants = {
-  primary: "bg-brand text-white",
-  ghost: "bg-brand-tint text-brand-dark",
+  primary: "bg-brand text-white hover:bg-brand-dark",
+  ghost: "bg-brand-tint text-brand-dark hover:bg-brand-tint-hover",
 };
 
 const sizes = {

@@ -2,7 +2,8 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import PostImage from "@/components/PostImage";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import PhotoLightbox from "@/components/PhotoLightbox";
+import { ChevronLeftIcon, ChevronRightIcon, ZoomInIcon } from "@/components/icons";
 
 const placeholderGradients = [
   "from-[#cfe4fb] to-[#6fa8dc]",
@@ -31,6 +32,7 @@ export default function PhotoCarousel({
   overlay?: ReactNode;
 }) {
   const [index, setIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
   const hasPhotos = photos.length > 0;
@@ -54,20 +56,32 @@ export default function PhotoCarousel({
 
   return (
     <div
-      className={`relative ${heightClass} rounded-2xl overflow-hidden bg-shell`}
+      className={`group relative ${heightClass} rounded-2xl overflow-hidden bg-shell`}
       onTouchStart={canNavigate ? onTouchStart : undefined}
       onTouchEnd={canNavigate ? onTouchEnd : undefined}
     >
       {hasPhotos ? (
-        photos.map((photo, i) => (
-          <div
-            key={photo.id}
-            className="absolute inset-0 transition-opacity duration-300"
-            style={{ opacity: i === index ? 1 : 0, pointerEvents: i === index ? "auto" : "none" }}
+        <>
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            aria-label="View photo fullscreen"
+            className="absolute inset-0 z-[1] cursor-zoom-in"
           >
-            <PostImage src={photo.blobUrl} sizes="(max-width: 768px) 100vw, 896px" />
+            {photos.map((photo, i) => (
+              <div
+                key={photo.id}
+                className="absolute inset-0 transition-opacity duration-300"
+                style={{ opacity: i === index ? 1 : 0 }}
+              >
+                <PostImage src={photo.blobUrl} sizes="(max-width: 768px) 100vw, 896px" />
+              </div>
+            ))}
+          </button>
+          <div className="absolute top-3 right-3 z-[1] size-9 rounded-full bg-white/0 md:group-hover:bg-white/90 text-transparent md:group-hover:text-brand-dark transition-colors flex items-center justify-center pointer-events-none">
+            <ZoomInIcon className="size-[18px]" />
           </div>
-        ))
+        </>
       ) : (
         <div className={`absolute inset-0 bg-gradient-to-br ${placeholderFor(seed)}`} />
       )}
@@ -80,7 +94,7 @@ export default function PhotoCarousel({
             type="button"
             onClick={() => go(-1)}
             aria-label="Previous photo"
-            className="absolute left-3 top-1/2 -translate-y-1/2 size-9 md:size-11 rounded-full bg-white/90 text-brand-dark flex items-center justify-center"
+            className="absolute left-3 top-1/2 -translate-y-1/2 z-[2] size-9 md:size-11 rounded-full bg-white/90 hover:bg-white text-brand-dark transition-colors flex items-center justify-center"
           >
             <ChevronLeftIcon className="size-[18px] md:size-[22px]" />
           </button>
@@ -88,7 +102,7 @@ export default function PhotoCarousel({
             type="button"
             onClick={() => go(1)}
             aria-label="Next photo"
-            className="absolute right-3 top-1/2 -translate-y-1/2 size-9 md:size-11 rounded-full bg-white/90 text-brand-dark flex items-center justify-center"
+            className="absolute right-3 top-1/2 -translate-y-1/2 z-[2] size-9 md:size-11 rounded-full bg-white/90 hover:bg-white text-brand-dark transition-colors flex items-center justify-center"
           >
             <ChevronRightIcon className="size-[18px] md:size-[22px]" />
           </button>
@@ -96,7 +110,7 @@ export default function PhotoCarousel({
       )}
 
       {(overlay || canNavigate) && (
-        <div className="absolute inset-x-0 bottom-0 p-5 md:p-8 text-white flex flex-col gap-3">
+        <div className="absolute inset-x-0 bottom-0 z-[2] p-5 md:p-8 text-white flex flex-col gap-3 pointer-events-none">
           {canNavigate && (
             <div className="flex gap-1.5">
               {photos.map((photo, i) => (
@@ -112,6 +126,14 @@ export default function PhotoCarousel({
           )}
           {overlay}
         </div>
+      )}
+
+      {lightboxOpen && hasPhotos && (
+        <PhotoLightbox
+          photos={photos}
+          initialIndex={index}
+          onClose={() => setLightboxOpen(false)}
+        />
       )}
     </div>
   );

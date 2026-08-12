@@ -1,0 +1,48 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Button from "@/components/Button";
+import { ShareIcon } from "@/components/icons";
+
+const TOAST_DURATION_MS = 2500;
+
+export default function ShareButton() {
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), TOAST_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  async function handleClick() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setToast("Link copied to clipboard");
+    } catch {
+      setToast("Couldn't copy the link");
+    }
+  }
+
+  return (
+    <>
+      <Button type="button" variant="ghost" onClick={handleClick}>
+        <ShareIcon className="size-[18px]" />
+        Share
+      </Button>
+
+      <div
+        role="status"
+        aria-live="polite"
+        className={[
+          "fixed left-1/2 -translate-x-1/2 z-20 bottom-24 md:bottom-20",
+          "bg-ink text-white text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg",
+          "transition-all duration-200",
+          toast ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none",
+        ].join(" ")}
+      >
+        {toast}
+      </div>
+    </>
+  );
+}

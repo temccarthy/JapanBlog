@@ -3,7 +3,7 @@ import { getSession } from "@/lib/session";
 import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
 import SanitizedMarkdown from "@/lib/sanitize";
 import PhotoCarousel from "@/components/PhotoCarousel";
-import CopyLinkButton from "./CopyLinkButton";
+import ShareButton from "./ShareButton";
 
 export default async function PostPage({
   params,
@@ -55,7 +55,7 @@ export default async function PostPage({
 
       <div className="px-4 md:px-6 pb-10 max-w-2xl mx-auto md:mx-0">
         <div className="mb-4">
-          <CopyLinkButton />
+          <ShareButton />
         </div>
         <SanitizedMarkdown body={post.body} />
       </div>

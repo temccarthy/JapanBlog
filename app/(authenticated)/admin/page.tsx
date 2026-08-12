@@ -91,7 +91,7 @@ export default async function AdminPage() {
               <form action={deletePost.bind(null, post.id)}>
                 <button
                   type="submit"
-                  className="text-sm font-bold text-red-600 px-2"
+                  className="text-sm font-bold text-red-600 hover:text-red-700 transition-colors px-2"
                 >
                   Delete
                 </button>
