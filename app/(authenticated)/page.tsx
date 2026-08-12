@@ -6,45 +6,13 @@ import { photos, posts } from "@/lib/db/schema";
 import { getSession } from "@/lib/session";
 import PostImage from "@/components/PostImage";
 import NewPostButton from "@/components/NewPostButton";
-import { ImageIcon } from "@/components/icons";
+import PhotoCountBadge from "@/components/PhotoCountBadge";
+import { placeholderGradientFor } from "@/lib/placeholderGradient";
 
 // Without a dynamic API (cookies/headers), Next statically prerenders this
 // page at build time — baking in whatever posts existed then. The timeline
 // has to reflect newly published posts without a redeploy.
 export const dynamic = "force-dynamic";
-
-// Stands in for a real cover photo when a post has none yet — a few fixed
-// gradients so the feed doesn't look uniform while photos get added.
-const placeholderGradients = [
-  "from-[#cfe4fb] to-[#6fa8dc]",
-  "from-[#c7f0e4] to-[#8fd9c4]",
-  "from-[#ffe9ae] to-[#ffd873]",
-  "from-[#ffd2c2] to-[#ff9f80]",
-];
-
-function placeholderFor(id: string) {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = (hash + id.charCodeAt(i)) % placeholderGradients.length;
-  return placeholderGradients[hash];
-}
-
-function PhotoCountBadge({ count, size = "md" }: { count: number; size?: "md" | "sm" }) {
-  if (count === 0) return null;
-  if (size === "sm") {
-    return (
-      <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-        <ImageIcon className="size-2.5" />
-        {count}
-      </span>
-    );
-  }
-  return (
-    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 bg-black/60 text-white text-xs font-bold px-2 py-1 rounded-full">
-      <ImageIcon className="size-3.5" />
-      {count}
-    </span>
-  );
-}
 
 export default async function TimelinePage() {
   // Independently re-verifies a session here (not just proxy.ts's guard) —
@@ -107,7 +75,7 @@ export default async function TimelinePage() {
             />
           ) : (
             <div
-              className={`absolute inset-0 bg-gradient-to-br ${placeholderFor(featured.id)}`}
+              className={`absolute inset-0 bg-gradient-to-br ${placeholderGradientFor(featured.id)}`}
             />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent transition-opacity group-hover:opacity-80" />
@@ -140,7 +108,7 @@ export default async function TimelinePage() {
                       <PostImage src={photo.blobUrl} sizes="68px" />
                     ) : (
                       <div
-                        className={`absolute inset-0 bg-gradient-to-br ${placeholderFor(post.id)}`}
+                        className={`absolute inset-0 bg-gradient-to-br ${placeholderGradientFor(post.id)}`}
                       />
                     )}
                     <PhotoCountBadge count={photoCountByPost.get(post.id) ?? 0} size="sm" />

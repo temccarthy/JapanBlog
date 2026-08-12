@@ -3,9 +3,11 @@ import { desc } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
-import { publishPost, deletePost } from "@/lib/actions/posts";
+import { publishPost } from "@/lib/actions/posts";
+import { cn } from "@/lib/cn";
 import Button from "@/components/Button";
 import NewPostButton from "@/components/NewPostButton";
+import DeletePostButton from "@/components/DeletePostButton";
 import { FileIcon, ImageIcon } from "@/components/icons";
 
 export default async function AdminPage() {
@@ -56,10 +58,10 @@ export default async function AdminPage() {
               className="flex items-center gap-3 min-w-0"
             >
               <div
-                className={[
+                className={cn(
                   "size-9 rounded-lg flex items-center justify-center shrink-0",
                   post.publishedAt ? "bg-mint/30 text-mint-ink" : "bg-coral/20 text-[#c65c3a]",
-                ].join(" ")}
+                )}
               >
                 {post.publishedAt ? (
                   <ImageIcon className="size-[17px]" />
@@ -68,7 +70,11 @@ export default async function AdminPage() {
                 )}
               </div>
               <div className="min-w-0">
-                <p className="font-bold truncate">{post.title}</p>
+                <p
+                  className={cn("font-bold truncate", post.title === "" && "italic text-subtle")}
+                >
+                  {post.title === "" ? "Untitled draft" : post.title}
+                </p>
                 <p className="text-sm text-subtle">
                   {post.publishedAt
                     ? `Published ${post.publishedAt.toLocaleString()}`
@@ -77,21 +83,23 @@ export default async function AdminPage() {
               </div>
             </Link>
             <div className="flex items-center gap-2 shrink-0">
-              {!post.publishedAt && (
+              {/* A blank title can't sensibly be published — nothing to
+                  show as the headline — so the row's own edit link is the
+                  only way in until a title exists. publishPost also
+                  refuses server-side (WHERE title != ''), so this is a
+                  display-layer convenience, not the actual guard. */}
+              {!post.publishedAt && post.title !== "" && (
                 <form action={publishPost.bind(null, post.id)}>
                   <Button type="submit" variant="ghost" size="sm">
                     Publish
                   </Button>
                 </form>
               )}
-              <form action={deletePost.bind(null, post.id)}>
-                <button
-                  type="submit"
-                  className="text-sm font-bold text-red-600 hover:text-red-700 transition-colors px-2"
-                >
-                  Delete
-                </button>
-              </form>
+              <DeletePostButton
+                postId={post.id}
+                label="Delete"
+                className="text-sm font-bold text-red-600 hover:text-red-700 transition-colors px-2"
+              />
             </div>
           </li>
         ))}

@@ -4,7 +4,7 @@ import { sessionOptions, type SessionData } from "@/lib/session";
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|api/photos/upload).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|api/photos/upload).*)",
   ],
 };
 

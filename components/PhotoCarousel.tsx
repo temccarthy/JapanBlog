@@ -1,24 +1,12 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import PostImage from "@/components/PostImage";
 import PhotoLightbox from "@/components/PhotoLightbox";
+import { placeholderGradientFor } from "@/lib/placeholderGradient";
+import { useSwipeNav } from "@/lib/useSwipeNav";
+import { cn } from "@/lib/cn";
 import { ChevronLeftIcon, ChevronRightIcon, ZoomInIcon } from "@/components/icons";
-
-const placeholderGradients = [
-  "from-[#cfe4fb] to-[#6fa8dc]",
-  "from-[#c7f0e4] to-[#8fd9c4]",
-  "from-[#ffe9ae] to-[#ffd873]",
-  "from-[#ffd2c2] to-[#ff9f80]",
-];
-
-function placeholderFor(seed: string) {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) hash = (hash + seed.charCodeAt(i)) % placeholderGradients.length;
-  return placeholderGradients[hash];
-}
-
-const SWIPE_THRESHOLD_PX = 40;
 
 export default function PhotoCarousel({
   photos,
@@ -33,7 +21,6 @@ export default function PhotoCarousel({
 }) {
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const touchStartX = useRef<number | null>(null);
 
   const hasPhotos = photos.length > 0;
   const canNavigate = photos.length > 1;
@@ -42,23 +29,12 @@ export default function PhotoCarousel({
     setIndex((current) => (current + delta + photos.length) % photos.length);
   }
 
-  function onTouchStart(e: React.TouchEvent) {
-    touchStartX.current = e.touches[0].clientX;
-  }
-
-  function onTouchEnd(e: React.TouchEvent) {
-    if (touchStartX.current === null) return;
-    const delta = e.changedTouches[0].clientX - touchStartX.current;
-    touchStartX.current = null;
-    if (Math.abs(delta) < SWIPE_THRESHOLD_PX) return;
-    go(delta > 0 ? -1 : 1);
-  }
+  const swipeHandlers = useSwipeNav(go, canNavigate);
 
   return (
     <div
       className={`group relative ${heightClass} rounded-2xl overflow-hidden bg-shell`}
-      onTouchStart={canNavigate ? onTouchStart : undefined}
-      onTouchEnd={canNavigate ? onTouchEnd : undefined}
+      {...swipeHandlers}
     >
       {hasPhotos ? (
         <>
@@ -68,22 +44,24 @@ export default function PhotoCarousel({
             aria-label="View photo fullscreen"
             className="absolute inset-0 z-[1] cursor-zoom-in"
           >
-            {photos.map((photo, i) => (
-              <div
-                key={photo.id}
-                className="absolute inset-0 transition-opacity duration-300"
-                style={{ opacity: i === index ? 1 : 0 }}
-              >
-                <PostImage src={photo.blobUrl} sizes="(max-width: 768px) 100vw, 1152px" />
-              </div>
-            ))}
+            {/* Only the active photo is ever mounted — all of `photos`
+                stacked with opacity toggling (the previous approach) put
+                every image in the same on-screen rect, so Next's
+                viewport-based lazy loading treated all of them as visible
+                and fetched the whole gallery on mount regardless of which
+                one was showing. */}
+            <PostImage
+              key={photos[index].id}
+              src={photos[index].blobUrl}
+              sizes="(max-width: 768px) 100vw, 1152px"
+            />
           </button>
           <div className="absolute top-3 right-3 z-[1] size-9 rounded-full bg-white/0 md:group-hover:bg-white/90 text-transparent md:group-hover:text-brand-dark transition-colors flex items-center justify-center pointer-events-none">
             <ZoomInIcon className="size-[18px]" />
           </div>
         </>
       ) : (
-        <div className={`absolute inset-0 bg-gradient-to-br ${placeholderFor(seed)}`} />
+        <div className={`absolute inset-0 bg-gradient-to-br ${placeholderGradientFor(seed)}`} />
       )}
 
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none" />
@@ -116,10 +94,10 @@ export default function PhotoCarousel({
               {photos.map((photo, i) => (
                 <span
                   key={photo.id}
-                  className={[
+                  className={cn(
                     "h-1.5 rounded-full bg-white transition-all",
                     i === index ? "w-4 opacity-100" : "w-1.5 opacity-50",
-                  ].join(" ")}
+                  )}
                 />
               ))}
             </div>

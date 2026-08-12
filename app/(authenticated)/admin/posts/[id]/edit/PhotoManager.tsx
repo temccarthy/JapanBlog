@@ -5,7 +5,7 @@ import { upload } from "@vercel/blob/client";
 import { reEncodePhoto } from "@/lib/re-encode-photo";
 import { insertPhoto, reorderPhotos, deletePhoto } from "@/lib/actions/photos";
 import PostImage from "@/components/PostImage";
-import { CloseIcon } from "@/components/icons";
+import FormError from "@/components/FormError";
 
 interface Photo {
   id: string;
@@ -205,12 +205,7 @@ export default function PhotoManager({
         ))}
       </div>
 
-      {mutationError && (
-        <p role="alert" className="flex items-center gap-2 text-sm font-semibold text-red-600">
-          <CloseIcon className="size-4 shrink-0" />
-          {mutationError}
-        </p>
-      )}
+      <FormError message={mutationError ?? undefined} />
 
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-bold text-subtle">Add photos</span>

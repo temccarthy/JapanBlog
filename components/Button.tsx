@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
+import { cn } from "@/lib/cn";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "ghost";
@@ -28,15 +29,7 @@ export default function Button({
 }: ButtonProps) {
   return (
     <button
-      className={[
-        base,
-        variants[variant],
-        sizes[size],
-        fullWidth ? "w-full" : "",
-        className ?? "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      className={cn(base, variants[variant], sizes[size], fullWidth && "w-full", className)}
       {...props}
     />
   );

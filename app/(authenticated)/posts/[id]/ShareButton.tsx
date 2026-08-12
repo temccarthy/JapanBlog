@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/cn";
 import Button from "@/components/Button";
 import { ShareIcon } from "@/components/icons";
 
@@ -34,12 +35,12 @@ export default function ShareButton() {
       <div
         role="status"
         aria-live="polite"
-        className={[
+        className={cn(
           "fixed left-1/2 -translate-x-1/2 z-20 bottom-24 md:bottom-20",
           "bg-ink text-white text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg",
           "transition-all duration-200",
           toast ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none",
-        ].join(" ")}
+        )}
       >
         {toast}
       </div>

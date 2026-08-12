@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
+import { useSwipeNav } from "@/lib/useSwipeNav";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -22,14 +23,15 @@ export default function PhotoLightbox({
   const [index, setIndex] = useState(initialIndex);
   const [zoomed, setZoomed] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
-  const touchStartX = useRef<number | null>(null);
 
   const canNavigate = photos.length > 1;
 
-  function go(delta: number) {
+  function go(delta: -1 | 1) {
     setZoomed(false);
     setIndex((current) => (current + delta + photos.length) % photos.length);
   }
+
+  const swipeHandlers = useSwipeNav(go, canNavigate && !zoomed);
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -59,27 +61,10 @@ export default function PhotoLightbox({
     setZoomed((z) => !z);
   }
 
-  function onTouchStart(e: React.TouchEvent) {
-    if (zoomed) return;
-    touchStartX.current = e.touches[0].clientX;
-  }
-
-  function onTouchEnd(e: React.TouchEvent) {
-    if (zoomed || touchStartX.current === null) return;
-    const delta = e.changedTouches[0].clientX - touchStartX.current;
-    touchStartX.current = null;
-    if (Math.abs(delta) < 40) return;
-    go(delta > 0 ? -1 : 1);
-  }
-
   const photo = photos[index];
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/95 flex flex-col"
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
-    >
+    <div className="fixed inset-0 z-50 bg-black/95 flex flex-col" {...swipeHandlers}>
       <div className="flex items-center justify-between px-4 py-3 shrink-0">
         {canNavigate ? (
           <p className="text-white/80 text-sm font-semibold tabular-nums">

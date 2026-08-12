@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 import {
   saveOrPublishPost,
   type SavePostState,
 } from "@/lib/actions/posts";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 import Button from "@/components/Button";
-import { CloseIcon } from "@/components/icons";
+import FormError from "@/components/FormError";
 
 const initialState: SavePostState = {};
 
@@ -40,28 +40,49 @@ export default function EditPostForm({
 
   const [titleValue, setTitleValue] = useState(title);
   const [bodyValue, setBodyValue] = useState(body);
-  // The last-saved baseline comes straight from the action's own result —
-  // whatever it just wrote to the DB — rather than a separate piece of
-  // state a effect has to keep in sync after the fact. Falls back to the
-  // initial props before any save has happened yet.
-  const savedTitle = state.savedTitle ?? title;
-  const savedBody = state.savedBody ?? body;
+
+  // The last-saved baseline, sourced from the action's own result — but
+  // only advanced forward when a submission actually wrote something
+  // (state.savedTitle is only ever set on success). A later submission
+  // that *fails* (e.g. blanking the title) still returns a fresh state
+  // object with no savedTitle/savedBody — falling back to the original
+  // page-load props in that case, instead of holding onto the last real
+  // baseline, would silently forget an earlier successful save and could
+  // produce a wrong dirty reading afterward.
+  //
+  // This is React's documented "adjust state during rendering" pattern
+  // (not an effect — effects run after paint, and setState there would
+  // trigger an extra, avoidable re-render): guarded by comparing against
+  // the previous `state` so the setState calls only ever fire on an
+  // actual action result changing, not on every render.
+  const [baseline, setBaseline] = useState({ title, body });
+  const [lastSeenState, setLastSeenState] = useState(state);
+  if (state !== lastSeenState) {
+    setLastSeenState(state);
+    if (state.savedTitle !== undefined) {
+      setBaseline({ title: state.savedTitle, body: state.savedBody ?? "" });
+    }
+  }
   // .trim() on the title side only: the server trims title before saving
   // (never body), so comparing the raw input against a trimmed baseline
   // would otherwise flag "unsaved changes" from incidental whitespace
   // alone, right after a save that just succeeded.
-  const dirty = titleValue.trim() !== savedTitle || bodyValue !== savedBody;
+  const dirty = titleValue.trim() !== baseline.title || bodyValue !== baseline.body;
 
-  const formRef = useRef<HTMLFormElement>(null);
-  useUnsavedChangesGuard(dirty, formRef);
+  useUnsavedChangesGuard(dirty);
 
   return (
     // Save and Publish are the same action, distinguished by which
     // button's name="intent" value gets included in the submitted
     // FormData — so they always submit the SAME title/body fields
     // (clicking Publish always saves whatever's currently typed) and
-    // share one error/pending state.
-    <form ref={formRef} action={formAction} className="flex flex-col gap-4">
+    // share one error/pending state. data-skip-unsaved-guard: submitting
+    // this exact form is how "unsaved changes" get saved, not lost.
+    <form
+      action={formAction}
+      data-skip-unsaved-guard
+      className="flex flex-col gap-4"
+    >
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-bold text-subtle">Title</span>
         <input
@@ -84,12 +105,7 @@ export default function EditPostForm({
           className={`${fieldClass} font-mono text-sm`}
         />
       </label>
-      {state.error && (
-        <p role="alert" className="flex items-center gap-2 text-sm font-semibold text-red-600">
-          <CloseIcon className="size-4 shrink-0" />
-          {state.error}
-        </p>
-      )}
+      <FormError message={state.error} />
       <div className="flex items-center gap-4 flex-wrap">
         <Button
           type="submit"

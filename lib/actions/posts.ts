@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { del } from "@vercel/blob";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -39,6 +39,23 @@ export async function createDraftPost() {
   redirect(`/admin/posts/${post.id}/edit`);
 }
 
+const EMPTY_DRAFT_GRACE_MS = 3000;
+
+async function isStillEmptyDraft(id: string): Promise<boolean> {
+  const [post] = await db
+    .select({ title: posts.title })
+    .from(posts)
+    .where(eq(posts.id, id));
+  if (!post || post.title !== "") return false;
+
+  const [anyPhoto] = await db
+    .select({ id: photos.id })
+    .from(photos)
+    .where(eq(photos.postId, id))
+    .limit(1);
+  return !anyPhoto;
+}
+
 // Fire-and-forget cleanup called when the author leaves a draft's edit
 // page (see components/DraftCleanupWatcher.tsx) — re-checks DB truth
 // rather than trusting anything the client claims, since title only ever
@@ -46,21 +63,21 @@ export async function createDraftPost() {
 // title), never back, so title === "" here means Save was never once
 // successfully clicked. A post with any photo is kept regardless of
 // title, since a photo is real, deliberately-added content.
+//
+// A photo upload or a Save can still be in flight at the exact moment the
+// author navigates away — "empty" is checked once, then again after a
+// short grace period, so a same-second upload/save has time to land and
+// flip the answer before this becomes final. This narrows the race rather
+// than closing it outright (an upload slower than the grace period could
+// still lose it), which is an acceptable trade for a fire-and-forget
+// best-effort cleanup — saveOrPublishPost separately refuses to silently
+// pretend success if this ever does win the race after all.
 export async function deleteIfEmptyDraft(id: string) {
   await requireAuthor();
 
-  const [post] = await db
-    .select({ title: posts.title })
-    .from(posts)
-    .where(eq(posts.id, id));
-  if (!post || post.title !== "") return;
-
-  const [anyPhoto] = await db
-    .select({ id: photos.id })
-    .from(photos)
-    .where(eq(photos.postId, id))
-    .limit(1);
-  if (anyPhoto) return;
+  if (!(await isStillEmptyDraft(id))) return;
+  await new Promise((resolve) => setTimeout(resolve, EMPTY_DRAFT_GRACE_MS));
+  if (!(await isStillEmptyDraft(id))) return;
 
   await db.delete(posts).where(eq(posts.id, id));
   revalidatePath("/admin");
@@ -69,6 +86,12 @@ export async function deleteIfEmptyDraft(id: string) {
 export async function publishPost(id: string) {
   await requireAuthor();
 
+  // ne(title, "") in the WHERE, not a separate read-then-write check —
+  // a draft can only reach this button from the admin list (see
+  // app/(authenticated)/admin/page.tsx, which hides it for an empty
+  // title), but that's a display-layer guard a stale tab can bypass, so
+  // the row itself has to refuse the update rather than trust the caller.
+  //
   // COALESCE keeps an already-set publishedAt as-is — a stale tab or a
   // second click after publishing can't bump the timestamp and reorder the
   // timeline.
@@ -78,7 +101,7 @@ export async function publishPost(id: string) {
       publishedAt: sql`coalesce(${posts.publishedAt}, now())`,
       updatedAt: new Date(),
     })
-    .where(eq(posts.id, id));
+    .where(and(eq(posts.id, id), ne(posts.title, "")));
 
   revalidatePostPaths(id);
 }
@@ -115,7 +138,7 @@ export async function saveOrPublishPost(
   }
   const trimmedTitle = title.trim();
 
-  await db
+  const updated = await db
     .update(posts)
     .set({
       title: trimmedTitle,
@@ -127,7 +150,20 @@ export async function saveOrPublishPost(
         : {}),
       updatedAt: new Date(),
     })
-    .where(eq(posts.id, id));
+    .where(eq(posts.id, id))
+    .returning({ id: posts.id });
+
+  // A fresh, still-empty-titled draft can be deleted out from under this
+  // exact submission by deleteIfEmptyDraft (see its own comment) — an
+  // UPDATE...WHERE matching zero rows doesn't throw, so without this check
+  // the author would see "Saved" for content that was silently never
+  // written anywhere.
+  if (updated.length === 0) {
+    return {
+      error:
+        "This draft no longer exists — it looks like it was cleaned up as empty. Start a new post to keep this content.",
+    };
+  }
 
   revalidatePostPaths(id);
   return { savedTitle: trimmedTitle, savedBody: body };

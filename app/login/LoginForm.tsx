@@ -2,8 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { login, type LoginState } from "@/lib/actions/auth";
+import { cn } from "@/lib/cn";
 import Button from "@/components/Button";
-import { LockIcon, EyeIcon, EyeOffIcon, CloseIcon } from "@/components/icons";
+import FormError from "@/components/FormError";
+import { LockIcon, EyeIcon, EyeOffIcon } from "@/components/icons";
 
 const initialState: LoginState = {};
 
@@ -16,10 +18,10 @@ export default function LoginForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
 
       <label
-        className={[
+        className={cn(
           "flex items-center gap-3 rounded-xl border-2 px-4 py-3",
           state.error ? "border-red-300" : "border-line",
-        ].join(" ")}
+        )}
       >
         <LockIcon className="size-5 text-subtle shrink-0" />
         <span className="sr-only">Password</span>
@@ -46,12 +48,7 @@ export default function LoginForm({ next }: { next: string }) {
         </button>
       </label>
 
-      {state.error && (
-        <p role="alert" className="flex items-center gap-2 text-sm font-semibold text-red-600">
-          <CloseIcon className="size-4 shrink-0" />
-          {state.error}
-        </p>
-      )}
+      <FormError message={state.error} />
 
       <Button type="submit" disabled={pending} fullWidth className="mt-1">
         {pending ? "Entering…" : "Enter"}

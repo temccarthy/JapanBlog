@@ -1,7 +1,7 @@
 import { requireAuthor } from "@/lib/require-author";
 import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
-import { deletePost } from "@/lib/actions/posts";
 import DraftCleanupWatcher from "@/components/DraftCleanupWatcher";
+import DeletePostButton from "@/components/DeletePostButton";
 import EditPostForm from "./EditPostForm";
 import PhotoManager from "./PhotoManager";
 
@@ -39,14 +39,7 @@ export default async function EditPostPage({
       </div>
 
       <div className="mt-8 pt-6 border-t border-line">
-        <form action={deletePost.bind(null, post.id)}>
-          <button
-            type="submit"
-            className="font-bold text-red-600 hover:text-red-700 transition-colors"
-          >
-            Delete post
-          </button>
-        </form>
+        <DeletePostButton postId={post.id} />
       </div>
     </main>
   );
