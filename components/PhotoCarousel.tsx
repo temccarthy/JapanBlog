@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useImperativeHandle, useState, type Ref, type ReactNode } from "react";
 import PostImage from "@/components/PostImage";
 import PhotoLightbox from "@/components/PhotoLightbox";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
@@ -8,19 +8,45 @@ import { useSwipeNav } from "@/lib/useSwipeNav";
 import { cn } from "@/lib/cn";
 import { ChevronLeftIcon, ChevronRightIcon, ZoomInIcon } from "@/components/icons";
 
+export interface PhotoCarouselHandle {
+  // Lets a photo link in the post body (see lib/sanitize.tsx) jump this
+  // carousel straight to fullscreen on a specific photo.
+  open: (index: number) => void;
+}
+
+// React 19 lets a function component accept `ref` as a plain prop instead
+// of wrapping in forwardRef — used here for that reason alone (one fewer
+// layer, no separate forwardRef import). A "missing key" warning that
+// briefly showed up on this component's routes turned out to be unrelated
+// to forwardRef (see PostContent.tsx's comment for the actual cause and
+// fix); nothing here is standing in for that.
 export default function PhotoCarousel({
   photos,
   seed,
   heightClass = "h-64 md:h-96",
   overlay,
+  ref,
 }: {
   photos: { id: string; blobUrl: string }[];
   seed: string;
   heightClass?: string;
   overlay?: ReactNode;
+  ref?: Ref<PhotoCarouselHandle>;
 }) {
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      open(i: number) {
+        if (i < 0 || i >= photos.length) return;
+        setIndex(i);
+        setLightboxOpen(true);
+      },
+    }),
+    [photos.length],
+  );
 
   const hasPhotos = photos.length > 0;
   const canNavigate = photos.length > 1;

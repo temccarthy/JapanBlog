@@ -36,12 +36,7 @@ export default async function AuthenticatedLayout({
           now, so nothing else needs to sit below this, unlike when a
           separate BottomNav bar had to be cleared here on mobile. */}
       <footer className="border-t border-line bg-white text-sm text-subtle fixed bottom-0 inset-x-0 z-10 pb-[env(safe-area-inset-bottom)]">
-        {/* Both links stay grouped on the left, even stacked side by side
-            on mobile — never spread to the right edge there, where the
-            floating New post button lives (sm:justify-between reclaims the
-            spread-apart layout once there's a fixed footer and no FAB in
-            the way). */}
-        <div className="px-4 md:px-6 py-4 flex flex-row items-center justify-start sm:justify-between gap-4 max-w-6xl w-full mx-auto">
+        <div className="px-4 md:px-6 py-4 flex flex-row items-center justify-between gap-4 max-w-6xl w-full mx-auto">
           <Link
             href="/about"
             className="inline-flex items-center gap-1.5 font-bold text-brand rounded-lg px-2 py-1 -mx-2 transition-colors hover:bg-hover hover:text-brand-dark"

@@ -8,22 +8,38 @@ import {
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 import Button from "@/components/Button";
 import FormError from "@/components/FormError";
+import SanitizedMarkdown, { type MarkdownPhoto } from "@/lib/sanitize";
+import { cn } from "@/lib/cn";
 
 const initialState: SavePostState = {};
 
 const fieldClass =
   "rounded-xl border-2 border-line px-4 py-3 w-full outline-none focus:border-brand";
 
+// A <textarea>'s value (and what a real form submission serializes it as)
+// is always LF-only — the HTML spec normalizes CRLF/CR out of it. Doing
+// the same here keeps the client-side "unsaved changes" comparison from
+// permanently disagreeing with what the server actually saves whenever a
+// post's body happens to contain CR characters (e.g. pasted from an
+// external, Windows-style editor): without this, that first Save would
+// leave `bodyValue` holding the original CRLF text forever, permanently
+// mismatching the server's LF-only baseline even though nothing was lost.
+function normalizeNewlines(value: string) {
+  return value.replace(/\r\n?/g, "\n");
+}
+
 export default function EditPostForm({
   postId,
   title,
   body,
   publishedAt,
+  photos,
 }: {
   postId: string;
   title: string;
   body: string;
   publishedAt: Date | null;
+  photos: MarkdownPhoto[];
 }) {
   const isPublished = publishedAt !== null;
   const boundSaveOrPublish = saveOrPublishPost.bind(null, postId);
@@ -39,7 +55,8 @@ export default function EditPostForm({
   );
 
   const [titleValue, setTitleValue] = useState(title);
-  const [bodyValue, setBodyValue] = useState(body);
+  const [bodyValue, setBodyValue] = useState(() => normalizeNewlines(body));
+  const [tab, setTab] = useState<"write" | "preview">("write");
 
   // The last-saved baseline, sourced from the action's own result — but
   // only advanced forward when a submission actually wrote something
@@ -55,12 +72,18 @@ export default function EditPostForm({
   // trigger an extra, avoidable re-render): guarded by comparing against
   // the previous `state` so the setState calls only ever fire on an
   // actual action result changing, not on every render.
-  const [baseline, setBaseline] = useState({ title, body });
+  const [baseline, setBaseline] = useState({
+    title,
+    body: normalizeNewlines(body),
+  });
   const [lastSeenState, setLastSeenState] = useState(state);
   if (state !== lastSeenState) {
     setLastSeenState(state);
     if (state.savedTitle !== undefined) {
-      setBaseline({ title: state.savedTitle, body: state.savedBody ?? "" });
+      setBaseline({
+        title: state.savedTitle,
+        body: normalizeNewlines(state.savedBody ?? ""),
+      });
     }
   }
   // .trim() on the title side only: the server trims title before saving
@@ -95,16 +118,57 @@ export default function EditPostForm({
           className={fieldClass}
         />
       </label>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-bold text-subtle">Body (Markdown)</span>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-bold text-subtle">Body (Markdown)</span>
+          <div className="flex rounded-lg border-2 border-line p-0.5 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setTab("write")}
+              className={cn(
+                "rounded-md px-2.5 py-1 transition-colors",
+                tab === "write" ? "bg-brand text-white" : "text-subtle hover:text-ink",
+              )}
+            >
+              Write
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("preview")}
+              className={cn(
+                "rounded-md px-2.5 py-1 transition-colors",
+                tab === "preview" ? "bg-brand text-white" : "text-subtle hover:text-ink",
+              )}
+            >
+              Preview
+            </button>
+          </div>
+        </div>
+        {/* Kept mounted (just visually hidden) rather than unmounted while
+            on the Preview tab — this is the only place "body" is a real
+            form field, so removing it from the DOM would submit an empty
+            body on Save/Publish if the author forgets to switch back. */}
         <textarea
           name="body"
           value={bodyValue}
           onChange={(e) => setBodyValue(e.target.value)}
           rows={16}
-          className={`${fieldClass} font-mono text-sm`}
+          className={cn(`${fieldClass} font-mono text-sm`, tab !== "write" && "hidden")}
         />
-      </label>
+        {/* No overflow-y-auto on this box: that would force it into a
+            clipping container on both axes, cutting off the photo-link
+            hover preview (lib/sanitize.tsx's PhotoLink), which pops
+            upward past the box's own edge via absolute positioning. */}
+        {tab === "preview" && (
+          <div className={cn(fieldClass, "min-h-[24rem]")}>
+            {bodyValue.trim() === "" ? (
+              <p className="text-subtle text-sm">Nothing to preview yet.</p>
+            ) : (
+              <SanitizedMarkdown body={bodyValue} photos={photos} />
+            )}
+          </div>
+        )}
+      </div>
       <FormError message={state.error} />
       <div className="flex items-center gap-4 flex-wrap">
         <Button
