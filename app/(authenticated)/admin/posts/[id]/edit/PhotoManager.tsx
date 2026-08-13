@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { reEncodePhoto } from "@/lib/re-encode-photo";
 import { insertPhoto, reorderPhotos, deletePhoto } from "@/lib/actions/photos";
+import { describeMutationError } from "@/lib/mutation-error";
 import PostImage from "@/components/PostImage";
 import FormError from "@/components/FormError";
 
@@ -84,7 +85,7 @@ export default function PhotoManager({
     } catch (error) {
       updateJob(job.jobId, {
         status: "error",
-        error: error instanceof Error ? error.message : "Upload failed.",
+        error: describeMutationError(error, "Upload failed."),
       });
     }
   }
@@ -120,6 +121,7 @@ export default function PhotoManager({
         postId,
         reordered.map((p) => p.id),
       ).catch((error) => {
+        const message = describeMutationError(error, "Reorder failed.");
         // Undo just this move, against whatever's current — not a snapshot
         // from before the click. A snapshot would also discard any other
         // mutation that already landed while this one was in flight.
@@ -132,9 +134,7 @@ export default function PhotoManager({
           next.splice(to, 0, m);
           return next;
         });
-        setMutationError(
-          error instanceof Error ? error.message : "Reorder failed.",
-        );
+        setMutationError(message);
       }),
     );
   }
@@ -147,6 +147,12 @@ export default function PhotoManager({
 
     mutationQueueRef.current = mutationQueueRef.current.then(() =>
       deletePhoto(photoId).catch((error) => {
+        // requireAuthor() inside deletePhoto redirects to /login on a stale
+        // session via a thrown NEXT_REDIRECT error. describeMutationError
+        // rethrows that so it reaches Next's own boundary and actually
+        // navigates — swallowing it here as a normal failure is what
+        // produced the minified React error #441 crash.
+        const message = describeMutationError(error, "Delete failed.");
         // Re-insert into whatever's current, not a stale snapshot — same
         // reasoning as move()'s rollback above.
         setPhotos((current) => {
@@ -155,9 +161,7 @@ export default function PhotoManager({
           next.splice(Math.min(originalIndex, next.length), 0, deletedPhoto);
           return next;
         });
-        setMutationError(
-          error instanceof Error ? error.message : "Delete failed.",
-        );
+        setMutationError(message);
       }),
     );
   }
