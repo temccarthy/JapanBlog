@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { forwardRef, useImperativeHandle, useState, type ReactNode } from "react";
 import PostImage from "@/components/PostImage";
 import PhotoLightbox from "@/components/PhotoLightbox";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
@@ -8,19 +8,35 @@ import { useSwipeNav } from "@/lib/useSwipeNav";
 import { cn } from "@/lib/cn";
 import { ChevronLeftIcon, ChevronRightIcon, ZoomInIcon } from "@/components/icons";
 
-export default function PhotoCarousel({
-  photos,
-  seed,
-  heightClass = "h-64 md:h-96",
-  overlay,
-}: {
+export interface PhotoCarouselHandle {
+  // Lets a photo link in the post body (see lib/sanitize.tsx) jump this
+  // carousel straight to fullscreen on a specific photo.
+  open: (index: number) => void;
+}
+
+const PhotoCarousel = forwardRef<PhotoCarouselHandle, {
   photos: { id: string; blobUrl: string }[];
   seed: string;
   heightClass?: string;
   overlay?: ReactNode;
-}) {
+}>(function PhotoCarousel(
+  { photos, seed, heightClass = "h-64 md:h-96", overlay },
+  ref,
+) {
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      open(i: number) {
+        if (i < 0 || i >= photos.length) return;
+        setIndex(i);
+        setLightboxOpen(true);
+      },
+    }),
+    [photos.length],
+  );
 
   const hasPhotos = photos.length > 0;
   const canNavigate = photos.length > 1;
@@ -115,4 +131,6 @@ export default function PhotoCarousel({
       )}
     </div>
   );
-}
+});
+
+export default PhotoCarousel;

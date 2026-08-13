@@ -2,11 +2,10 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
-import SanitizedMarkdown from "@/lib/sanitize";
-import PhotoCarousel from "@/components/PhotoCarousel";
 import { buttonClasses } from "@/components/Button";
 import { PencilIcon } from "@/components/icons";
 import ShareButton from "./ShareButton";
+import PostContent from "./PostContent";
 
 export default async function PostPage({
   params,
@@ -37,29 +36,26 @@ export default async function PostPage({
         </p>
       )}
 
-      <div className="p-4 md:p-6">
-        <PhotoCarousel
-          photos={postPhotos}
-          seed={post.id}
-          overlay={
-            <div>
-              {post.publishedAt && (
-                <p className="text-sm font-semibold opacity-90 mb-1">
-                  {post.publishedAt.toLocaleString(undefined, {
-                    dateStyle: "long",
-                    timeStyle: "short",
-                  })}
-                </p>
-              )}
-              <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
-                {post.title}
-              </h1>
-            </div>
-          }
-        />
-      </div>
-
-      <div className="px-4 md:px-6 pb-10 max-w-2xl mx-auto">
+      <PostContent
+        photos={postPhotos}
+        seed={post.id}
+        body={post.body}
+        overlay={
+          <div>
+            {post.publishedAt && (
+              <p className="text-sm font-semibold opacity-90 mb-1">
+                {post.publishedAt.toLocaleString(undefined, {
+                  dateStyle: "long",
+                  timeStyle: "short",
+                })}
+              </p>
+            )}
+            <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
+              {post.title}
+            </h1>
+          </div>
+        }
+      >
         <div className="mb-4 flex items-center gap-2">
           <ShareButton />
           {session.role === "author" && (
@@ -72,8 +68,7 @@ export default async function PostPage({
             </Link>
           )}
         </div>
-        <SanitizedMarkdown body={post.body} />
-      </div>
+      </PostContent>
     </main>
   );
 }

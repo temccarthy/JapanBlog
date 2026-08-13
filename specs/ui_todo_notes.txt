@@ -6,3 +6,12 @@ UI TODO notes:
 - drag and drop photos to change order?
   - remove arrows, just have x in the corner to delete
 - in admin screen, click anywhere on row to enter edit mode
+
+~~~~~
+
+- be able to link pictures to the text so people know which picture im refering to in the post
+  - users can hover over the link to see which photo will show up
+  - users can click on the link and it will open the fullscreen of that photo
+- markdown preview formatting (inline?)
+- view post button in edit page
+- its asking if I want to leave with unsaved changed but I don't have any?

@@ -195,16 +195,25 @@ export default function PhotoManager({
       >
         <SortableContext items={photos.map((p) => p.id)} strategy={rectSortingStrategy}>
           <div className="grid grid-cols-3 gap-2">
-            {photos.map((photo) => (
+            {photos.map((photo, index) => (
               <SortablePhoto
                 key={photo.id}
                 photo={photo}
+                number={index + 1}
                 onDelete={() => handleDelete(photo.id)}
               />
             ))}
           </div>
         </SortableContext>
       </DndContext>
+
+      {photos.length > 0 && (
+        <p className="text-xs text-subtle">
+          Reference a photo from the post body by its number above, e.g.{" "}
+          <code className="font-mono">[see photo](photo:1)</code>. Reordering
+          photos changes their numbers.
+        </p>
+      )}
 
       <FormError message={mutationError ?? undefined} />
 
@@ -247,9 +256,11 @@ export default function PhotoManager({
 
 function SortablePhoto({
   photo,
+  number,
   onDelete,
 }: {
   photo: Photo;
+  number: number;
   onDelete: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
@@ -271,6 +282,9 @@ function SortablePhoto({
         src={photo.blobUrl}
         sizes="(max-width: 640px) 33vw, 200px"
       />
+      <span className="absolute top-1 left-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-xs font-bold text-ink">
+        {number}
+      </span>
       <button
         type="button"
         onClick={(e) => {
