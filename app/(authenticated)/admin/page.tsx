@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import Button from "@/components/Button";
 import NewPostButton from "@/components/NewPostButton";
 import DeletePostButton from "@/components/DeletePostButton";
+import { AdminPostRow, StopRowClick } from "@/components/AdminPostRow";
 import PostImage from "@/components/PostImage";
 import { FileIcon, ImageIcon } from "@/components/icons";
 
@@ -56,8 +57,9 @@ export default async function AdminPage() {
         {allPosts.map((post) => {
           const photo = representativePhotoByPost.get(post.id);
           return (
-          <li
+          <AdminPostRow
             key={post.id}
+            href={`/admin/posts/${post.id}/edit`}
             className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 px-4 py-3.5 border-b border-line last:border-b-0 transition-colors hover:bg-hover"
           >
             <Link
@@ -95,7 +97,7 @@ export default async function AdminPage() {
                 </p>
               </div>
             </Link>
-            <div className="flex items-center gap-2 shrink-0">
+            <StopRowClick className="flex items-center gap-2 shrink-0">
               {/* A blank title can't sensibly be published — nothing to
                   show as the headline — so the row's own edit link is the
                   only way in until a title exists. publishPost also
@@ -113,8 +115,8 @@ export default async function AdminPage() {
                 label="Delete"
                 className="text-sm font-bold text-red-600 hover:text-red-700 transition-colors px-2"
               />
-            </div>
-          </li>
+            </StopRowClick>
+          </AdminPostRow>
           );
         })}
       </ul>

@@ -4,4 +4,5 @@ UI TODO notes:
 - now that + is not over bottom page on mobile, move logout to right side
 - Add time of post to post screen
 - drag and drop photos to change order?
+  - remove arrows, just have x in the corner to delete
 - in admin screen, click anywhere on row to enter edit mode

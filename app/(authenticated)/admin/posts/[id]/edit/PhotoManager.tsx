@@ -2,11 +2,27 @@
 
 import { useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  rectSortingStrategy,
+  useSortable,
+  arrayMove,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { reEncodePhoto } from "@/lib/re-encode-photo";
 import { insertPhoto, reorderPhotos, deletePhoto } from "@/lib/actions/photos";
 import { describeMutationError } from "@/lib/mutation-error";
 import PostImage from "@/components/PostImage";
 import FormError from "@/components/FormError";
+import { CloseIcon } from "@/components/icons";
 
 interface Photo {
   id: string;
@@ -102,37 +118,41 @@ export default function PhotoManager({
     for (const job of newJobs) void runJob(job);
   }
 
-  function move(index: number, direction: -1 | 1) {
-    const targetIndex = index + direction;
-    if (targetIndex < 0 || targetIndex >= photos.length) return;
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 5 },
+    }),
+  );
 
-    const movedId = photos[index].id;
-    const reordered = [...photos];
-    const [moved] = reordered.splice(index, 1);
-    reordered.splice(targetIndex, 0, moved);
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const fromIndex = photos.findIndex((p) => p.id === active.id);
+    const toIndex = photos.findIndex((p) => p.id === over.id);
+    if (fromIndex === -1 || toIndex === -1) return;
+
+    const reordered = arrayMove(photos, fromIndex, toIndex);
     setPhotos(reordered);
     setMutationError(null);
 
-    // Chained on the queue (not just started fresh) so this click's network
+    // Chained on the queue (not just started fresh) so this drag's network
     // call waits for any earlier one still in flight, guaranteeing they
-    // resolve — and land in the DB — in the order they were clicked.
+    // resolve — and land in the DB — in the order they were made.
     mutationQueueRef.current = mutationQueueRef.current.then(() =>
       reorderPhotos(
         postId,
         reordered.map((p) => p.id),
       ).catch((error) => {
         const message = describeMutationError(error, "Reorder failed.");
-        // Undo just this move, against whatever's current — not a snapshot
-        // from before the click. A snapshot would also discard any other
+        // Undo just this drag, against whatever's current — not a snapshot
+        // from before the drag. A snapshot would also discard any other
         // mutation that already landed while this one was in flight.
         setPhotos((current) => {
-          const from = current.findIndex((p) => p.id === movedId);
-          const to = from - direction;
-          if (from === -1 || to < 0 || to >= current.length) return current;
-          const next = [...current];
-          const [m] = next.splice(from, 1);
-          next.splice(to, 0, m);
-          return next;
+          const from = current.findIndex((p) => p.id === active.id);
+          const to = current.findIndex((p) => p.id === over.id);
+          if (from === -1 || to === -1) return current;
+          return arrayMove(current, from, to);
         });
         setMutationError(message);
       }),
@@ -168,46 +188,23 @@ export default function PhotoManager({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-2">
-        {photos.map((photo, index) => (
-          <div
-            key={photo.id}
-            className="relative aspect-square rounded-xl overflow-hidden border border-line"
-          >
-            <PostImage
-              src={photo.blobUrl}
-              sizes="(max-width: 640px) 33vw, 200px"
-            />
-            <div className="absolute bottom-0 inset-x-0 flex items-center justify-between px-1.5 py-1 bg-white/90 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => move(index, -1)}
-                disabled={index === 0}
-                aria-label="Move up"
-                className="text-ink hover:text-brand disabled:text-line disabled:hover:text-line transition-colors px-1"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                onClick={() => move(index, 1)}
-                disabled={index === photos.length - 1}
-                aria-label="Move down"
-                className="text-ink hover:text-brand disabled:text-line disabled:hover:text-line transition-colors px-1"
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDelete(photo.id)}
-                className="text-red-600 hover:text-red-700 transition-colors px-1"
-              >
-                Delete
-              </button>
-            </div>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+      >
+        <SortableContext items={photos.map((p) => p.id)} strategy={rectSortingStrategy}>
+          <div className="grid grid-cols-3 gap-2">
+            {photos.map((photo) => (
+              <SortablePhoto
+                key={photo.id}
+                photo={photo}
+                onDelete={() => handleDelete(photo.id)}
+              />
+            ))}
           </div>
-        ))}
-      </div>
+        </SortableContext>
+      </DndContext>
 
       <FormError message={mutationError ?? undefined} />
 
@@ -244,6 +241,48 @@ export default function PhotoManager({
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+function SortablePhoto({
+  photo,
+  onDelete,
+}: {
+  photo: Photo;
+  onDelete: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: photo.id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+      }}
+      {...attributes}
+      {...listeners}
+      className="relative aspect-square rounded-xl overflow-hidden border border-line touch-none cursor-grab active:cursor-grabbing"
+    >
+      <PostImage
+        src={photo.blobUrl}
+        sizes="(max-width: 640px) 33vw, 200px"
+      />
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete();
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        aria-label="Delete photo"
+        className="absolute top-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-red-600 hover:text-red-700 hover:bg-white transition-colors"
+      >
+        <CloseIcon className="size-3.5" />
+      </button>
     </div>
   );
 }

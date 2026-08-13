@@ -45,7 +45,10 @@ export default async function PostPage({
             <div>
               {post.publishedAt && (
                 <p className="text-sm font-semibold opacity-90 mb-1">
-                  {post.publishedAt.toLocaleDateString()}
+                  {post.publishedAt.toLocaleString(undefined, {
+                    dateStyle: "long",
+                    timeStyle: "short",
+                  })}
                 </p>
               )}
               <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
