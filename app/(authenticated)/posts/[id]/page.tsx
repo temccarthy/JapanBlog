@@ -1,11 +1,8 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
 import { publishPost } from "@/lib/actions/posts";
-import Button, { buttonClasses } from "@/components/Button";
-import { PencilIcon } from "@/components/icons";
-import ShareButton from "./ShareButton";
+import Button from "@/components/Button";
 import PostContent from "./PostContent";
 
 export default async function PostPage({
@@ -48,35 +45,18 @@ export default async function PostPage({
         photos={postPhotos}
         seed={post.id}
         body={post.body}
-        overlay={
-          <div>
-            {post.publishedAt && (
-              <p className="text-sm font-semibold opacity-90 mb-1">
-                {post.publishedAt.toLocaleString(undefined, {
-                  dateStyle: "long",
-                  timeStyle: "short",
-                })}
-              </p>
-            )}
-            <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
-              {post.title}
-            </h1>
-          </div>
+        title={post.title}
+        publishedAtLabel={
+          post.publishedAt
+            ? post.publishedAt.toLocaleString(undefined, {
+                dateStyle: "long",
+                timeStyle: "short",
+              })
+            : null
         }
-      >
-        <div className="mb-4 flex items-center gap-2">
-          <ShareButton />
-          {session.role === "author" && (
-            <Link
-              href={`/admin/posts/${post.id}/edit`}
-              className={buttonClasses({ variant: "ghost" })}
-            >
-              <PencilIcon className="size-[18px]" />
-              Edit
-            </Link>
-          )}
-        </div>
-      </PostContent>
+        postId={post.id}
+        isAuthor={session.role === "author"}
+      />
     </main>
   );
 }

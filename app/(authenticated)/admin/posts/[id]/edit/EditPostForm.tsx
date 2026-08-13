@@ -160,8 +160,12 @@ export default function EditPostForm({
           rows={16}
           className={cn(`${fieldClass} font-mono text-sm`, tab !== "write" && "hidden")}
         />
+        {/* No overflow-y-auto on this box: that would force it into a
+            clipping container on both axes, cutting off the photo-link
+            hover preview (lib/sanitize.tsx's PhotoLink), which pops
+            upward past the box's own edge via absolute positioning. */}
         {tab === "preview" && (
-          <div className={`${fieldClass} min-h-[24rem] overflow-y-auto`}>
+          <div className={`${fieldClass} min-h-[24rem]`}>
             {bodyValue.trim() === "" ? (
               <p className="text-subtle text-sm">Nothing to preview yet.</p>
             ) : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useImperativeHandle, useState, type ReactNode } from "react";
+import { useImperativeHandle, useState, type Ref, type ReactNode } from "react";
 import PostImage from "@/components/PostImage";
 import PhotoLightbox from "@/components/PhotoLightbox";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
@@ -14,15 +14,24 @@ export interface PhotoCarouselHandle {
   open: (index: number) => void;
 }
 
-const PhotoCarousel = forwardRef<PhotoCarouselHandle, {
+// React 19 lets a function component accept `ref` as a plain prop instead
+// of wrapping in forwardRef — deliberately used here instead, since
+// forwardRef's extra component layer was the prime suspect for a spurious
+// "missing key, check ForwardRef(PhotoCarousel)" warning that showed up on
+// exactly the routes this component renders on.
+export default function PhotoCarousel({
+  photos,
+  seed,
+  heightClass = "h-64 md:h-96",
+  overlay,
+  ref,
+}: {
   photos: { id: string; blobUrl: string }[];
   seed: string;
   heightClass?: string;
   overlay?: ReactNode;
-}>(function PhotoCarousel(
-  { photos, seed, heightClass = "h-64 md:h-96", overlay },
-  ref,
-) {
+  ref?: Ref<PhotoCarouselHandle>;
+}) {
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -131,6 +140,4 @@ const PhotoCarousel = forwardRef<PhotoCarouselHandle, {
       )}
     </div>
   );
-});
-
-export default PhotoCarousel;
+}
