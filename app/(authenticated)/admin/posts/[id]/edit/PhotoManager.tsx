@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { upload } from "@vercel/blob/client";
 import {
   DndContext,
+  KeyboardSensor,
   PointerSensor,
   closestCenter,
   useSensor,
@@ -13,6 +14,7 @@ import {
 import {
   SortableContext,
   rectSortingStrategy,
+  sortableKeyboardCoordinates,
   useSortable,
   arrayMove,
 } from "@dnd-kit/sortable";
@@ -24,7 +26,7 @@ import PostImage from "@/components/PostImage";
 import FormError from "@/components/FormError";
 import { CloseIcon } from "@/components/icons";
 
-interface Photo {
+export interface Photo {
   id: string;
   blobUrl: string;
   position: number;
@@ -38,31 +40,33 @@ interface UploadJob {
   error?: string;
 }
 
+// Hoisted so useSensor's identity-based memoization isn't defeated by a
+// fresh object literal on every render.
+const POINTER_ACTIVATION_CONSTRAINT = { distance: 5 };
+
+// Fully controlled — `photos`/`setPhotos` are owned by the parent
+// (EditPostClient), not mirrored here, so the body editor's markdown
+// preview (which needs the same photo data for its hover-preview links)
+// reads the same state this component writes, with no separate copy to
+// keep in sync via an effect.
 export default function PhotoManager({
   postId,
-  photos: initialPhotos,
-  onPhotosChange,
+  photos,
+  setPhotos,
 }: {
   postId: string;
   photos: Photo[];
-  // Lets a sibling component (the body editor's markdown preview, which
-  // needs photo data for its own hover-preview links) mirror this state
-  // without owning any of the upload/reorder/delete logic itself.
-  onPhotosChange?: (photos: Photo[]) => void;
+  setPhotos: Dispatch<SetStateAction<Photo[]>>;
 }) {
-  // Owned locally from here on — reorder/delete/insert all update this
-  // directly and immediately, since we always know the resulting state
-  // ourselves. Deliberately NOT synced via router.refresh(): that re-fetches
-  // this segment's RSC payload and reconciles it into the live tree through
-  // the same mechanism used for initial hydration, which fights an
-  // in-flight optimistic update and throws spurious "hydrated but didn't
-  // match" warnings. A failed mutation instead rolls back this state
-  // directly (see catch blocks below) rather than relying on a refetch to
-  // correct it.
-  const [photos, setPhotos] = useState<Photo[]>(initialPhotos);
-  useEffect(() => {
-    onPhotosChange?.(photos);
-  }, [photos, onPhotosChange]);
+  // reorder/delete/insert all update `photos` directly and immediately,
+  // since we always know the resulting state ourselves. Deliberately NOT
+  // synced via router.refresh(): that re-fetches this segment's RSC
+  // payload and reconciles it into the live tree through the same
+  // mechanism used for initial hydration, which fights an in-flight
+  // optimistic update and throws spurious "hydrated but didn't match"
+  // warnings. A failed mutation instead rolls back this state directly
+  // (see catch blocks below) rather than relying on a refetch to correct
+  // it.
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const [mutationError, setMutationError] = useState<string | null>(null);
   // Serializes every DB-writing call (upload inserts, reorders, deletes) so
@@ -127,9 +131,11 @@ export default function PhotoManager({
   }
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 5 },
-    }),
+    useSensor(PointerSensor, { activationConstraint: POINTER_ACTIVATION_CONSTRAINT }),
+    // Without this, dragging photos to reorder them was mouse/touch-only —
+    // a keyboard-focused tile (dnd-kit's own listeners give it a
+    // tabIndex/role already) did nothing on Enter/arrow keys.
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   function handleDragEnd(event: DragEndEvent) {

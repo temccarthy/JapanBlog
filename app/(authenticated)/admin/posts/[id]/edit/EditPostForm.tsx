@@ -8,13 +8,8 @@ import {
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 import Button from "@/components/Button";
 import FormError from "@/components/FormError";
-import SanitizedMarkdown from "@/lib/sanitize";
+import SanitizedMarkdown, { type MarkdownPhoto } from "@/lib/sanitize";
 import { cn } from "@/lib/cn";
-
-interface Photo {
-  id: string;
-  blobUrl: string;
-}
 
 const initialState: SavePostState = {};
 
@@ -44,7 +39,7 @@ export default function EditPostForm({
   title: string;
   body: string;
   publishedAt: Date | null;
-  photos: Photo[];
+  photos: MarkdownPhoto[];
 }) {
   const isPublished = publishedAt !== null;
   const boundSaveOrPublish = saveOrPublishPost.bind(null, postId);
@@ -165,7 +160,7 @@ export default function EditPostForm({
             hover preview (lib/sanitize.tsx's PhotoLink), which pops
             upward past the box's own edge via absolute positioning. */}
         {tab === "preview" && (
-          <div className={`${fieldClass} min-h-[24rem]`}>
+          <div className={cn(fieldClass, "min-h-[24rem]")}>
             {bodyValue.trim() === "" ? (
               <p className="text-subtle text-sm">Nothing to preview yet.</p>
             ) : (

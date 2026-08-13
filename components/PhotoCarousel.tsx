@@ -15,10 +15,11 @@ export interface PhotoCarouselHandle {
 }
 
 // React 19 lets a function component accept `ref` as a plain prop instead
-// of wrapping in forwardRef — deliberately used here instead, since
-// forwardRef's extra component layer was the prime suspect for a spurious
-// "missing key, check ForwardRef(PhotoCarousel)" warning that showed up on
-// exactly the routes this component renders on.
+// of wrapping in forwardRef — used here for that reason alone (one fewer
+// layer, no separate forwardRef import). A "missing key" warning that
+// briefly showed up on this component's routes turned out to be unrelated
+// to forwardRef (see PostContent.tsx's comment for the actual cause and
+// fix); nothing here is standing in for that.
 export default function PhotoCarousel({
   photos,
   seed,

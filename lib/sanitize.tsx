@@ -1,5 +1,3 @@
-"use client";
-
 import Image from "next/image";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import rehypeRaw from "rehype-raw";
@@ -40,25 +38,29 @@ export interface MarkdownPhoto {
  * no-op. `rehype-sanitize`'s schema then strips `<script>` and all
  * event-handler attributes while keeping normal Markdown-equivalent HTML.
  *
- * `photos`/`onPhotoLinkClick` are optional — when given, a link written as
+ * No "use client" here, deliberately — this has no hooks or event handlers
+ * of its own, so a Server Component caller (the post page, the About page)
+ * gets it fully server-rendered: only the already-sanitized element tree
+ * crosses to the browser, never the raw `body` string. A link written as
  * `[caption](photo:N)` (1-based, matching the numbered order shown in the
- * admin Photos section) renders as an in-page trigger with a hover preview
- * instead of a real navigating anchor. Callers that don't pass photos (the
- * About page, unit tests) get plain Markdown-equivalent link rendering.
+ * admin Photos section) renders with a `data-photo-index` marker and a
+ * CSS-only (no JS) hover preview instead of a real navigating anchor;
+ * actually opening the lightbox on click/Enter is wired up by a click
+ * listener a level up (see components/PhotoLinkBridge.tsx) rather than an
+ * onClick here, which would have forced this whole tree — and the raw body
+ * that produces it — to be built client-side instead.
  */
 export default function SanitizedMarkdown({
   body,
   photos,
-  onPhotoLinkClick,
 }: {
   body: string;
   photos?: MarkdownPhoto[];
-  onPhotoLinkClick?: (index: number) => void;
 }) {
   const components: Components | undefined = photos
     ? {
         a: ({ href, children }) => (
-          <PhotoLink href={href} photos={photos} onPhotoLinkClick={onPhotoLinkClick}>
+          <PhotoLink href={href} photos={photos}>
             {children}
           </PhotoLink>
         ),
@@ -84,12 +86,10 @@ function PhotoLink({
   href,
   children,
   photos,
-  onPhotoLinkClick,
 }: {
   href?: string;
   children?: React.ReactNode;
   photos: MarkdownPhoto[];
-  onPhotoLinkClick?: (index: number) => void;
 }) {
   const match = href?.match(PHOTO_LINK_PATTERN);
   const index = match ? Number(match[1]) - 1 : -1;
@@ -124,22 +124,20 @@ function PhotoLink({
     // `inline` still works fine as the positioning root for the popup
     // below (relative positioning isn't limited to inline-block/block).
     <span className="group relative inline">
-      {/* A plain span, not <button>: every browser's UA stylesheet gives
-          <button> its own default `display: inline-block`, which is just
-          as atomic/unbreakable to line-wrapping as the wrapper above was —
-          fixing only the wrapper wasn't enough while this was still a
-          button. role="button" + tabIndex + onKeyDown restore the click
-          semantics natively-interactive elements get for free. */}
+      {/* data-photo-index, not onClick: a click/keydown handler here
+          would need this whole component to run client-side (see the
+          file-level comment above for why that matters). PhotoLinkBridge
+          delegates a single click/keydown listener down onto whichever of
+          these markers the event actually came from. role/tabIndex are
+          plain static attributes — they don't need any client JS, so
+          keyboard focus still works even before hydration. A plain span,
+          not <button>: every browser's UA stylesheet gives <button> its
+          own default `display: inline-block`, which is just as
+          atomic/unbreakable to line-wrapping as inline-block was above. */}
       <span
         role="button"
         tabIndex={0}
-        onClick={() => onPhotoLinkClick?.(index)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onPhotoLinkClick?.(index);
-          }
-        }}
+        data-photo-index={index}
         // select-text: buttons are non-selectable by default in every
         // browser's UA stylesheet, which broke selecting/copying a
         // paragraph that runs through one of these links.
@@ -148,7 +146,8 @@ function PhotoLink({
         {children}
       </span>
       {/* Hover-only preview — there's no hover on touch, so on mobile this
-          never shows and a tap goes straight to the click handler above. */}
+          never shows and a tap goes straight to the click handler above.
+          Pure CSS (group-hover), so this needs no client JS either. */}
       <span className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden -translate-x-1/2 md:group-hover:block">
         <Image
           src={photo.blobUrl}

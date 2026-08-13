@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import PhotoCarousel, { type PhotoCarouselHandle } from "@/components/PhotoCarousel";
-import SanitizedMarkdown, { type MarkdownPhoto } from "@/lib/sanitize";
+import PhotoLinkBridge from "@/components/PhotoLinkBridge";
 import { buttonClasses } from "@/components/Button";
 import { PencilIcon } from "@/components/icons";
 import ShareButton from "./ShareButton";
@@ -13,29 +13,30 @@ import ShareButton from "./ShareButton";
 // lightbox the carousel uses, at that specific photo — hence a single
 // client component holding the ref, rather than each rendering its own.
 //
-// Takes plain data (title/publishedAtLabel/postId/isAuthor) rather than
-// pre-built JSX from the Server Component page above it, and builds the
-// overlay/actions markup itself — not just a style choice: passing two
-// separate JSX-bearing props (overlay + a children/actions slot) across
-// the server/client boundary into this same component was the one thing
-// that changed when a spurious "missing key, check PhotoCarousel" console
-// warning started showing up on this route.
+// `children` here is the ALREADY-rendered, already-sanitized post body —
+// built server-side by the page above (see posts/[id]/page.tsx) via
+// SanitizedMarkdown, which is deliberately not a Client Component itself.
+// Only PhotoLinkBridge below needs real client JS (a delegated click
+// listener); wrapping the pre-built tree in it, rather than having this
+// component call SanitizedMarkdown itself, keeps the raw post body from
+// ever crossing the server/client boundary — only the safe, already-
+// sanitized output does.
 export default function PostContent({
   photos,
   seed,
-  body,
   title,
   publishedAtLabel,
   postId,
   isAuthor,
+  children,
 }: {
-  photos: MarkdownPhoto[];
+  photos: { id: string; blobUrl: string }[];
   seed: string;
-  body: string;
   title: string;
   publishedAtLabel: string | null;
   postId: string;
   isAuthor: boolean;
+  children: ReactNode;
 }) {
   const carouselRef = useRef<PhotoCarouselHandle>(null);
 
@@ -72,11 +73,9 @@ export default function PostContent({
             </Link>
           )}
         </div>
-        <SanitizedMarkdown
-          body={body}
-          photos={photos}
-          onPhotoLinkClick={(index) => carouselRef.current?.open(index)}
-        />
+        <PhotoLinkBridge onPhotoLinkClick={(index) => carouselRef.current?.open(index)}>
+          {children}
+        </PhotoLinkBridge>
       </div>
     </>
   );

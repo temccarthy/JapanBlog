@@ -3,6 +3,7 @@ import { getSession } from "@/lib/session";
 import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
 import { publishPost } from "@/lib/actions/posts";
 import Button from "@/components/Button";
+import SanitizedMarkdown from "@/lib/sanitize";
 import PostContent from "./PostContent";
 
 export default async function PostPage({
@@ -44,7 +45,6 @@ export default async function PostPage({
       <PostContent
         photos={postPhotos}
         seed={post.id}
-        body={post.body}
         title={post.title}
         publishedAtLabel={
           post.publishedAt
@@ -56,7 +56,9 @@ export default async function PostPage({
         }
         postId={post.id}
         isAuthor={session.role === "author"}
-      />
+      >
+        <SanitizedMarkdown body={post.body} photos={postPhotos} />
+      </PostContent>
     </main>
   );
 }
