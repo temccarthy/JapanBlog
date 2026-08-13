@@ -5,9 +5,17 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { customAlphabet } from "nanoid";
+
+// Excludes 0/O/1/I/l — the id shows up in URLs sent to friends and family,
+// so it needs to survive being read aloud or retyped without ambiguity.
+const generatePostId = customAlphabet(
+  "23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ",
+  8,
+);
 
 export const posts = pgTable("posts", {
-  id: uuid("id").primaryKey().defaultRandom(),
+  id: text("id").primaryKey().$defaultFn(generatePostId),
   title: text("title").notNull(),
   body: text("body").notNull().default(""),
   publishedAt: timestamp("published_at", { withTimezone: true }),
@@ -21,7 +29,7 @@ export const posts = pgTable("posts", {
 
 export const photos = pgTable("photos", {
   id: uuid("id").primaryKey().defaultRandom(),
-  postId: uuid("post_id")
+  postId: text("post_id")
     .notNull()
     .references(() => posts.id, { onDelete: "cascade" }),
   blobUrl: text("blob_url").notNull(),

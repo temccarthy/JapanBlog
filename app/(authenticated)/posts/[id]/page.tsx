@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
 import SanitizedMarkdown from "@/lib/sanitize";
 import PhotoCarousel from "@/components/PhotoCarousel";
+import { buttonClasses } from "@/components/Button";
+import { PencilIcon } from "@/components/icons";
 import ShareButton from "./ShareButton";
 
 export default async function PostPage({
@@ -54,8 +57,17 @@ export default async function PostPage({
       </div>
 
       <div className="px-4 md:px-6 pb-10 max-w-2xl mx-auto">
-        <div className="mb-4">
+        <div className="mb-4 flex items-center gap-2">
           <ShareButton />
+          {session.role === "author" && (
+            <Link
+              href={`/admin/posts/${post.id}/edit`}
+              className={buttonClasses({ variant: "ghost" })}
+            >
+              <PencilIcon className="size-[18px]" />
+              Edit
+            </Link>
+          )}
         </div>
         <SanitizedMarkdown body={post.body} />
       </div>

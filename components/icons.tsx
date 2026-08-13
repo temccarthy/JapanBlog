@@ -169,6 +169,15 @@ export function ZoomInIcon(props: IconProps) {
   );
 }
 
+export function PencilIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M14.5 4.5 19.5 9.5 8 21H3v-5Z" />
+      <path d="M12.5 6.5 17.5 11.5" />
+    </Icon>
+  );
+}
+
 export function CameraIcon(props: IconProps) {
   return (
     <Icon {...props}>
