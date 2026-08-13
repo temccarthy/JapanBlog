@@ -4,10 +4,12 @@ import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { publishPost } from "@/lib/actions/posts";
+import { getRepresentativePhotosByPost } from "@/lib/posts";
 import { cn } from "@/lib/cn";
 import Button from "@/components/Button";
 import NewPostButton from "@/components/NewPostButton";
 import DeletePostButton from "@/components/DeletePostButton";
+import PostImage from "@/components/PostImage";
 import { FileIcon, ImageIcon } from "@/components/icons";
 
 export default async function AdminPage() {
@@ -17,6 +19,9 @@ export default async function AdminPage() {
     .select()
     .from(posts)
     .orderBy(desc(posts.createdAt));
+
+  const { photoByPost: representativePhotoByPost } =
+    await getRepresentativePhotosByPost(allPosts.map((post) => post.id));
 
   const publishedCount = allPosts.filter((p) => p.publishedAt !== null).length;
   const draftCount = allPosts.length - publishedCount;
@@ -48,7 +53,9 @@ export default async function AdminPage() {
       )}
 
       <ul className="flex flex-col bg-white border border-line rounded-2xl overflow-hidden">
-        {allPosts.map((post) => (
+        {allPosts.map((post) => {
+          const photo = representativePhotoByPost.get(post.id);
+          return (
           <li
             key={post.id}
             className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 px-4 py-3.5 border-b border-line last:border-b-0 transition-colors hover:bg-hover"
@@ -57,18 +64,24 @@ export default async function AdminPage() {
               href={`/admin/posts/${post.id}/edit`}
               className="flex items-center gap-3 min-w-0"
             >
-              <div
-                className={cn(
-                  "size-9 rounded-lg flex items-center justify-center shrink-0",
-                  post.publishedAt ? "bg-mint/30 text-mint-ink" : "bg-coral/20 text-[#c65c3a]",
-                )}
-              >
-                {post.publishedAt ? (
-                  <ImageIcon className="size-[17px]" />
-                ) : (
-                  <FileIcon className="size-[17px]" />
-                )}
-              </div>
+              {photo ? (
+                <div className="relative size-9 rounded-lg overflow-hidden shrink-0">
+                  <PostImage src={photo.blobUrl} sizes="36px" />
+                </div>
+              ) : (
+                <div
+                  className={cn(
+                    "size-9 rounded-lg flex items-center justify-center shrink-0",
+                    post.publishedAt ? "bg-mint/30 text-mint-ink" : "bg-coral/20 text-[#c65c3a]",
+                  )}
+                >
+                  {post.publishedAt ? (
+                    <ImageIcon className="size-[17px]" />
+                  ) : (
+                    <FileIcon className="size-[17px]" />
+                  )}
+                </div>
+              )}
               <div className="min-w-0">
                 <p
                   className={cn("font-bold truncate", post.title === "" && "italic text-subtle")}
@@ -102,7 +115,8 @@ export default async function AdminPage() {
               />
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </main>
   );

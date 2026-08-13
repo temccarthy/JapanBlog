@@ -3,8 +3,13 @@ import { getIronSession } from "iron-session";
 import { sessionOptions, type SessionData } from "@/lib/session";
 
 export const config = {
+  // relakkuma.jpg and self.jpg (static site photos, not post content) have
+  // to be excluded too: next/image's optimizer fetches local /public
+  // images via an internal HTTP request that carries no session cookie, so
+  // without this exemption that request itself gets redirected to /login
+  // and the optimizer chokes on the redirect body instead of image bytes.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|api/photos/upload).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|relakkuma.jpg|self.jpg|api/photos/upload).*)",
   ],
 };
 

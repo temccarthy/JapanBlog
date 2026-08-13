@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { asc, desc, inArray, isNotNull } from "drizzle-orm";
+import { desc, isNotNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { photos, posts } from "@/lib/db/schema";
+import { posts } from "@/lib/db/schema";
 import { getSession } from "@/lib/session";
+import { getRepresentativePhotosByPost } from "@/lib/posts";
 import PostImage from "@/components/PostImage";
 import NewPostButton from "@/components/NewPostButton";
 import PhotoCountBadge from "@/components/PhotoCountBadge";
@@ -31,27 +32,8 @@ export default async function TimelinePage() {
     .where(isNotNull(posts.publishedAt))
     .orderBy(desc(posts.publishedAt));
 
-  const postIds = publishedPosts.map((post) => post.id);
-
-  // One query for every post's photos, ordered by position — the first
-  // occurrence per postId encountered below is the lowest-position one,
-  // avoiding an N+1 query per post for the timeline's representative photo.
-  const allPhotos = postIds.length
-    ? await db
-        .select()
-        .from(photos)
-        .where(inArray(photos.postId, postIds))
-        .orderBy(asc(photos.position))
-    : [];
-
-  const representativePhotoByPost = new Map<string, (typeof allPhotos)[number]>();
-  const photoCountByPost = new Map<string, number>();
-  for (const photo of allPhotos) {
-    if (!representativePhotoByPost.has(photo.postId)) {
-      representativePhotoByPost.set(photo.postId, photo);
-    }
-    photoCountByPost.set(photo.postId, (photoCountByPost.get(photo.postId) ?? 0) + 1);
-  }
+  const { photoByPost: representativePhotoByPost, countByPost: photoCountByPost } =
+    await getRepresentativePhotosByPost(publishedPosts.map((post) => post.id));
 
   const [featured, ...rest] = publishedPosts;
 

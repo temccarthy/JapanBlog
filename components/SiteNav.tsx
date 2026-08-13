@@ -1,9 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { HomeIcon, UserIcon, FileIcon, TorriIcon } from "@/components/icons";
+import {
+  HomeIcon,
+  UserIcon,
+  FileIcon,
+  TorriIcon,
+  MenuIcon,
+  CloseIcon,
+} from "@/components/icons";
 
 type NavItem = {
   href: string;
@@ -30,12 +38,24 @@ function isActive(pathname: string, href: string) {
 export function TopNav({ isAuthor }: { isAuthor: boolean }) {
   const pathname = usePathname();
   const items = useNavItems(isAuthor);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // React's documented "adjust state during rendering" pattern, not an
+  // effect — covers navigation the menu's own links didn't cause closing
+  // (e.g. the logo link, browser back/forward): the menu shouldn't stay
+  // open once the route it was opened on is no longer current.
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
+    setMenuOpen(false);
+  }
 
   return (
     <header className="sticky top-0 z-10 bg-white border-b border-line">
       <div className="mx-auto max-w-6xl px-4 md:px-6 py-3 flex items-center justify-between">
         <Link
           href="/"
+          onClick={() => setMenuOpen(false)}
           className="flex items-center gap-2 font-extrabold text-lg shrink-0"
         >
           <TorriIcon className="size-6 text-brand" />
@@ -55,36 +75,42 @@ export function TopNav({ isAuthor }: { isAuthor: boolean }) {
             </Link>
           ))}
         </nav>
+        <button
+          type="button"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+          className="md:hidden -mr-2 p-2 rounded-lg text-subtle transition-colors hover:bg-hover hover:text-brand-dark"
+        >
+          {menuOpen ? (
+            <CloseIcon className="size-5" />
+          ) : (
+            <MenuIcon className="size-5" />
+          )}
+        </button>
       </div>
+
+      {menuOpen && (
+        <nav
+          className="md:hidden border-t border-line px-4 py-2 flex flex-col"
+          aria-label="Primary"
+        >
+          {items.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setMenuOpen(false)}
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm font-bold transition-colors hover:bg-hover",
+                isActive(pathname, href) ? "text-brand" : "text-subtle",
+              )}
+            >
+              <Icon className="size-[18px]" />
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
     </header>
-  );
-}
-
-export function BottomNav({ isAuthor }: { isAuthor: boolean }) {
-  const pathname = usePathname();
-  const items = useNavItems(isAuthor);
-
-  return (
-    <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-10 bg-white border-t border-line flex pb-[env(safe-area-inset-bottom)]"
-      aria-label="Primary"
-    >
-      {items.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            className={cn(
-              "flex-1 flex flex-col items-center gap-1 py-2 text-xs font-bold transition-colors hover:bg-hover",
-              active ? "text-brand" : "text-subtle",
-            )}
-          >
-            <Icon className="size-[22px]" />
-            {label}
-          </Link>
-        );
-      })}
-    </nav>
   );
 }

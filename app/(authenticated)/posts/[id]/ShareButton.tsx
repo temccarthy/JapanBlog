@@ -36,7 +36,7 @@ export default function ShareButton() {
         role="status"
         aria-live="polite"
         className={cn(
-          "fixed left-1/2 -translate-x-1/2 z-20 bottom-24 md:bottom-20",
+          "fixed left-1/2 -translate-x-1/2 z-20 bottom-[calc(5rem+env(safe-area-inset-bottom))]",
           "bg-ink text-white text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg",
           "transition-all duration-200",
           toast ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none",

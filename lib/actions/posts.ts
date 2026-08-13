@@ -166,6 +166,14 @@ export async function saveOrPublishPost(
   }
 
   revalidatePostPaths(id);
+
+  // Publish is the "I'm done" action — landing on the published post
+  // itself is more useful than staying on the edit form, unlike Save
+  // (which the author uses mid-edit and expects to stay put for).
+  if (publish) {
+    redirect(`/posts/${id}`);
+  }
+
   return { savedTitle: trimmedTitle, savedBody: body };
 }
 

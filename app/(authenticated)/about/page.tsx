@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import SanitizedMarkdown from "@/lib/sanitize";
-import { CameraIcon } from "@/components/icons";
 import packageJson from "@/package.json";
 
 export const metadata: Metadata = {
@@ -28,16 +28,21 @@ or by WhatsApp under my US phone number.
   return (
     <main className="mx-auto max-w-3xl w-full px-4 md:px-6 py-8 md:py-12">
       <div className="flex flex-col md:flex-row-reverse md:items-start gap-6 md:gap-10">
-        {/* Placeholder for a real profile photo, picked later. */}
-        <div className="size-28 md:size-40 rounded-full mx-auto md:mx-0 shrink-0 bg-gradient-to-br from-[#cfe4fb] to-[#6fa8dc] flex items-center justify-center text-white/80">
-          <CameraIcon className="size-9 md:size-11" />
+        <div className="relative size-28 md:size-40 rounded-full mx-auto md:mx-0 shrink-0 overflow-hidden">
+          <Image
+            src="/self.jpg"
+            alt="Tim"
+            fill
+            sizes="(max-width: 768px) 112px, 160px"
+            className="object-cover"
+          />
         </div>
         <div className="min-w-0 flex-1">
           <SanitizedMarkdown body={aboutContent} />
         </div>
       </div>
       <p className="mt-10 text-center text-xs text-[color:var(--color-subtle)]">
-        v{packageJson.version}
+        Site version v{packageJson.version}
       </p>
     </main>
   );

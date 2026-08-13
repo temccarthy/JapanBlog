@@ -49,7 +49,7 @@ export default function NewPostButton({
     return (
       <form
         action={createDraftPost}
-        className="fixed z-20 bottom-24 md:bottom-20 right-4 md:right-6"
+        className="fixed z-20 bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 md:right-6"
       >
         <FabSubmit />
       </form>
