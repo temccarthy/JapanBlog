@@ -1,0 +1,7 @@
+UI TODO notes:
+
+- hamburger menu should not send page lower on mobile
+- now that + is not over bottom page on mobile, move logout to right side
+- Add time of post to post screen
+- drag and drop photos to change order?
+- in admin screen, click anywhere on row to enter edit mode
