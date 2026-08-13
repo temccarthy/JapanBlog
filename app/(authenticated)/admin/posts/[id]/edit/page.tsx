@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { requireAuthor } from "@/lib/require-author";
 import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
+import { buttonClasses } from "@/components/Button";
 import DraftCleanupWatcher from "@/components/DraftCleanupWatcher";
 import DeletePostButton from "@/components/DeletePostButton";
-import EditPostForm from "./EditPostForm";
-import PhotoManager from "./PhotoManager";
+import EditPostClient from "./EditPostClient";
 
 export default async function EditPostPage({
   params,
@@ -21,22 +22,28 @@ export default async function EditPostPage({
   ]);
 
   return (
-    <main className="mx-auto max-w-lg w-full px-4 md:px-6 py-8 md:py-12">
+    <main className="mx-auto max-w-lg md:max-w-3xl w-full px-4 md:px-6 py-8 md:py-12">
       {post.title === "" && <DraftCleanupWatcher postId={post.id} />}
-      <h1 className="text-2xl font-extrabold mb-6">
-        {post.title === "" ? "New post" : "Edit post"}
-      </h1>
-      <EditPostForm
+      <div className="flex items-center justify-between gap-4 mb-6">
+        <h1 className="text-2xl font-extrabold">
+          {post.title === "" ? "New post" : "Edit post"}
+        </h1>
+        {post.title !== "" && (
+          <Link
+            href={`/posts/${post.id}`}
+            className={buttonClasses({ variant: "ghost", size: "sm" })}
+          >
+            View post
+          </Link>
+        )}
+      </div>
+      <EditPostClient
         postId={post.id}
         title={post.title}
         body={post.body}
         publishedAt={post.publishedAt}
+        photos={postPhotos}
       />
-
-      <div className="mt-8 pt-6 border-t border-line">
-        <h2 className="text-lg font-extrabold mb-4">Photos</h2>
-        <PhotoManager key={post.id} postId={post.id} photos={postPhotos} />
-      </div>
 
       <div className="mt-8 pt-6 border-t border-line">
         <DeletePostButton postId={post.id} />

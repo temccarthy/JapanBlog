@@ -1,16 +1,20 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import Link from "next/link";
 import {
   saveOrPublishPost,
   type SavePostState,
 } from "@/lib/actions/posts";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
-import Button, { buttonClasses } from "@/components/Button";
+import Button from "@/components/Button";
 import FormError from "@/components/FormError";
 import SanitizedMarkdown from "@/lib/sanitize";
 import { cn } from "@/lib/cn";
+
+interface Photo {
+  id: string;
+  blobUrl: string;
+}
 
 const initialState: SavePostState = {};
 
@@ -34,11 +38,13 @@ export default function EditPostForm({
   title,
   body,
   publishedAt,
+  photos,
 }: {
   postId: string;
   title: string;
   body: string;
   publishedAt: Date | null;
+  photos: Photo[];
 }) {
   const isPublished = publishedAt !== null;
   const boundSaveOrPublish = saveOrPublishPost.bind(null, postId);
@@ -159,7 +165,7 @@ export default function EditPostForm({
             {bodyValue.trim() === "" ? (
               <p className="text-subtle text-sm">Nothing to preview yet.</p>
             ) : (
-              <SanitizedMarkdown body={bodyValue} />
+              <SanitizedMarkdown body={bodyValue} photos={photos} />
             )}
           </div>
         )}
@@ -190,14 +196,6 @@ export default function EditPostForm({
           >
             {pending && pendingIntent === "publish" ? "Publishing…" : "Publish"}
           </Button>
-        )}
-        {title !== "" && (
-          <Link
-            href={`/posts/${postId}`}
-            className={buttonClasses({ variant: "ghost" })}
-          >
-            View post
-          </Link>
         )}
       </div>
     </form>

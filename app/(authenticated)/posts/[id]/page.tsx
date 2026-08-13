@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
-import { buttonClasses } from "@/components/Button";
+import { publishPost } from "@/lib/actions/posts";
+import Button, { buttonClasses } from "@/components/Button";
 import { PencilIcon } from "@/components/icons";
 import ShareButton from "./ShareButton";
 import PostContent from "./PostContent";
@@ -31,9 +32,16 @@ export default async function PostPage({
   return (
     <main className="mx-auto max-w-6xl w-full">
       {!isPublished && (
-        <p className="mx-4 md:mx-6 mt-4 rounded-xl px-4 py-2.5 text-sm font-semibold bg-butter/40 text-[#7a4a00]">
-          Preview — not yet published.
-        </p>
+        <div className="mx-4 md:mx-6 mt-4 rounded-xl px-4 py-2.5 bg-butter/40 text-[#7a4a00] flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-sm font-semibold">Preview — not yet published.</p>
+          {session.role === "author" && post.title !== "" && (
+            <form action={publishPost.bind(null, post.id)}>
+              <Button type="submit" size="sm">
+                Publish
+              </Button>
+            </form>
+          )}
+        </div>
       )}
 
       <PostContent

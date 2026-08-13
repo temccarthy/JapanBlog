@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import {
   DndContext,
@@ -41,9 +41,14 @@ interface UploadJob {
 export default function PhotoManager({
   postId,
   photos: initialPhotos,
+  onPhotosChange,
 }: {
   postId: string;
   photos: Photo[];
+  // Lets a sibling component (the body editor's markdown preview, which
+  // needs photo data for its own hover-preview links) mirror this state
+  // without owning any of the upload/reorder/delete logic itself.
+  onPhotosChange?: (photos: Photo[]) => void;
 }) {
   // Owned locally from here on — reorder/delete/insert all update this
   // directly and immediately, since we always know the resulting state
@@ -55,6 +60,9 @@ export default function PhotoManager({
   // directly (see catch blocks below) rather than relying on a refetch to
   // correct it.
   const [photos, setPhotos] = useState<Photo[]>(initialPhotos);
+  useEffect(() => {
+    onPhotosChange?.(photos);
+  }, [photos, onPhotosChange]);
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const [mutationError, setMutationError] = useState<string | null>(null);
   // Serializes every DB-writing call (upload inserts, reorders, deletes) so
@@ -194,7 +202,7 @@ export default function PhotoManager({
         onDragEnd={handleDragEnd}
       >
         <SortableContext items={photos.map((p) => p.id)} strategy={rectSortingStrategy}>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
             {photos.map((photo, index) => (
               <SortablePhoto
                 key={photo.id}

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Markdown, { type Components } from "react-markdown";
+import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 
@@ -16,6 +16,16 @@ const schema = {
     href: [...(defaultSchema.protocols?.href ?? []), "photo"],
   },
 };
+
+// react-markdown ALSO sanitizes URLs itself, independently of (and after)
+// rehype-sanitize's own schema above — its `defaultUrlTransform` has its
+// own hardcoded scheme allowlist (http/https/irc/mailto/xmpp) and blanks
+// anything else, including "photo:2", down to "". Both layers have to
+// know about the custom scheme or the link silently loses its href.
+const PHOTO_URL_PATTERN = /^photo:\d+$/;
+function urlTransform(url: string) {
+  return PHOTO_URL_PATTERN.test(url) ? url : defaultUrlTransform(url);
+}
 
 export interface MarkdownPhoto {
   id: string;
@@ -59,6 +69,7 @@ export default function SanitizedMarkdown({
     <div className="markdown-body">
       <Markdown
         rehypePlugins={[rehypeRaw, [rehypeSanitize, schema]]}
+        urlTransform={urlTransform}
         components={components}
       >
         {body}
