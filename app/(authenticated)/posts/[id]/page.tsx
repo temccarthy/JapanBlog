@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
+import { getPostComments } from "@/lib/comments";
 import { publishPost } from "@/lib/actions/posts";
 import Button from "@/components/Button";
 import SanitizedMarkdown from "@/lib/sanitize";
@@ -26,6 +27,11 @@ export default async function PostPage({
   if (!isPublished && session.role !== "author") {
     notFound();
   }
+
+  // Comments only exist on published posts (lib/actions/comments.ts
+  // refuses to create one otherwise), so there's nothing to fetch for an
+  // author's preview of a draft.
+  const postComments = isPublished ? await getPostComments(post.id) : [];
 
   return (
     <main className="mx-auto max-w-6xl w-full">
@@ -56,6 +62,8 @@ export default async function PostPage({
         }
         postId={post.id}
         isAuthor={session.role === "author"}
+        isPublished={isPublished}
+        comments={postComments}
       >
         <SanitizedMarkdown body={post.body} photos={postPhotos} />
       </PostContent>

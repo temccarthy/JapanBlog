@@ -31,15 +31,34 @@ The system must
 
 ## 6. Non-Functional Requirements
 <!-- Qualities: performance, simplicity, durability, accessibility. -->
-
+See [constitution.md](../constitution.md) for cross-cutting principles that
+apply to this spec (responsive, low cost, reader privacy, sustainable
+maintenance, targeted testing). Two points worth calling out specifically:
+- **Reader privacy**: a comment collects only a display name, never an email
+  or other contact info — nothing to protect beyond the name and body text
+  itself.
+- **Targeted testing**: comment sanitization is non-trivial logic per the
+  constitution's testing principle, so it gets unit test coverage (consistent
+  with how post-body sanitization is already tested); author-delete is a
+  simple authorized DB operation and can be verified manually.
 
 ## 7. Key Entities
 <!-- The "nouns" of the system and roughly what each holds. -->
-
+- **Comment** — belongs to one Post; holds a reader-supplied display name,
+  sanitized body text, and a created-at timestamp. No edit timestamp (comments
+  are immutable after posting) and no reader account reference in this
+  increment, though the schema should leave room for one later (see Non-Goals).
 
 ## 8. Success Criteria
 <!-- How you'd know it worked. Concrete and checkable. -->
-
+- A reader can post a comment on a post in under 15 seconds (name + body +
+  submit).
+- Comments appear on the post immediately after submission, in the order
+  posted, without a page reload feeling necessary.
+- Script tags or other HTML submitted in a comment body never render as
+  markup — only as inert text.
+- The author can delete any comment from the post view in 1-2 clicks, and it
+  disappears for all readers immediately.
 
 ## 9. Open Questions
 <!-- Anything genuinely undecided. -->

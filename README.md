@@ -4,7 +4,14 @@ A travel blog documenting a year working in Japan through the JET Programme — 
 
 ## Status
 
-Currently in the spec-driven design phase — no application code yet. Every feature gets a spec (goals, scenarios, functional requirements) worked out collaboratively before any planning or code.
+Spec-driven: every feature gets a spec (goals, scenarios, functional
+requirements), a plan, and a task list worked out before code. Shipped so
+far: [001-japan-blog-mvp](specs/001-japan-blog-mvp/spec.md) (v1 — posts,
+timeline, password gate, sharing, about page),
+[004-drafting](specs/004-drafting/spec.md) (drafts, via 001's own
+publish/unpublish mechanism), and [002-replies](specs/002-replies/spec.md)
+(flat comments on posts). Everything else below is proposed/future scope —
+check the spec's own status before assuming it's live.
 
 ## Specs
 
