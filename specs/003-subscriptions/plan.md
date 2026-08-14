@@ -12,12 +12,13 @@ discovering the same way twice.
 
 - **Resend** (`resend` package) for sending, **`@react-email/components`** for templates —
   locked in per spec §6. Env vars: `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (a verified
-  sender address), `AUTHOR_NOTIFICATION_EMAIL` (where the author's own comment
-  notifications go — a single fixed address is enough since there's one author, same
-  reasoning as the existing single `AUTHOR_PASSWORD_HASH`; no UI to change it, just an env
-  var), `CRON_SECRET` (Vercel's standard convention for authenticating its own Cron
-  requests — set the env var, Vercel sends `Authorization: Bearer <value>` on cron-triggered
-  requests, the route handler checks it).
+  sender address), `CRON_SECRET` (Vercel's standard convention for authenticating its own
+  Cron requests — set the env var, Vercel sends `Authorization: Bearer <value>` on
+  cron-triggered requests, the route handler checks it). The author's own comment
+  notifications go to the existing `AUTHOR_EMAIL` env var (already used by the About page's
+  contact info) rather than a new `AUTHOR_NOTIFICATION_EMAIL` — one author, one address,
+  already configured; introducing a second env var for the same value would just be two
+  sources of truth.
 - **Domain verification in Resend is a remote, dashboard/DNS action** — out of scope for an
   agent to perform (touches third-party account config and DNS, not this repo). Flagged as
   a setup task for the human before any send-path code can run end-to-end; local dev and

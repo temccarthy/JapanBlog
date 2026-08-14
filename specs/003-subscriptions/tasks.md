@@ -8,7 +8,7 @@ is sequential as listed.
 ## Phase 0: Remote setup (human, not an agent — see plan §1)
 
 - [ ] T000 Verify a sending domain in Resend, set `RESEND_API_KEY`, `RESEND_FROM_EMAIL`,
-      `AUTHOR_NOTIFICATION_EMAIL`, `CRON_SECRET` in the Vercel project's env vars
+      `CRON_SECRET` in the Vercel project's env vars (`AUTHOR_EMAIL` already exists)
 
 ## Phase 1: Data model
 
@@ -112,7 +112,7 @@ Depends on Phase 3.
 
 - [ ] T034 `lib/actions/comments.ts` `createComment` — after insert, if
       `notificationSettings.commentFrequency === "instant"`, send
-      `CommentNotificationEmail` to `AUTHOR_NOTIFICATION_EMAIL` via `sendOne`
+      `CommentNotificationEmail` to `AUTHOR_EMAIL` via `sendOne`
 
 ## Phase 10: Digest cron
 
