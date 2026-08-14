@@ -1,9 +1,11 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { eq, lt, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
-import { subscriptions } from "@/lib/db/schema";
+import { headers } from "next/headers";
+import { NeonDbError } from "@neondatabase/serverless";
+import { db, rawSql } from "@/lib/db";
+import { subscriptions, subscriptionAttempts } from "@/lib/db/schema";
 import { getSession } from "@/lib/session";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { normalizeEmail } from "@/lib/normalize-email";
@@ -12,6 +14,17 @@ import { sendOne } from "@/lib/email";
 import ConfirmSubscriptionEmail from "@/lib/emails/ConfirmSubscriptionEmail";
 import ManagementLinkEmail from "@/lib/emails/ManagementLinkEmail";
 import { describeMutationError } from "@/lib/mutation-error";
+import {
+  SUBSCRIPTION_RATE_LIMIT_MAX_ATTEMPTS,
+  SUBSCRIPTION_RATE_LIMIT_WINDOW_MS,
+} from "@/lib/subscription-rate-limit";
+
+// First entry of x-forwarded-for, matching lib/actions/comments.ts's same
+// extraction (NextRequest.ip no longer exists as of Next 15).
+async function getRequestIp(): Promise<string> {
+  const forwardedFor = (await headers()).get("x-forwarded-for");
+  return forwardedFor?.split(",")[0]?.trim() || "unknown";
+}
 
 export type SubscriptionFrequency = "immediate" | "weekly";
 
@@ -67,6 +80,56 @@ export async function subscribe(
   if (!session.role) {
     return { error: "You must be signed in to subscribe." };
   }
+
+  // Honeypot: a real visitor never sees or fills this field (hidden via
+  // CSS, not type="hidden" — some bots skip those specifically). A
+  // filled value short-circuits to the same success state a real
+  // subscriber sees, without inserting anything or sending mail, so a
+  // bot gets no signal that it was caught (plan §8).
+  const honeypot = formData.get("website");
+  if (typeof honeypot === "string" && honeypot.length > 0) {
+    return { success: true };
+  }
+
+  // Checked before any other work — same fail-cheap-and-fast ordering as
+  // createComment's rate limiter, and the same reason this has to be one
+  // genuinely SERIALIZABLE transaction rather than a separate SELECT then
+  // INSERT: two concurrent requests would otherwise both see a
+  // pre-threshold count and both insert (002-replies/plan.md §5a).
+  const ip = await getRequestIp();
+  const cutoff = new Date(Date.now() - SUBSCRIPTION_RATE_LIMIT_WINDOW_MS);
+  let attemptRows: { id: string }[];
+  try {
+    const [rows] = await rawSql.transaction(
+      [
+        rawSql`
+          INSERT INTO subscription_attempts (ip)
+          SELECT ${ip}
+          WHERE (
+            SELECT count(*) FROM subscription_attempts
+            WHERE ip = ${ip} AND created_at > ${cutoff}
+          ) < ${SUBSCRIPTION_RATE_LIMIT_MAX_ATTEMPTS}
+          RETURNING id
+        `,
+      ],
+      { isolationLevel: "Serializable" },
+    );
+    attemptRows = rows as { id: string }[];
+  } catch (err) {
+    if (err instanceof NeonDbError && err.code === "40001") {
+      attemptRows = [];
+    } else {
+      throw err;
+    }
+  }
+  if (attemptRows.length === 0) {
+    return {
+      error: "You're submitting this too quickly — please wait a few minutes and try again.",
+    };
+  }
+  await db
+    .delete(subscriptionAttempts)
+    .where(lt(subscriptionAttempts.createdAt, cutoff));
 
   const rawEmail = formData.get("email");
   if (typeof rawEmail !== "string" || rawEmail.trim().length === 0) {

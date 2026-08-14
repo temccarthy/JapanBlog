@@ -21,6 +21,15 @@ export default function SubscribeForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
+      {/* Honeypot — hidden from real visitors via CSS (not type="hidden",
+          which some bots specifically skip), never filled by a human. */}
+      <div className="absolute -left-[9999px]" aria-hidden="true">
+        <label>
+          Website
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+
       <label className="flex items-center gap-3 rounded-xl border-2 border-line px-4 py-3">
         <span className="sr-only">Email</span>
         <input
