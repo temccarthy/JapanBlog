@@ -26,7 +26,10 @@ check the spec's own status before assuming it's live.
 
 ## Tech stack
 
-Next.js (planned — implementation not yet started).
+Next.js (App Router), Drizzle ORM + Neon (Postgres), Vercel Blob for photo
+storage, iron-session for auth. See
+[001-japan-blog-mvp/plan.md](specs/001-japan-blog-mvp/plan.md) for the full
+rationale.
 
 ## Local development
 
