@@ -105,6 +105,14 @@ principle, so it gets unit test coverage (§6) — same category as
   `isAuthor`-gated delete button 002 shipped works unmodified: the
   Server Action decides hard vs. soft delete (§3), the UI just re-renders
   whatever `getPostComments` returns next.
+- **Collapse control**: a chevron toggle on every comment (top-level or
+  reply), local UI state only (`collapsedIds: Set<string>` in
+  `Comments.tsx` — no DB column, no Server Action; resets on reload, which
+  is fine for a reading aid). Collapsing a top-level comment hides its body
+  and its entire replies list, showing a `(N replies)` count instead;
+  collapsing a reply just hides its own body, since a reply has no children
+  to fold away (the one-level-nesting cap from §2 again keeping this simple
+  — no recursive collapse-state bookkeeping needed).
 
 ## 5. Migration
 

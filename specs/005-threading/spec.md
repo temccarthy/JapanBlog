@@ -25,6 +25,7 @@ The system must
 - require the reader to specify their name when creating a thread reply
 - sanitize user input coming from a reader on thread replies
 - when a comment with replies is deleted, keep the replies visible and show the deleted parent as "[deleted]" rather than removing the whole thread
+- allow a reader to collapse a comment, hiding its body and (if present) its replies behind a summary showing the reply count; and to expand it again
 
 ## 6. Non-Functional Requirements
 <!-- Qualities: performance, simplicity, durability, accessibility. -->
