@@ -156,16 +156,27 @@ Depends on Phase 0 (Resend webhook needs a live domain to configure against).
 
 Depends on all above.
 
-- [ ] T045 [P] `tests/e2e/db-helpers.ts` — fixtures for a confirmed/unconfirmed
-      subscription, direct insert bypassing the Server Actions (matches
-      `createTestPost`/`createTestComment`'s pattern); mock/stub the Resend client
-      boundary so no test depends on a real send
-- [ ] T046 [P] `tests/e2e/subscription-token-flow.spec.ts` — confirm a pending
-      subscription via its token; manage (change frequency, unsubscribe) via its token;
-      an invalid/unknown token shows the generic error, not a crash
-- [ ] T047 [P] `tests/e2e/publish-notification-concurrency.spec.ts` — fires a concurrent
-      double-publish-click and asserts the notification send happens exactly once
-      (mirrors `comment-rate-limit-concurrency.spec.ts`'s approach, same bug class)
+- [x] T045 [P] `tests/e2e/db-helpers.ts` — `createTestSubscription()`, direct insert
+      bypassing the Server Actions (matches `createTestPost`/`createTestComment`'s
+      pattern); `resetDb()` extended to clear subscriptions/subscriptionAttempts and
+      reset the notificationSettings singleton to defaults. No explicit Resend mock
+      needed — the test webServer (playwright.config.ts) already has no real Resend
+      credentials, so every send path exercises its real graceful-failure branch
+      (`describeMutationError`/try-catch) instead of a stubbed success.
+- [x] T046 [P] `tests/e2e/subscription-token-flow.spec.ts` — confirm a pending
+      subscription via its token (including with a fresh no-cookie browser context, since
+      that's the real shape of clicking an emailed link); manage (change frequency,
+      unsubscribe) via its token; an invalid/unknown token shows the generic error on
+      both routes, not a crash
+- [x] T047 [P] `tests/e2e/publish-notification-concurrency.spec.ts` — fires 5 concurrent
+      Publish clicks on the same draft. Revised from "asserts the send happens exactly
+      once": the claim (`UPDATE posts SET notified_at ... WHERE notified_at IS NULL`) is
+      a single-row conditional UPDATE, which Postgres already serializes via ordinary
+      row-level locking (unlike comment-rate-limit's subquery-COUNT pattern, there's no
+      actual race to catch here), so there's no send-count to observe black-box without
+      dedicated instrumentation. Asserts what's real and observable instead: every
+      concurrent tab lands on the published post with no crash, and `notifiedAt` ends up
+      set.
 
 ## Phase 14: Manual verification
 

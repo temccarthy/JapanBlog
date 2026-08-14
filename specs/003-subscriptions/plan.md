@@ -333,12 +333,16 @@ Per constitution principle 5:
   kind of cadence math the constitution calls out), `excerptFromMarkdown()` (§7), token
   generation format/uniqueness-shape, email normalization (trim/lowercase).
 - **E2E (Playwright)**: the confirm/manage token flow (public routes bypassing the session
-  gate is a security-relevant path, same category as the password gate itself), and the
-  atomic publish-notification claim under a concurrent double-click (mirrors
-  `comment-rate-limit-concurrency.spec.ts`'s approach from 002-replies §5a — this is the
-  same bug class, so it gets the same kind of proof). Actual email delivery is mocked/
-  stubbed at the Resend client boundary in both unit and E2E runs — no test should depend on
-  a real send succeeding or a real inbox.
+  gate is a security-relevant path, same category as the password gate itself), and
+  concurrent Publish clicks on the same draft. Unlike 002-replies §5a's comment rate
+  limiter, the publish-notification claim is a single-row conditional `UPDATE ... WHERE
+  notified_at IS NULL`, which Postgres already serializes via ordinary row-level locking —
+  there's no subquery-COUNT-shaped race to catch here, so this test covers "doesn't crash
+  under concurrent clicks, `notifiedAt` ends up set" rather than an exact send-count, which
+  isn't observable black-box without dedicated instrumentation. No explicit Resend mock is
+  needed for either: the E2E test server (`playwright.config.ts`) has no real Resend
+  credentials by design, so every send path already exercises its real graceful-failure
+  branch — no test depends on a real send succeeding or a real inbox.
 - **Manual**: the full subscribe → confirm → receive a post notification → manage/change
   frequency → unsubscribe loop; admin add/edit/delete; author comment notification at each
   frequency setting; bounce webhook against a Resend-provided test event.
