@@ -33,12 +33,14 @@ export default function EditPostForm({
   title,
   body,
   publishedAt,
+  skipNotification,
   photos,
 }: {
   postId: string;
   title: string;
   body: string;
   publishedAt: Date | null;
+  skipNotification: boolean;
   photos: MarkdownPhoto[];
 }) {
   const isPublished = publishedAt !== null;
@@ -169,6 +171,30 @@ export default function EditPostForm({
           </div>
         )}
       </div>
+      {!isPublished ? (
+        // Only meaningful pre-publish — the notification (or lack of one)
+        // fires exactly once, atomically, the moment this post first
+        // publishes (lib/actions/posts.ts's claimNotificationAndSend), so
+        // there's nothing left for this checkbox to control afterward.
+        <label className="flex items-center gap-2 text-sm font-semibold text-subtle">
+          <input
+            type="checkbox"
+            name="skipNotification"
+            value="1"
+            defaultChecked={skipNotification}
+            className="accent-brand"
+          />
+          Don&apos;t notify subscribers about this post
+        </label>
+      ) : (
+        // Not rendered as a checkbox once published (nothing left to
+        // decide), but still submitted as a hidden field when true so an
+        // ordinary Save on an already-published post can't silently flip
+        // it back to false just because the interactive control is gone.
+        skipNotification && (
+          <input type="hidden" name="skipNotification" value="1" />
+        )
+      )}
       <FormError message={state.error} />
       <div className="flex items-center gap-4 flex-wrap">
         <Button

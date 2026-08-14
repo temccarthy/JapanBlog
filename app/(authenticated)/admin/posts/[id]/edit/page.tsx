@@ -42,6 +42,7 @@ export default async function EditPostPage({
         title={post.title}
         body={post.body}
         publishedAt={post.publishedAt}
+        skipNotification={post.skipNotification}
         photos={postPhotos}
       />
 

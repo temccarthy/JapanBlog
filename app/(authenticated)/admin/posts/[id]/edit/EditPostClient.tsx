@@ -14,12 +14,14 @@ export default function EditPostClient({
   title,
   body,
   publishedAt,
+  skipNotification,
   photos: initialPhotos,
 }: {
   postId: string;
   title: string;
   body: string;
   publishedAt: Date | null;
+  skipNotification: boolean;
   photos: Photo[];
 }) {
   const [photos, setPhotos] = useState(initialPhotos);
@@ -31,6 +33,7 @@ export default function EditPostClient({
         title={title}
         body={body}
         publishedAt={publishedAt}
+        skipNotification={skipNotification}
         photos={photos}
       />
 

@@ -1,12 +1,13 @@
 "use server";
 
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { del } from "@vercel/blob";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { photos, posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
+import { notifyPostPublished } from "@/lib/notifications";
 
 // Always revalidates all four — a Save on an already-published post's
 // title/body still needs "/" and "/posts/{id}" refreshed even though this
@@ -83,6 +84,43 @@ export async function deleteIfEmptyDraft(id: string) {
   revalidatePath("/admin");
 }
 
+// Atomically claims responsibility for this post's publish notification —
+// a separate column/statement from publishedAt's own COALESCE update
+// above/below, specifically so it doesn't need to change that update's
+// shape to know "was this call the one that just published it." Only the
+// caller whose UPDATE matches a row (notifiedAt was still null) sends;
+// a concurrent double-click, or a later Save on an already-notified post,
+// is a no-op here (003-subscriptions/plan.md §5 — same atomic
+// check-and-claim shape as 002-replies/plan.md §5a's rate-limit fix).
+async function claimNotificationAndSend(id: string) {
+  const [claimed] = await db
+    .update(posts)
+    .set({ notifiedAt: new Date() })
+    .where(
+      and(
+        eq(posts.id, id),
+        isNotNull(posts.publishedAt),
+        isNull(posts.notifiedAt),
+      ),
+    )
+    .returning({ id: posts.id, skipNotification: posts.skipNotification });
+
+  if (claimed && !claimed.skipNotification) {
+    // Publishing itself must succeed regardless of whether notifying
+    // subscribers does — this is best-effort side work riding along on
+    // the publish, not the thing the author is actually here to do. The
+    // claim above already happened (notifiedAt is set), so this can't
+    // retry-storm subscribers even if it's fixed and re-triggered some
+    // other way; a failure here is only ever a missed notification, never
+    // a duplicate one.
+    try {
+      await notifyPostPublished(id);
+    } catch (error) {
+      console.error(`Failed to send publish notifications for post ${id}:`, error);
+    }
+  }
+}
+
 export async function publishPost(id: string) {
   await requireAuthor();
 
@@ -102,6 +140,8 @@ export async function publishPost(id: string) {
       updatedAt: new Date(),
     })
     .where(and(eq(posts.id, id), ne(posts.title, "")));
+
+  await claimNotificationAndSend(id);
 
   revalidatePostPaths(id);
 }
@@ -133,6 +173,7 @@ export async function saveOrPublishPost(
   const rawBody = formData.get("body");
   const body = typeof rawBody === "string" ? rawBody : "";
   const publish = formData.get("intent") === "publish";
+  const skipNotification = formData.get("skipNotification") === "1";
   if (typeof title !== "string" || title.trim().length === 0) {
     return { error: "Title is required." };
   }
@@ -143,6 +184,7 @@ export async function saveOrPublishPost(
     .set({
       title: trimmedTitle,
       body,
+      skipNotification,
       // COALESCE: see publishPost — republishing (stale tab, double click)
       // must not reset an already-set publishedAt.
       ...(publish
@@ -167,10 +209,11 @@ export async function saveOrPublishPost(
 
   revalidatePostPaths(id);
 
-  // Publish is the "I'm done" action — landing on the published post
-  // itself is more useful than staying on the edit form, unlike Save
-  // (which the author uses mid-edit and expects to stay put for).
   if (publish) {
+    await claimNotificationAndSend(id);
+    // Publish is the "I'm done" action — landing on the published post
+    // itself is more useful than staying on the edit form, unlike Save
+    // (which the author uses mid-edit and expects to stay put for).
     redirect(`/posts/${id}`);
   }
 
