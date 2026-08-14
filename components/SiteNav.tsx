@@ -13,6 +13,8 @@ import {
   CloseIcon,
   MailIcon,
 } from "@/components/icons";
+import NotificationBell from "@/components/NotificationBell";
+import type { UnreadThread } from "@/lib/notifications";
 
 type NavItem = {
   href: string;
@@ -37,7 +39,13 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function TopNav({ isAuthor }: { isAuthor: boolean }) {
+export function TopNav({
+  isAuthor,
+  unreadThreads = [],
+}: {
+  isAuthor: boolean;
+  unreadThreads?: UnreadThread[];
+}) {
   const pathname = usePathname();
   const items = useNavItems(isAuthor);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -63,33 +71,36 @@ export function TopNav({ isAuthor }: { isAuthor: boolean }) {
           <TorriIcon className="size-6 text-brand" />
           <span className="truncate">Tim goes to Japan</span>
         </Link>
-        <nav className="hidden md:flex items-center gap-1 text-sm font-bold text-subtle">
-          {items.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              className={cn(
-                "rounded-lg px-3 py-1.5 transition-colors hover:bg-hover hover:text-brand-dark",
-                isActive(pathname, href) && "text-brand",
-              )}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <button
-          type="button"
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
-          className="md:hidden -mr-2 p-2 rounded-lg text-subtle transition-colors hover:bg-hover hover:text-brand-dark"
-        >
-          {menuOpen ? (
-            <CloseIcon className="size-5" />
-          ) : (
-            <MenuIcon className="size-5" />
-          )}
-        </button>
+        <div className="flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-1 text-sm font-bold text-subtle">
+            {items.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 transition-colors hover:bg-hover hover:text-brand-dark",
+                  isActive(pathname, href) && "text-brand",
+                )}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          {isAuthor && <NotificationBell threads={unreadThreads} />}
+          <button
+            type="button"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+            className="md:hidden -mr-2 p-2 rounded-lg text-subtle transition-colors hover:bg-hover hover:text-brand-dark"
+          >
+            {menuOpen ? (
+              <CloseIcon className="size-5" />
+            ) : (
+              <MenuIcon className="size-5" />
+            )}
+          </button>
+        </div>
       </div>
 
       {menuOpen && (

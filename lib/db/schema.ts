@@ -73,6 +73,13 @@ export const comments = pgTable("comments", {
   // trust the free-text authorName field for this — any reader could type
   // "Tim") — lets the UI badge the author's own replies.
   byAuthor: boolean("by_author").notNull().default(false),
+  // Null = unread, for the author's notification bell (009-comment-
+  // notifications/plan.md §1). Stamped at insert time for the author's own
+  // comments/replies (they already know about their own words), left null
+  // for reader-authored rows — so every "unread" query is just `readAt IS
+  // NULL`, with no separate byAuthor check needed to keep the author's own
+  // comments out of their own notification list.
+  readAt: timestamp("read_at", { withTimezone: true }),
 });
 
 // One row per comment-post attempt, IP + timestamp only — the anti-spam

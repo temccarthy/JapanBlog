@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { logout } from "@/lib/actions/auth";
 import { TopNav } from "@/components/SiteNav";
 import { MailIcon } from "@/components/icons";
+import { getUnreadCommentThreads } from "@/lib/notifications";
 
 // Applies to every page in this route group (Metadata merges down the
 // tree) — the whole site stays out of search indexes, not just /login.
@@ -23,10 +24,11 @@ export default async function AuthenticatedLayout({
 }) {
   const session = await getSession();
   const isAuthor = session.role === "author";
+  const unreadThreads = isAuthor ? await getUnreadCommentThreads() : [];
 
   return (
     <div className="flex flex-col flex-1">
-      <TopNav isAuthor={isAuthor} />
+      <TopNav isAuthor={isAuthor} unreadThreads={unreadThreads} />
 
       <div className="flex-1 flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom))]">
         {children}
