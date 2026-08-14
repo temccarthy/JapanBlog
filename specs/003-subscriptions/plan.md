@@ -199,14 +199,16 @@ digest on every run.
 
 ```json
 "crons": [
-  { "path": "/api/cron/digests", "schedule": "0 13 * * *" }
+  { "path": "/api/cron/digests", "schedule": "0 12 * * *" }
 ]
 ```
 
-(13:00 UTC is a placeholder constant — easy to retune later, not load-bearing on anything
-else; nothing in the admin panel controls it, since there's genuinely nothing to control
-beyond this one fixed daily check.) This uses one of Hobby's 2 available cron slots per
-project, leaving the second free for anything else that comes up later.
+(12:00 UTC — chosen to land around 8am US Eastern, where most of this blog's readers are;
+lands at 8am during Eastern Daylight Time, 7am during Eastern Standard Time, since Vercel
+Cron runs a fixed UTC schedule with no DST awareness. Easy to retune by editing this one
+constant and redeploying — nothing in the admin panel controls it, since there's genuinely
+nothing to control beyond this one fixed daily check.) This uses one of Hobby's 2 available
+cron slots per project, leaving the second free for anything else that comes up later.
 
 `app/api/cron/digests/route.ts`:
 1. Verify the `CRON_SECRET` bearer header; 401 if missing/wrong.
@@ -336,8 +338,6 @@ Per constitution principle 5:
 
 ## 11. Open Questions
 
-- Exact `RESEND_FROM_EMAIL` address / which domain gets verified in Resend — blocked on the
-  human completing the remote domain-verification step (§1), not a design decision.
-- The placeholder 13:00 UTC cron hour (§6) — fine to retune once there's a real sense of
-  reader timezones; not blocking, easy to change without touching the scheduling logic
-  itself.
+- None currently. `RESEND_FROM_EMAIL`/domain verification is done (§1). The cron hour (§6)
+  is set to 12:00 UTC (~8am US Eastern) — resolved, not placeholder, though still a plain
+  constant to retune if the reader mix shifts.
