@@ -4,5 +4,11 @@
     "deploymentEnabled": {
       "main": true
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/digests",
+      "schedule": "0 13 * * *"
+    }
+  ]
 }

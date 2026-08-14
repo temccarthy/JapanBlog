@@ -8,8 +8,11 @@ export const config = {
   // images via an internal HTTP request that carries no session cookie, so
   // without this exemption that request itself gets redirected to /login
   // and the optimizer chokes on the redirect body instead of image bytes.
+  // api/cron/digests is hit by Vercel's own cron infrastructure, never a
+  // browser — no session cookie to check, authenticated instead via the
+  // CRON_SECRET bearer header the route itself verifies.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|relakkuma.jpg|self.jpg|api/photos/upload).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|relakkuma.jpg|self.jpg|api/photos/upload|api/cron/digests).*)",
   ],
 };
 
