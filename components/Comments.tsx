@@ -4,8 +4,6 @@ import { useState } from "react";
 import { deleteComment } from "@/lib/actions/comments";
 import { groupComments, type Comment } from "@/lib/group-comments";
 import CommentForm from "@/components/CommentForm";
-import { ChevronRightIcon } from "@/components/icons";
-import { cn } from "@/lib/cn";
 
 function CommentRow({
   comment,
@@ -35,11 +33,9 @@ function CommentRow({
             onClick={onToggleCollapsed}
             aria-label={isCollapsed ? "Expand comment" : "Collapse comment"}
             aria-expanded={!isCollapsed}
-            className="shrink-0 text-subtle hover:text-body transition-colors"
+            className="shrink-0 size-4 flex items-center justify-center rounded border border-line text-xs font-bold leading-none text-subtle hover:text-body hover:border-subtle transition-colors"
           >
-            <ChevronRightIcon
-              className={cn("size-4 transition-transform", !isCollapsed && "rotate-90")}
-            />
+            {isCollapsed ? "+" : "−"}
           </button>
           <p className="font-bold text-sm truncate">
             {isDeleted ? "[deleted]" : comment.authorName}
