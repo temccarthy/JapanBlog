@@ -1,6 +1,6 @@
 {
   "name": "japan-site",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -15,6 +15,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@neondatabase/serverless": "^1.1.0",
+    "@react-email/components": "^1.0.12",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.7.0",
     "@vercel/speed-insights": "^2.0.0",
@@ -28,7 +29,8 @@
     "react-dom": "19.2.8",
     "react-markdown": "^10.1.0",
     "rehype-raw": "^7.0.0",
-    "rehype-sanitize": "^6.0.0"
+    "rehype-sanitize": "^6.0.0",
+    "resend": "^6.20.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

@@ -243,18 +243,28 @@ sending... for a period with nothing to report" — skip the *email*, not the bo
 
 - **`lib/email.ts`** — thin Resend client wrapper. `sendBatch(emails: {to, subject,
   react}[])` for reader-facing sends (one Resend `/emails/batch` call), `sendOne(...)` for
-  the single-recipient author comment notification.
-- **`lib/email-excerpt.ts`** — `excerptFromMarkdown(body, maxLength = 200)`: strips Markdown
-  syntax (headers, emphasis markers, `[text](url)` → `text`, images removed, code
-  backticks), collapses whitespace, truncates at a word boundary with an ellipsis. Regex-
-  based, no new Markdown-parsing dependency — this only needs plain text out, not a render
-  tree. Unit tested (constitution's non-trivial-logic bar, same category as
-  `sanitizeCommentInput`).
+  the single-recipient author comment notification. `from` is
+  `"Tim goes to Japan blog <RESEND_FROM_EMAIL>"` — a display name, not just the bare
+  address.
+- **`lib/email-excerpt.ts`** — `excerptFromMarkdown(body, maxLength = 200)`: returns the
+  post's *first real paragraph* (skipping a leading heading-only block, if the body opens
+  with one — e.g. `# Title\n\nActual paragraph`), Markdown syntax stripped (headers,
+  emphasis markers, `[text](url)` → `text`, images removed, code backticks), truncated at a
+  word boundary with an ellipsis if that paragraph alone still exceeds `maxLength`. Scoped
+  to one paragraph rather than the whole flattened body, per review — a notification email
+  is meant to tease the post, not summarize the whole thing. Regex-based, no new
+  Markdown-parsing dependency. Unit tested (constitution's non-trivial-logic bar, same
+  category as `sanitizeCommentInput`).
 - **`lib/emails/`** — one React Email component per message type:
   `ConfirmSubscriptionEmail`, `ManagementLinkEmail` (doubles as the "resend my link"
   email), `PostNotificationEmail`, `PostDigestEmail` (list of title/excerpt/link),
   `CommentNotificationEmail`, `CommentDigestEmail`. Every reader-facing template's footer
   includes the management link built from that subscription's token.
+  `PostNotificationEmail` (and `PostDigestEmail`'s per-post entries) additionally take an
+  optional `photoUrl` — the post's representative (lowest-position) photo, the same one
+  `lib/posts.ts`'s `getRepresentativePhotosByPost` already surfaces as its thumbnail
+  elsewhere; renders as a hero image when the post has one, omitted entirely when it
+  doesn't.
 - **`List-Unsubscribe`**: set on every reader-facing (subscription) email via Resend's
   custom-headers option — `List-Unsubscribe: <{manageLink}>` plus
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058), pointing at the same

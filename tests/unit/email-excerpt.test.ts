@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest";
 import { excerptFromMarkdown } from "@/lib/email-excerpt";
 
 describe("excerptFromMarkdown", () => {
-  it("strips headings", () => {
-    expect(excerptFromMarkdown("# Title\n\nBody text")).toBe(
-      "Title Body text",
-    );
+  it("skips a leading heading and returns the first real paragraph", () => {
+    expect(excerptFromMarkdown("# Title\n\nBody text")).toBe("Body text");
   });
 
   it("strips bold and italic emphasis, keeping the text", () => {
@@ -38,23 +36,27 @@ describe("excerptFromMarkdown", () => {
     );
   });
 
-  it("strips blockquote and list markers", () => {
+  it("skips a block that's only an image and uses the next paragraph", () => {
+    expect(
+      excerptFromMarkdown("![a cat](photo:1)\n\nThe real first paragraph."),
+    ).toBe("The real first paragraph.");
+  });
+
+  it("strips blockquote and list markers within a paragraph block", () => {
     expect(
       excerptFromMarkdown("> quoted line\n- item one\n1. item two"),
     ).toBe("quoted line item one item two");
   });
 
-  it("collapses multiple blank lines and extra whitespace", () => {
-    expect(excerptFromMarkdown("para one\n\n\n\npara two")).toBe(
-      "para one para two",
-    );
+  it("only returns the first paragraph, not later ones", () => {
+    expect(excerptFromMarkdown("para one\n\n\n\npara two")).toBe("para one");
   });
 
-  it("returns short text unchanged", () => {
+  it("returns a short first paragraph unchanged", () => {
     expect(excerptFromMarkdown("Short body.", 200)).toBe("Short body.");
   });
 
-  it("truncates long text at a word boundary with an ellipsis", () => {
+  it("truncates a long first paragraph at a word boundary with an ellipsis", () => {
     const body = "word ".repeat(100).trim();
     const result = excerptFromMarkdown(body, 20);
     expect(result.length).toBeLessThanOrEqual(21);
@@ -68,5 +70,9 @@ describe("excerptFromMarkdown", () => {
       12,
     );
     expect(result).toBe("The quick…");
+  });
+
+  it("returns an empty string for a body with no prose (only headings/images)", () => {
+    expect(excerptFromMarkdown("# Title\n\n![a photo](photo:1)")).toBe("");
   });
 });
