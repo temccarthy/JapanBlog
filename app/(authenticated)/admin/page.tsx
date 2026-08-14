@@ -7,12 +7,12 @@ import { publishPost } from "@/lib/actions/posts";
 import { getRepresentativePhotosByPost } from "@/lib/posts";
 import { getCommentCountsByPost } from "@/lib/comments";
 import { cn } from "@/lib/cn";
-import Button from "@/components/Button";
+import Button, { buttonClasses } from "@/components/Button";
 import NewPostButton from "@/components/NewPostButton";
 import DeletePostButton from "@/components/DeletePostButton";
 import { AdminPostRow, StopRowClick } from "@/components/AdminPostRow";
 import PostImage from "@/components/PostImage";
-import { FileIcon, ImageIcon } from "@/components/icons";
+import { FileIcon, ImageIcon, MailIcon } from "@/components/icons";
 
 export default async function AdminPage() {
   await requireAuthor();
@@ -35,7 +35,16 @@ export default async function AdminPage() {
     <main className="mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
       <div className="flex items-center justify-between mb-5">
         <h1 className="text-2xl font-extrabold">Posts</h1>
-        <NewPostButton />
+        <div className="flex items-center gap-2">
+          <Link
+            href="/admin/subscriptions"
+            className={buttonClasses({ variant: "ghost", size: "sm" })}
+          >
+            <MailIcon className="size-4" />
+            Subscriptions
+          </Link>
+          <NewPostButton />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-6 max-w-xs">

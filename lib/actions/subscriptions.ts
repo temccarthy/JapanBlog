@@ -1,12 +1,14 @@
 "use server";
 
-import { eq, lt, sql } from "drizzle-orm";
+import { desc, eq, lt, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { NeonDbError } from "@neondatabase/serverless";
 import { db, rawSql } from "@/lib/db";
 import { subscriptions, subscriptionAttempts } from "@/lib/db/schema";
 import { getSession } from "@/lib/session";
+import { requireAuthor } from "@/lib/require-author";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { normalizeEmail } from "@/lib/normalize-email";
 import { generateSubscriptionToken } from "@/lib/subscription-token";
@@ -281,4 +283,101 @@ export async function resendManagementLink(
   }
 
   return { submitted: true };
+}
+
+// --- Admin actions (author-only) ---
+
+export async function adminListSubscriptions() {
+  await requireAuthor();
+  return db.select().from(subscriptions).orderBy(desc(subscriptions.createdAt));
+}
+
+export interface AdminSubscriptionState {
+  error?: string;
+}
+
+// Confirmed immediately, no confirmation email — the author is vouching
+// for this address directly (e.g. someone asked in person), so double
+// opt-in doesn't apply the same way it does to a self-service signup
+// (plan §4).
+export async function adminAddSubscription(
+  _prevState: AdminSubscriptionState,
+  formData: FormData,
+): Promise<AdminSubscriptionState> {
+  await requireAuthor();
+
+  const rawEmail = formData.get("email");
+  if (typeof rawEmail !== "string" || rawEmail.trim().length === 0) {
+    return { error: "Email is required." };
+  }
+  const email = normalizeEmail(rawEmail);
+  if (!EMAIL_PATTERN.test(email)) {
+    return { error: "Enter a valid email address." };
+  }
+  const frequency = formData.get("frequency");
+  if (!isSubscriptionFrequency(frequency)) {
+    return { error: "Choose a frequency." };
+  }
+
+  const [existing] = await db
+    .select()
+    .from(subscriptions)
+    .where(eq(subscriptions.email, email));
+  if (existing) {
+    return { error: "That email is already subscribed." };
+  }
+
+  await db.insert(subscriptions).values({
+    email,
+    frequency,
+    managementToken: generateSubscriptionToken(),
+    confirmedAt: new Date(),
+  });
+
+  revalidatePath("/admin/subscriptions");
+  return {};
+}
+
+export async function adminUpdateSubscription(
+  id: string,
+  _prevState: AdminSubscriptionState,
+  formData: FormData,
+): Promise<AdminSubscriptionState> {
+  await requireAuthor();
+
+  const rawEmail = formData.get("email");
+  if (typeof rawEmail !== "string" || rawEmail.trim().length === 0) {
+    return { error: "Email is required." };
+  }
+  const email = normalizeEmail(rawEmail);
+  if (!EMAIL_PATTERN.test(email)) {
+    return { error: "Enter a valid email address." };
+  }
+  const frequency = formData.get("frequency");
+  if (!isSubscriptionFrequency(frequency)) {
+    return { error: "Choose a frequency." };
+  }
+
+  try {
+    await db
+      .update(subscriptions)
+      .set({ email, frequency })
+      .where(eq(subscriptions.id, id));
+  } catch (error) {
+    return {
+      error: describeMutationError(
+        error,
+        "Couldn't save — that email may already be in use.",
+      ),
+    };
+  }
+
+  revalidatePath("/admin/subscriptions");
+  return {};
+}
+
+export async function adminDeleteSubscription(id: string): Promise<void> {
+  await requireAuthor();
+  await db.delete(subscriptions).where(eq(subscriptions.id, id));
+  revalidatePath("/admin/subscriptions");
 }
