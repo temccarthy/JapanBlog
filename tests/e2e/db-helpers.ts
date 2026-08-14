@@ -3,7 +3,9 @@ if (existsSync(".env.e2e")) process.loadEnvFile(".env.e2e");
 
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
+import { eq } from "drizzle-orm";
 import * as schema from "../../lib/db/schema";
+import { generateSubscriptionToken } from "../../lib/subscription-token";
 
 const url = process.env.E2E_DATABASE_URL;
 if (!url) {
@@ -21,9 +23,25 @@ export const testDb = drizzle(neon(url), { schema });
 export async function resetDb() {
   await testDb.delete(schema.photos);
   await testDb.delete(schema.posts);
-  // Not FK-linked to posts (it's keyed by IP, not post), so post deletion
-  // doesn't cascade it away — needs its own explicit clear.
+  // None of these are FK-linked to posts, so post deletion doesn't cascade
+  // them away — each needs its own explicit clear.
   await testDb.delete(schema.commentAttempts);
+  await testDb.delete(schema.subscriptions);
+  await testDb.delete(schema.subscriptionAttempts);
+  // notificationSettings is a fixed-id singleton (003-subscriptions/plan.md
+  // §2), not something to delete — reset to defaults instead, so a
+  // previous test's changes (e.g. commentFrequency) can't leak into the
+  // next one.
+  await testDb
+    .update(schema.notificationSettings)
+    .set({
+      commentFrequency: "instant",
+      commentDigestDay: null,
+      lastCommentDigestSentAt: null,
+      readerDigestDay: 1,
+      lastReaderDigestSentAt: null,
+    })
+    .where(eq(schema.notificationSettings.id, 1));
 }
 
 export async function createTestPost(overrides: {
@@ -40,6 +58,28 @@ export async function createTestPost(overrides: {
     })
     .returning();
   return post;
+}
+
+// Inserts directly rather than through subscribe() — bypasses the
+// confirmation email entirely (the test-run webServer has no real Resend
+// credentials, see playwright.config.ts), the same way createTestPost
+// bypasses the create-draft form. Returns the token so a test can drive
+// /subscriptions/confirm or /subscriptions/manage with it directly.
+export async function createTestSubscription(overrides: {
+  email?: string;
+  frequency?: "immediate" | "weekly";
+  confirmed?: boolean;
+}) {
+  const [subscription] = await testDb
+    .insert(schema.subscriptions)
+    .values({
+      email: overrides.email ?? `test-subscriber-${Date.now()}@example.com`,
+      frequency: overrides.frequency ?? "immediate",
+      managementToken: generateSubscriptionToken(),
+      confirmedAt: overrides.confirmed === false ? null : new Date(),
+    })
+    .returning();
+  return subscription;
 }
 
 // Inserts directly rather than through createComment — this is fixture

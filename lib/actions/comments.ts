@@ -14,6 +14,10 @@ import {
   COMMENT_RATE_LIMIT_MAX_ATTEMPTS,
   COMMENT_RATE_LIMIT_WINDOW_MS,
 } from "@/lib/comment-rate-limit";
+import { getOrCreateSettings } from "@/lib/notification-settings";
+import { getRequestOrigin } from "@/lib/request-origin";
+import { sendOne } from "@/lib/email";
+import CommentNotificationEmail from "@/lib/emails/CommentNotificationEmail";
 
 export interface CommentFormState {
   error?: string;
@@ -112,7 +116,7 @@ export async function createComment(
   await db.delete(commentAttempts).where(lt(commentAttempts.createdAt, cutoff));
 
   const [post] = await db
-    .select({ publishedAt: posts.publishedAt })
+    .select({ title: posts.title, publishedAt: posts.publishedAt })
     .from(posts)
     .where(eq(posts.id, postId));
   if (!post || post.publishedAt === null) {
@@ -156,6 +160,29 @@ export async function createComment(
   });
 
   revalidatePath(`/posts/${postId}`);
+
+  // Best-effort side work, same reasoning as publishPost's notification
+  // call (lib/actions/posts.ts) — posting a comment must succeed
+  // regardless of whether alerting the author does.
+  try {
+    const settings = await getOrCreateSettings();
+    if (settings.commentFrequency === "instant") {
+      const origin = await getRequestOrigin();
+      await sendOne({
+        to: process.env.AUTHOR_EMAIL ?? "",
+        subject: `${result.value.authorName} commented on "${post.title}"`,
+        react: CommentNotificationEmail({
+          postTitle: post.title,
+          commentAuthorName: result.value.authorName,
+          commentBody: result.value.body,
+          commentUrl: `${origin}/posts/${postId}`,
+        }),
+      });
+    }
+  } catch (error) {
+    console.error(`Failed to send comment notification for post ${postId}:`, error);
+  }
+
   return {};
 }
 

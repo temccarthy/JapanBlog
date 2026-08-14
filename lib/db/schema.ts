@@ -27,6 +27,15 @@ export const posts = pgTable("posts", {
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+  // Author-facing checkbox on the edit form — when set, this post never
+  // triggers reader post-notifications (003-subscriptions/plan.md §2).
+  skipNotification: boolean("skip_notification").notNull().default(false),
+  // Not a display field. An atomic claim marker, separate from
+  // publishedAt's own COALESCE-based update: whichever publish call sets
+  // this from null is the one responsible for sending the publish
+  // notification, exactly once, even under a concurrent double-click
+  // (003-subscriptions/plan.md §5).
+  notifiedAt: timestamp("notified_at", { withTimezone: true }),
 });
 
 export const photos = pgTable("photos", {
@@ -79,4 +88,67 @@ export const commentAttempts = pgTable("comment_attempts", {
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+});
+
+// Reader post-notification subscriptions. No reader-account link (see
+// 003-subscriptions/spec.md's Non-Goals) — the management token is the
+// entire credential for that subscriber's self-service page, not a
+// session. Unsubscribing (self-service or author-deleted) hard-deletes
+// the row rather than soft-deleting; there's no reply-thread-shaped
+// reason to keep it around the way comments.deletedAt does.
+export const subscriptions = pgTable("subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Always stored trimmed + lowercased (normalized at the Server Action
+  // boundary), so a plain unique constraint is enough — no functional
+  // index needed.
+  email: text("email").notNull().unique(),
+  // 'immediate' | 'weekly', validated at the application layer — this
+  // schema has no precedent of DB CHECK constraints or pgEnum, so this
+  // doesn't introduce one.
+  frequency: text("frequency").notNull().default("immediate"),
+  // crypto.randomBytes(32).toString("base64url") — see
+  // lib/subscription-token.ts. Unguessable, the sole credential for
+  // /subscriptions/manage.
+  managementToken: text("management_token").notNull().unique(),
+  // Null until double opt-in completes.
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+// One row per subscribe-form attempt, mirrors commentAttempts exactly —
+// same IP-based abuse guard shape as comments (003-subscriptions/plan.md
+// §8), pruned on every write so it can't grow unbounded.
+export const subscriptionAttempts = pgTable("subscription_attempts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ip: text("ip").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+// Deliberate singleton — always exactly one row (id fixed at 1), fetched
+// via lib/notification-settings.ts's getOrCreateSettings() rather than a
+// seed migration (no precedent for those in this codebase). Holds the
+// author's own comment-notification preference plus both digest
+// schedules. There's no "send time" field: Vercel Hobby cron only
+// guarantees a single fixed daily check (003-subscriptions/plan.md §6),
+// so day-of-week is the only real, honest thing to expose as
+// author-configurable here.
+export const notificationSettings = pgTable("notification_settings", {
+  id: integer("id").primaryKey().default(1),
+  // 'off' | 'instant' | 'daily' | 'weekly' — collapses "subscribed?" and
+  // "how often?" into one field ('off' is unsubscribed), rather than a
+  // separate boolean that could disagree with it.
+  commentFrequency: text("comment_frequency").notNull().default("instant"),
+  // 0-6 (Sunday-Saturday), only meaningful when commentFrequency='weekly'.
+  commentDigestDay: integer("comment_digest_day"),
+  lastCommentDigestSentAt: timestamp("last_comment_digest_sent_at", {
+    withTimezone: true,
+  }),
+  readerDigestDay: integer("reader_digest_day").notNull().default(1),
+  lastReaderDigestSentAt: timestamp("last_reader_digest_sent_at", {
+    withTimezone: true,
+  }),
 });

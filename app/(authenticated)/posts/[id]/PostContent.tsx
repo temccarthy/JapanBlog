@@ -54,30 +54,30 @@ export default function PostContent({
           photos={photos}
           seed={seed}
           overlay={
-            <div>
-              {publishedAtLabel && (
-                <p className="text-sm font-semibold opacity-90 mb-1">{publishedAtLabel}</p>
-              )}
-              <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
-                {title}
-              </h1>
-            </div>
+            <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">
+              {title}
+            </h1>
           }
         />
       </div>
 
       <div className="px-4 md:px-6 pb-10 max-w-2xl mx-auto">
-        <div className="mb-4 flex items-center gap-2">
-          <ShareButton />
-          {isAuthor && (
-            <Link
-              href={`/admin/posts/${postId}/edit`}
-              className={buttonClasses({ variant: "ghost" })}
-            >
-              <PencilIcon className="size-[18px]" />
-              Edit
-            </Link>
+        <div className="mb-4 flex items-center justify-between gap-2">
+          {publishedAtLabel && (
+            <p className="text-sm text-subtle">{publishedAtLabel}</p>
           )}
+          <div className="flex items-center gap-2">
+            <ShareButton />
+            {isAuthor && (
+              <Link
+                href={`/admin/posts/${postId}/edit`}
+                className={buttonClasses({ variant: "ghost" })}
+              >
+                <PencilIcon className="size-[18px]" />
+                Edit
+              </Link>
+            )}
+          </div>
         </div>
         <PhotoLinkBridge onPhotoLinkClick={(index) => carouselRef.current?.open(index)}>
           {children}
@@ -89,6 +89,16 @@ export default function PostContent({
           isAuthor={isAuthor}
           isPublished={isPublished}
         />
+
+        {!isAuthor && (
+          <p className="mt-8 text-center text-sm text-subtle">
+            Don&apos;t want to miss a post?{" "}
+            <Link href="/subscriptions" className="font-semibold text-brand hover:text-brand-dark">
+              Subscribe
+            </Link>{" "}
+            to get new posts by email.
+          </p>
+        )}
       </div>
     </>
   );

@@ -128,9 +128,12 @@ export default function Comments({
 
   return (
     <section className="mt-10 border-t border-line pt-6">
-      <h2 className="text-lg font-extrabold mb-4">
+      <h2 className="text-lg font-extrabold mb-1">
         {totalCount === 0 ? "Comments" : `Comments (${totalCount})`}
       </h2>
+      <p className="text-xs text-subtle mb-4">
+        Only the blog author can delete comments.
+      </p>
 
       {totalCount === 0 && (
         <p className="text-sm text-subtle mb-4">No comments yet.</p>
