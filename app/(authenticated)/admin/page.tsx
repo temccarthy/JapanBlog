@@ -5,6 +5,7 @@ import { posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { publishPost } from "@/lib/actions/posts";
 import { getRepresentativePhotosByPost } from "@/lib/posts";
+import { getCommentCountsByPost } from "@/lib/comments";
 import { cn } from "@/lib/cn";
 import Button from "@/components/Button";
 import NewPostButton from "@/components/NewPostButton";
@@ -23,6 +24,9 @@ export default async function AdminPage() {
 
   const { photoByPost: representativePhotoByPost } =
     await getRepresentativePhotosByPost(allPosts.map((post) => post.id));
+  const commentCountByPost = await getCommentCountsByPost(
+    allPosts.map((post) => post.id),
+  );
 
   const publishedCount = allPosts.filter((p) => p.publishedAt !== null).length;
   const draftCount = allPosts.length - publishedCount;
@@ -94,6 +98,13 @@ export default async function AdminPage() {
                   {post.publishedAt
                     ? `Published ${post.publishedAt.toLocaleString()}`
                     : "Draft"}
+                  {!!commentCountByPost.get(post.id) && (
+                    <>
+                      {" · "}
+                      {commentCountByPost.get(post.id)}{" "}
+                      {commentCountByPost.get(post.id) === 1 ? "comment" : "comments"}
+                    </>
+                  )}
                 </p>
               </div>
             </Link>
