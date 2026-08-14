@@ -8,12 +8,16 @@ import {
   SESSION_SECRET,
 } from "./tests/e2e/fixtures";
 
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+// .env.e2e holds only E2E_DATABASE_URL — kept separate from .env.local
+// (which has the real DATABASE_URL plus whatever else lives there) so
+// anything that only needs the throwaway branch, like this config and
+// scripts/run-e2e-dev.sh, never has to touch the file with real secrets.
+if (existsSync(".env.e2e")) process.loadEnvFile(".env.e2e");
 
 const E2E_DATABASE_URL = process.env.E2E_DATABASE_URL;
 if (!E2E_DATABASE_URL) {
   throw new Error(
-    "E2E_DATABASE_URL is not set in .env.local — needs a throwaway Neon " +
+    "E2E_DATABASE_URL is not set in .env.e2e — needs a throwaway Neon " +
       "branch's connection string, kept separate from the real DATABASE_URL.",
   );
 }
@@ -44,6 +48,10 @@ export default defineConfig({
       // play for this server instance.
       NODE_ENV: "test",
       DATABASE_URL: E2E_DATABASE_URL,
+      // Own distDir (see next.config.ts) so this can run even if a plain
+      // `npm run dev` is already up on port 3000 — Next's one-dev-server-
+      // per-directory lock is keyed off distDir, not port.
+      NEXT_DIST_DIR: ".next-e2e-test",
       READER_PASSWORD_HASH,
       AUTHOR_PASSWORD_HASH,
       SESSION_SECRET,

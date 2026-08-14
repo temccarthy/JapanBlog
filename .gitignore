@@ -17,6 +17,8 @@
 
 # next.js
 /.next/
+/.next-e2e/
+/.next-e2e-test/
 /out/
 
 # production
@@ -43,6 +45,7 @@ yarn-error.log*
 .env
 .env.local
 .env.*.local
+.env.e2e
 
 # vercel
 .vercel
@@ -53,3 +56,4 @@ next-env.d.ts
 
 # My notes
 random-thoughts.txt
+.scratch/

@@ -33,7 +33,22 @@ rationale.
 
 ## Local development
 
-Once app code exists: `next dev`, point `.env.local` at the real (remote) Neon
-and Blob credentials, and edit away — Fast Refresh updates the browser
-immediately on save. No proxy or local backend needed; Server
-Components/Actions run in the dev server itself and call Neon/Blob directly.
+```
+npm run dev          # next dev — Server Components/Actions hit the real
+                      # (remote) Neon/Blob directly, no local backend needed
+npm run build         # next build
+npm run lint          # eslint
+npm test              # vitest run — unit tests
+npm run test:e2e       # playwright test — needs E2E_DATABASE_URL in .env.e2e
+```
+
+Point `.env.local` at the real (remote) Neon and Blob credentials, and edit
+away — Fast Refresh updates the browser immediately on save.
+
+`scripts/run-e2e-dev.sh` starts a second `next dev` (port 3100) against a
+throwaway E2E Neon branch and committed fixture passwords, reading only
+`.env.e2e` — useful for clicking through a feature against disposable data
+without touching real site content. It can run at the same time as the
+normal dev server: it points at its own `.next-e2e` build directory (Next
+otherwise refuses to run two dev servers from one project directory,
+regardless of port). See [CLAUDE.md](CLAUDE.md) for the full detail.

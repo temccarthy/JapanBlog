@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+if (existsSync(".env.e2e")) process.loadEnvFile(".env.e2e");
 
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
@@ -8,7 +8,7 @@ import * as schema from "../../lib/db/schema";
 const url = process.env.E2E_DATABASE_URL;
 if (!url) {
   throw new Error(
-    "E2E_DATABASE_URL is not set in .env.local — needs a throwaway Neon " +
+    "E2E_DATABASE_URL is not set in .env.e2e — needs a throwaway Neon " +
       "branch's connection string, kept separate from the real DATABASE_URL.",
   );
 }

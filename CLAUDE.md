@@ -79,16 +79,39 @@ npm run dev          # next dev — Server Components/Actions hit the real
 npm run build         # next build
 npm run lint          # eslint
 npm test              # vitest run — unit tests (sanitization, redirect safety, etc.)
-npm run test:e2e       # playwright test — needs E2E_DATABASE_URL in .env.local
+npm run test:e2e       # playwright test — needs E2E_DATABASE_URL in .env.e2e
                        # (a throwaway Neon branch, separate from DATABASE_URL)
 ```
 
 Playwright's `webServer` boots its own `next dev` on port 3100 with
 throwaway fixture credentials (`tests/e2e/fixtures.ts`) and `NODE_ENV=test`,
 which makes Next skip `.env.local` entirely — real secrets never touch the
-test run. **Next 16 locks one dev server per project directory regardless of
-port**, so `npm run test:e2e` can't run alongside an already-running
-`npm run dev` in the same checkout; stop one before starting the other.
+test run.
+
+**Next 16 locks one dev server per project directory, keyed off `distDir`
+(`<distDir>/dev/lock`), regardless of port.** By default that's a shared
+lock (everything uses plain `.next`), so a second `next dev` in the same
+checkout refuses to start. `next.config.ts` reads `NEXT_DIST_DIR` to
+override `distDir`, and both `scripts/run-e2e-dev.sh` and Playwright's
+`webServer` (`.next-e2e` / `.next-e2e-test` respectively) set it — so both
+can now run at the same time as a plain `npm run dev`, no need to stop one
+before starting the other.
+
+### Browser/manual testing (agent-driven)
+
+`scripts/run-e2e-dev.sh` starts `next dev` on port 3100 against the
+throwaway E2E Neon branch, using the same fixture passwords as the E2E
+suite (`tests/e2e/fixtures.ts`: reader `e2e-test-reader-password`, author
+`e2e-test-author-password`) — this is the correct way for an agent to
+click through a feature in a real browser (e.g. via a headless-Chromium
+driver) to verify it works. It reads its DB connection string from
+`.env.e2e`, a file scoped to holding only `E2E_DATABASE_URL` — nothing
+else lives there, so an agent may run this script itself even though the
+standing rule against reading `.env*` files still applies to `.env.local`
+and everything else. It's safe to leave running alongside the human's own
+`npm run dev` (see the distDir note above) — start it whenever a feature
+needs a real-browser check, no need to ask the human to stop what they're
+doing first.
 
 ## Key Principles
 
