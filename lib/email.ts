@@ -1,15 +1,27 @@
 import { Resend } from "resend";
 import type { ReactElement } from "react";
 
-if (!process.env.RESEND_API_KEY) {
-  throw new Error("RESEND_API_KEY is not set — see .env.example.");
-}
-if (!process.env.RESEND_FROM_EMAIL) {
-  throw new Error("RESEND_FROM_EMAIL is not set — see .env.example.");
+// Lazily constructed — importing this module (e.g. from a page that only
+// needs confirmSubscription, which never sends anything) must not require
+// these env vars. Only an actual send should fail if they're missing, not
+// merely loading code that happens to sit next to sendOne/sendBatch.
+let resend: Resend | undefined;
+function getClient(): Resend {
+  if (!resend) {
+    if (!process.env.RESEND_API_KEY) {
+      throw new Error("RESEND_API_KEY is not set — see .env.example.");
+    }
+    resend = new Resend(process.env.RESEND_API_KEY);
+  }
+  return resend;
 }
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-const from = `Tim goes to Japan <${process.env.RESEND_FROM_EMAIL}>`;
+function getFrom(): string {
+  if (!process.env.RESEND_FROM_EMAIL) {
+    throw new Error("RESEND_FROM_EMAIL is not set — see .env.example.");
+  }
+  return `Tim goes to Japan <${process.env.RESEND_FROM_EMAIL}>`;
+}
 
 export interface OutgoingEmail {
   to: string;
@@ -24,8 +36,8 @@ export interface OutgoingEmail {
  * manages their own settings from the admin panel.
  */
 export async function sendOne(email: OutgoingEmail): Promise<void> {
-  const { error } = await resend.emails.send({
-    from,
+  const { error } = await getClient().emails.send({
+    from: getFrom(),
     to: email.to,
     subject: email.subject,
     react: email.react,
@@ -47,7 +59,8 @@ export async function sendBatch(
 ): Promise<void> {
   if (emails.length === 0) return;
 
-  const { error } = await resend.batch.send(
+  const from = getFrom();
+  const { error } = await getClient().batch.send(
     emails.map((email) => ({
       from,
       to: email.to,

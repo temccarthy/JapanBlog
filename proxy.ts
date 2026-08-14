@@ -18,6 +18,17 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Reached from an emailed link, possibly with no live session for this
+  // site on the device it's opened on (e.g. a phone's mail app) — the
+  // management token in the URL is that page's entire credential, not a
+  // session (003-subscriptions/plan.md §3).
+  if (
+    request.nextUrl.pathname === "/subscriptions/confirm" ||
+    request.nextUrl.pathname === "/subscriptions/manage"
+  ) {
+    return NextResponse.next();
+  }
+
   const response = NextResponse.next();
   const session = await getIronSession<SessionData>(
     request,
