@@ -21,6 +21,9 @@ export const testDb = drizzle(neon(url), { schema });
 export async function resetDb() {
   await testDb.delete(schema.photos);
   await testDb.delete(schema.posts);
+  // Not FK-linked to posts (it's keyed by IP, not post), so post deletion
+  // doesn't cascade it away — needs its own explicit clear.
+  await testDb.delete(schema.commentAttempts);
 }
 
 export async function createTestPost(overrides: {
@@ -37,4 +40,28 @@ export async function createTestPost(overrides: {
     })
     .returning();
   return post;
+}
+
+// Inserts directly rather than through createComment — this is fixture
+// setup for a test that exercises deleteComment (or the rendered list),
+// not a test of comment creation itself, so it bypasses sanitization/rate
+// limiting the same way createTestPost bypasses the post-creation form.
+export async function createTestComment(overrides: {
+  postId: string;
+  parentId?: string;
+  authorName?: string;
+  body?: string;
+  byAuthor?: boolean;
+}) {
+  const [comment] = await testDb
+    .insert(schema.comments)
+    .values({
+      postId: overrides.postId,
+      parentId: overrides.parentId ?? null,
+      authorName: overrides.authorName ?? "Test Commenter",
+      body: overrides.body ?? "Test comment body",
+      byAuthor: overrides.byAuthor ?? false,
+    })
+    .returning();
+  return comment;
 }

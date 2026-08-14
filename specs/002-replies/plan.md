@@ -138,10 +138,65 @@ Per constitution principle 5 (targeted testing, not full coverage):
   (verifies the React-escaping claim in §2 empirically, not just by
   inspection).
 
-No E2E coverage — per the constitution, E2E is reserved for security-critical
-paths (the password gate, per 001), and comment create/delete here is a
-normal authenticated Server Action with the same auth pattern as post
-create/delete, which already isn't E2E-tested either.
+**Revised:** originally no E2E coverage was planned here — the reasoning was
+that comment create/delete is a normal authenticated Server Action, not a
+security-critical path like the password gate. That held until 005's
+soft-delete branching and §5a's rate limiter shipped: both are Server
+Actions that can't be unit-tested directly (they call `headers()`/
+`cookies()`, which need a real Next.js request context a bare Vitest
+process doesn't have), and both took real manual back-and-forth to verify
+correctly during development — exactly the kind of regression a cheap,
+repeatable test catches that a one-off manual check doesn't. Two specs
+were added: `tests/e2e/comment-soft-delete.spec.ts` (soft-delete-with-
+replies shows "[deleted]" and keeps replies visible; a childless comment
+is still removed entirely) and `tests/e2e/comment-rate-limit.spec.ts`
+(the threshold blocks with the expected error, everything under it
+succeeds). Comment *creation* validation (sanitization, the published-post
+gate) stays out of E2E — that's still adequately covered by the unit tests
+above plus manual checks, per the original reasoning.
+
+## 5a. Author Marking, Comment Counts, Rate Limiting
+
+Three small additions on top of the shipped comments feature, added
+together in one pass:
+
+- **Author marking** — `comments.byAuthor` (boolean, not null, default
+  `false`), stamped in `createComment` from `session.role === "author"`,
+  never from the `authorName` form field (any reader could type "Tim").
+  `components/Comments.tsx` renders a small "Author" badge next to the name
+  when set and the comment isn't soft-deleted.
+- **Comment counts** — `lib/comments.ts`'s `getCommentCountsByPost(postIds)`,
+  one grouped `count(*)` query batched across every listed post (same
+  not-N+1 shape as `lib/posts.ts`'s `getRepresentativePhotosByPost`).
+  Surfaced on the **admin list only** (`app/(authenticated)/admin/page.tsx`,
+  next to each row's Published/Draft line) — deliberately not added to the
+  reader-facing timeline, since the value here is the author seeing
+  engagement at a glance, not a reader-facing metric the spec ever asked
+  for. A soft-deleted comment (005-threading) still counts — it's real
+  content that existed, matching how the post page's own "Comments (N)"
+  header already counts it.
+- **Rate limiting** — a `comment_attempts` table (`ip`, `createdAt` only,
+  no FK to posts — an attempt isn't post-scoped). `createComment` checks
+  the requester's IP (`x-forwarded-for`'s first entry, same extraction
+  001-japan-blog-mvp/plan.md §3 specified for its own unused login
+  fallback limiter — `NextRequest.ip` doesn't exist as of Next 15) against
+  attempts in the last 5 minutes; 8 or more blocks the request with a form
+  error, checked **before** any other work (session check aside) so a
+  flood doesn't pay for a DB read of the post plus sanitization. A
+  successful pass through the check records a new attempt row regardless
+  of what happens afterward (unpublished post, failed validation) — a
+  script that always sends invalid input still has to count against the
+  limiter — but a **blocked** request itself doesn't add a row, since the
+  existing rows already justify blocking the next one too. Pruned (rows
+  older than the window deleted) on every write, so the table can't grow
+  unbounded — same discipline as the unused login limiter design. The
+  window/threshold constants and the counting logic
+  (`lib/comment-rate-limit.ts`'s `isRateLimited`) are pure and unit-tested,
+  same category as the login lockout math 001's plan already calls out.
+  Generous on purpose (8 per 5 minutes) — this is meant to stop a script,
+  not rate-limit a real back-and-forth conversation, and an overly tight
+  limit risks catching legitimate readers behind carrier-grade NAT sharing
+  one IP.
 
 ## 6. Open Questions
 

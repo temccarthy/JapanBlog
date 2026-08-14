@@ -66,3 +66,47 @@ inspected directly.
       author preview
 - [x] T014 Submit a comment body containing `<script>...</script>`; confirm
       it renders as inert visible text, not executed markup
+
+## Phase 6: Author marking, comment counts, rate limiting
+
+Derived from plan §5a. Depends on Phase 3 (extends the same table/action).
+
+- [x] T015 `lib/db/schema.ts` — `comments.byAuthor` (boolean, not null,
+      default `false`); `comment_attempts` table (`ip`, `createdAt`)
+- [x] T016 Generate and run the migration against both the real DB and the
+      E2E branch
+- [x] T017 [P] `lib/comment-rate-limit.ts` — `isRateLimited()` pure cadence
+      check; `tests/unit/comment-rate-limit.test.ts` unit tests
+- [x] T018 `lib/actions/comments.ts` `createComment` — IP-based rate-limit
+      check before other work; stamp `byAuthor` from `session.role` at
+      insert
+- [x] T019 [P] `lib/comments.ts` — `getCommentCountsByPost(postIds)`,
+      batched grouped count query
+- [x] T020 `components/Comments.tsx` — "Author" badge on comments where
+      `byAuthor` is set
+- [x] T021 `app/(authenticated)/admin/page.tsx` — comment count per row
+- [x] T022 `tests/e2e/db-helpers.ts` — `resetDb()` also clears
+      `comment_attempts` (not FK-linked to posts, so post cleanup doesn't
+      cascade it away)
+
+## Phase 7: Manual verification (Phase 6)
+
+- [x] T023 Post as the author; confirm the "Author" badge renders; confirm
+      it does not appear on reader-posted comments
+- [x] T024 Confirm the admin list shows the correct singular/plural comment
+      count per post, and no count on posts with zero comments
+- [x] T025 Post 8 comments in quick succession as a reader; confirm the 9th
+      is rejected with a rate-limit error and not inserted; confirm a
+      normal-paced conversation (well under the threshold) is unaffected
+
+## Phase 8: E2E coverage (added; see plan §5's "Revised" note)
+
+- [x] T026 [P] `tests/e2e/db-helpers.ts` — `createTestComment()` fixture
+      helper (direct insert, bypassing createComment, matching
+      `createTestPost`'s pattern)
+- [x] T027 [P] `tests/e2e/comment-soft-delete.spec.ts` — deleting a comment
+      with replies shows "[deleted]" and keeps replies visible; deleting a
+      childless comment removes it entirely
+- [x] T028 [P] `tests/e2e/comment-rate-limit.spec.ts` — the threshold-th
+      attempt is rejected with the rate-limit error; everything under the
+      threshold succeeds

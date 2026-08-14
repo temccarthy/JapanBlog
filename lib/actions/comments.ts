@@ -1,16 +1,30 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { db } from "@/lib/db";
-import { comments, posts } from "@/lib/db/schema";
+import { comments, commentAttempts, posts } from "@/lib/db/schema";
 import { getSession } from "@/lib/session";
 import { requireAuthor } from "@/lib/require-author";
 import { sanitizeCommentInput } from "@/lib/sanitize-comment";
 import { resolveParentId } from "@/lib/group-comments";
+import {
+  isRateLimited,
+  COMMENT_RATE_LIMIT_WINDOW_MS,
+} from "@/lib/comment-rate-limit";
 
 export interface CommentFormState {
   error?: string;
+}
+
+// First entry of x-forwarded-for, matching 001-japan-blog-mvp/plan.md §3's
+// note that NextRequest.ip no longer exists as of Next 15 — this is the
+// same extraction the (unused, Firewall covered login instead) fallback
+// login limiter there would have used.
+async function getRequestIp(): Promise<string> {
+  const forwardedFor = (await headers()).get("x-forwarded-for");
+  return forwardedFor?.split(",")[0]?.trim() || "unknown";
 }
 
 // Any authenticated session (reader or author) can comment — comments
@@ -29,6 +43,27 @@ export async function createComment(
   if (!session.role) {
     return { error: "You must be signed in to comment." };
   }
+
+  // Checked before any other work — matches 001-japan-blog-mvp/plan.md §3's
+  // login-limiter ordering rationale (fail cheap and fast, before spending
+  // compute on validation or DB writes a flood doesn't deserve).
+  const ip = await getRequestIp();
+  const cutoff = new Date(Date.now() - COMMENT_RATE_LIMIT_WINDOW_MS);
+  const recentAttempts = await db
+    .select({ createdAt: commentAttempts.createdAt })
+    .from(commentAttempts)
+    .where(and(eq(commentAttempts.ip, ip), gt(commentAttempts.createdAt, cutoff)));
+  if (isRateLimited(recentAttempts.map((a) => a.createdAt))) {
+    return {
+      error: "You're posting comments too quickly — please wait a few minutes and try again.",
+    };
+  }
+  // Recorded regardless of what happens next (published-check, validation)
+  // — a flood that always fails validation still has to count against the
+  // limiter, or intentionally-invalid requests would bypass it entirely.
+  // Pruned in the same write so the table can't grow unbounded.
+  await db.insert(commentAttempts).values({ ip });
+  await db.delete(commentAttempts).where(lt(commentAttempts.createdAt, cutoff));
 
   const [post] = await db
     .select({ publishedAt: posts.publishedAt })

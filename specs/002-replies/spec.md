@@ -28,6 +28,13 @@ The system must
 - require the reader to specify their name when creating a comment
 - sanitize user input coming from a reader on comments
 - allow the author to delete comments
+- visibly distinguish a comment posted by the author from one posted by a
+  reader (author-status is stamped server-side from the session at post
+  time, never trusted from the free-text name field)
+- allow the author to see, per post, how many comments it has, without
+  opening the post
+- limit how many comments a single requester can post in a short window, to
+  resist a script flooding the comment form
 
 ## 6. Non-Functional Requirements
 <!-- Qualities: performance, simplicity, durability, accessibility. -->
