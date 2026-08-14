@@ -9,7 +9,7 @@ if (!process.env.RESEND_FROM_EMAIL) {
 }
 
 const resend = new Resend(process.env.RESEND_API_KEY);
-const from = `Tim goes to Japan blog <${process.env.RESEND_FROM_EMAIL}>`;
+const from = `Tim goes to Japan <${process.env.RESEND_FROM_EMAIL}>`;
 
 export interface OutgoingEmail {
   to: string;

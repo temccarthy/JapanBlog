@@ -244,7 +244,7 @@ sending... for a period with nothing to report" — skip the *email*, not the bo
 - **`lib/email.ts`** — thin Resend client wrapper. `sendBatch(emails: {to, subject,
   react}[])` for reader-facing sends (one Resend `/emails/batch` call), `sendOne(...)` for
   the single-recipient author comment notification. `from` is
-  `"Tim goes to Japan blog <RESEND_FROM_EMAIL>"` — a display name, not just the bare
+  `"Tim goes to Japan <RESEND_FROM_EMAIL>"` — a display name, not just the bare
   address.
 - **`lib/email-excerpt.ts`** — `excerptFromMarkdown(body, maxLength = 200)`: returns the
   post's *first real paragraph* (skipping a leading heading-only block, if the body opens
