@@ -291,12 +291,19 @@ sending... for a period with nothing to report" — skip the *email*, not the bo
   prune-on-write discipline. Threshold can be tighter than comments' (8/5min) since
   subscribing is a rare, deliberate action, not a back-and-forth conversation — a lower
   starting point (e.g. 3/5min) is fine to reconsider during build if it turns out too tight.
-- **Bounce handling**: `app/api/webhooks/resend/route.ts`, verifies Resend's webhook
-  signature (Svix-based — confirm exact verification call against Resend's current docs
-  during implementation, not asserted here as load-bearing). On a verified `email.bounced`
-  (hard bounce) event for an address matching a `subscriptions` row, deletes that row —
-  same "don't retain what's no longer reachable" reasoning as the rest of §2's hard-delete
-  choice.
+- **Bounce handling**: `app/api/webhooks/resend/route.ts`. Resend delivers webhooks
+  Svix-signed (`svix-id`/`svix-timestamp`/`svix-signature` headers) — verified via the
+  `svix` package's `Webhook(secret).verify(rawBody, headers)`, using the raw request-body
+  string (`request.text()`, never a re-serialized/parsed one, since the signature is
+  computed over the exact bytes sent). The secret is a new env var,
+  `RESEND_WEBHOOK_SECRET`, generated when the webhook endpoint is registered in Resend's
+  dashboard (a remote step, added to Phase 0). On a verified `email.bounced` event where
+  `data.bounce.type === "Permanent"` (hard bounce, per Resend's own bounce-type taxonomy —
+  `"Transient"`/`"Undetermined"` are left alone since those can still succeed later), for
+  each address in `data.to` matching a `subscriptions` row, deletes that row — same "don't
+  retain what's no longer reachable" reasoning as the rest of §2's hard-delete choice.
+  Exempted from proxy.ts's session gate the same way `api/cron/digests` is (Resend's own
+  infrastructure calls this, not a browser).
 
 ## 9. UI
 

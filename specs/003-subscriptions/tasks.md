@@ -7,27 +7,30 @@ is sequential as listed.
 
 ## Phase 0: Remote setup (human, not an agent — see plan §1)
 
-- [ ] T000 Verify a sending domain in Resend, set `RESEND_API_KEY`, `RESEND_FROM_EMAIL`,
+- [x] T000 Verify a sending domain in Resend, set `RESEND_API_KEY`, `RESEND_FROM_EMAIL`,
       `CRON_SECRET` in the Vercel project's env vars (`AUTHOR_EMAIL` already exists)
+- [ ] T000a Register the `email.bounced` webhook endpoint in Resend's dashboard
+      (`https://<production-domain>/api/webhooks/resend`), set the resulting signing
+      secret as `RESEND_WEBHOOK_SECRET` in Vercel's env vars (plan §8)
 
 ## Phase 1: Data model
 
-- [ ] T001 `lib/db/schema.ts` — `subscriptions` table (plan §2)
-- [ ] T002 [P] `lib/db/schema.ts` — `notificationSettings` singleton table (plan §2)
-- [ ] T003 [P] `lib/db/schema.ts` — `subscriptionAttempts` table, mirrors `commentAttempts`
-- [ ] T004 [P] `lib/db/schema.ts` — `posts.skipNotification` and `posts.notifiedAt` columns
-- [ ] T005 Generate and run the migration (direct/unpooled connection, per
+- [x] T001 `lib/db/schema.ts` — `subscriptions` table (plan §2)
+- [x] T002 [P] `lib/db/schema.ts` — `notificationSettings` singleton table (plan §2)
+- [x] T003 [P] `lib/db/schema.ts` — `subscriptionAttempts` table, mirrors `commentAttempts`
+- [x] T004 [P] `lib/db/schema.ts` — `posts.skipNotification` and `posts.notifiedAt` columns
+- [x] T005 Generate and run the migration (direct/unpooled connection, per
       `drizzle.config.ts`), against both the real DB and the E2E branch
 
 ## Phase 2: Pure helpers (no DB, unit-tested)
 
-- [ ] T006 [P] `lib/subscription-token.ts` — `generateToken()`
+- [x] T006 [P] `lib/subscription-token.ts` — `generateToken()`
       (`crypto.randomBytes(32).toString("base64url")`)
-- [ ] T007 [P] `lib/normalize-email.ts` — trim + lowercase; `tests/unit/normalize-email.test.ts`
-- [ ] T008 [P] `lib/email-excerpt.ts` — `excerptFromMarkdown()` (plan §7); strips Markdown
+- [x] T007 [P] `lib/normalize-email.ts` — trim + lowercase; `tests/unit/normalize-email.test.ts`
+- [x] T008 [P] `lib/email-excerpt.ts` — `excerptFromMarkdown()` (plan §7); strips Markdown
       syntax, collapses whitespace, truncates at a word boundary with ellipsis;
       `tests/unit/email-excerpt.test.ts`
-- [ ] T009 [P] `lib/digest-schedule.ts` — `isDigestDue()` (plan §6); weekly day-of-week
+- [x] T009 [P] `lib/digest-schedule.ts` — `isDigestDue()` (plan §6); weekly day-of-week
       match, minimum-elapsed-time guard, null-`lastSentAt` always due;
       `tests/unit/digest-schedule.test.ts` — cover both cadences, day mismatch,
       jitter-window double-fire, first-run
@@ -39,78 +42,78 @@ logic don't). Each template (T012-T017) gets drafted and a rendered preview shar
 review before it's wired into any send path — copy and layout aren't decided in the plan,
 see plan §7.
 
-- [ ] T010 Add `resend` and `@react-email/components` dependencies
-- [ ] T011 `lib/email.ts` — Resend client wrapper: `sendBatch()`, `sendOne()`, both
+- [x] T010 Add `resend` and `@react-email/components` dependencies
+- [x] T011 `lib/email.ts` — Resend client wrapper: `sendBatch()`, `sendOne()`, both
       accepting a `List-Unsubscribe`/`List-Unsubscribe-Post` header pair for `sendBatch`
-- [ ] T012 [P] `lib/emails/ConfirmSubscriptionEmail.tsx`
-- [ ] T013 [P] `lib/emails/ManagementLinkEmail.tsx` (doubles as the "resend my link" email)
-- [ ] T014 [P] `lib/emails/PostNotificationEmail.tsx`
-- [ ] T015 [P] `lib/emails/PostDigestEmail.tsx`
-- [ ] T016 [P] `lib/emails/CommentNotificationEmail.tsx`
-- [ ] T017 [P] `lib/emails/CommentDigestEmail.tsx`
+- [x] T012 [P] `lib/emails/ConfirmSubscriptionEmail.tsx`
+- [x] T013 [P] `lib/emails/ManagementLinkEmail.tsx` (doubles as the "resend my link" email)
+- [x] T014 [P] `lib/emails/PostNotificationEmail.tsx`
+- [x] T015 [P] `lib/emails/PostDigestEmail.tsx`
+- [x] T016 [P] `lib/emails/CommentNotificationEmail.tsx`
+- [x] T017 [P] `lib/emails/CommentDigestEmail.tsx`
 
 ## Phase 4: Reader-facing Server Actions
 
 Depends on Phase 1 (tables), Phase 2 (token/normalize), Phase 3 (send + templates).
 
-- [ ] T018 `lib/actions/subscriptions.ts` `subscribe(prevState, formData)` — normalize
+- [x] T018 `lib/actions/subscriptions.ts` `subscribe(prevState, formData)` — normalize
       email, validate frequency, insert-unconfirmed-and-email / update-frequency /
       resend-confirmation branches (plan §4)
-- [ ] T019 `lib/actions/subscriptions.ts` `confirmSubscription(token)`
-- [ ] T020 `lib/actions/subscriptions.ts` `updateSubscriptionByToken(token, frequency)`
-- [ ] T021 `lib/actions/subscriptions.ts` `unsubscribeByToken(token)`
-- [ ] T022 `lib/actions/subscriptions.ts` `resendManagementLink(prevState, formData)` —
+- [x] T019 `lib/actions/subscriptions.ts` `confirmSubscription(token)`
+- [x] T020 `lib/actions/subscriptions.ts` `updateSubscriptionByToken(token, frequency)`
+- [x] T021 `lib/actions/subscriptions.ts` `unsubscribeByToken(token)`
+- [x] T022 `lib/actions/subscriptions.ts` `resendManagementLink(prevState, formData)` —
       same generic success message on hit or miss (plan §4)
 
 ## Phase 5: Public routes
 
 Depends on Phase 4.
 
-- [ ] T023 `proxy.ts` — exempt `/subscriptions/confirm` and `/subscriptions/manage` from
+- [x] T023 `proxy.ts` — exempt `/subscriptions/confirm` and `/subscriptions/manage` from
       the session gate (plan §3)
-- [ ] T024 [P] `app/subscriptions/confirm/page.tsx` — reads `?token=`, calls
+- [x] T024 [P] `app/subscriptions/confirm/page.tsx` — reads `?token=`, calls
       `confirmSubscription`, shows result
-- [ ] T025 [P] `app/subscriptions/manage/page.tsx` — reads `?token=`, shows current
+- [x] T025 [P] `app/subscriptions/manage/page.tsx` — reads `?token=`, shows current
       frequency + change/unsubscribe form + inline "resend my link" mini-form
 
 ## Phase 6: Subscribe UI (authenticated)
 
 Depends on Phase 4.
 
-- [ ] T026 `app/(authenticated)/subscriptions/page.tsx` — subscribe form (email +
+- [x] T026 `app/(authenticated)/subscriptions/page.tsx` — subscribe form (email +
       frequency), including the honeypot field (plan §8)
-- [ ] T027 `components/SiteNav.tsx` — add a "Subscribe"/"Notifications" nav item, visible
+- [x] T027 `components/SiteNav.tsx` — add a "Subscribe"/"Notifications" nav item, visible
       to both roles
 
 ## Phase 7: Subscribe-form abuse guard
 
 Depends on Phase 1 (subscription_attempts table), mirrors 002-replies' comment rate limiter.
 
-- [ ] T028 `lib/subscription-rate-limit.ts` — `isRateLimited()` pure cadence check (lower
+- [x] T028 `lib/subscription-rate-limit.ts` — `isRateLimited()` pure cadence check (lower
       threshold than comments', e.g. 3/5min); `tests/unit/subscription-rate-limit.test.ts`
-- [ ] T029 `lib/actions/subscriptions.ts` `subscribe` — IP-based rate-limit check before
+- [x] T029 `lib/actions/subscriptions.ts` `subscribe` — IP-based rate-limit check before
       other work; honeypot short-circuit
 
 ## Phase 8: Publish-notification trigger
 
 Depends on Phase 3 (send path), Phase 1 (notifiedAt/skipNotification columns).
 
-- [ ] T030 `lib/actions/subscriptions.ts` (or `lib/notifications.ts`) —
+- [x] T030 `lib/actions/subscriptions.ts` (or `lib/notifications.ts`) —
       `notifyPostPublished(postId)`: loads confirmed `immediate`-frequency subscribers,
       builds excerpt via `excerptFromMarkdown`, sends via `sendBatch`
-- [ ] T031 `lib/actions/posts.ts` `publishPost` — atomic `notifiedAt` claim
+- [x] T031 `lib/actions/posts.ts` `publishPost` — atomic `notifiedAt` claim
       (`WHERE publishedAt IS NOT NULL AND notifiedAt IS NULL`), calls
       `notifyPostPublished` when claimed and not `skipNotification` (plan §5)
-- [ ] T032 `lib/actions/posts.ts` `saveOrPublishPost` — same atomic claim on the
+- [x] T032 `lib/actions/posts.ts` `saveOrPublishPost` — same atomic claim on the
       `publish` branch, called before the `redirect()`
-- [ ] T033 Edit-post form — `skipNotification` checkbox, wired into
+- [x] T033 Edit-post form — `skipNotification` checkbox, wired into
       `saveOrPublishPost`'s update
 
 ## Phase 9: Comment-notification trigger (instant)
 
 Depends on Phase 3.
 
-- [ ] T034 `lib/actions/comments.ts` `createComment` — after insert, if
+- [x] T034 `lib/actions/comments.ts` `createComment` — after insert, if
       `notificationSettings.commentFrequency === "instant"`, send
       `CommentNotificationEmail` to `AUTHOR_EMAIL` via `sendOne`
 
@@ -118,36 +121,36 @@ Depends on Phase 3.
 
 Depends on Phase 2 (`isDigestDue`), Phase 3 (send + templates), Phase 1 (settings table).
 
-- [ ] T035 `vercel.json` — single daily cron entry (plan §6)
-- [ ] T036 `app/api/cron/digests/route.ts` — `CRON_SECRET` bearer check, reader-digest and
+- [x] T035 `vercel.json` — single daily cron entry (plan §6)
+- [x] T036 `app/api/cron/digests/route.ts` — `CRON_SECRET` bearer check, reader-digest and
       author-comment-digest checks (either/both/neither can fire per invocation), atomic
       claim-then-send per digest type (plan §6)
-- [ ] T037 `proxy.ts` — exempt `/api/cron/digests` from the session gate matcher, same
+- [x] T037 `proxy.ts` — exempt `/api/cron/digests` from the session gate matcher, same
       shape as the existing `api/photos/upload` exclusion
 
 ## Phase 11: Admin UI
 
 Depends on Phase 4 (reader admin actions), Phase 10 (settings actions).
 
-- [ ] T038 `lib/actions/notification-settings.ts` — `updateAuthorCommentSettings()`,
+- [x] T038 `lib/actions/notification-settings.ts` — `updateAuthorCommentSettings()`,
       `updateReaderDigestSchedule()`, both `requireAuthor()`
-- [ ] T039 `lib/actions/subscriptions.ts` — `adminListSubscriptions()`,
+- [x] T039 `lib/actions/subscriptions.ts` — `adminListSubscriptions()`,
       `adminAddSubscription()`, `adminUpdateSubscription()`, `adminDeleteSubscription()`,
       all `requireAuthor()`
-- [ ] T040 `app/(authenticated)/admin/subscriptions/page.tsx` — subscriptions table +
+- [x] T040 `app/(authenticated)/admin/subscriptions/page.tsx` — subscriptions table +
       add/edit/delete forms
-- [ ] T041 Same page — notification-settings panel (author comment frequency + day-when-
+- [x] T041 Same page — notification-settings panel (author comment frequency + day-when-
       weekly, reader digest day)
-- [ ] T042 `app/(authenticated)/admin/page.tsx` — button to `/admin/subscriptions`, next
+- [x] T042 `app/(authenticated)/admin/page.tsx` — button to `/admin/subscriptions`, next
       to `NewPostButton`
 
 ## Phase 12: Bounce handling
 
 Depends on Phase 0 (Resend webhook needs a live domain to configure against).
 
-- [ ] T043 `app/api/webhooks/resend/route.ts` — verify Resend's webhook signature; on a
+- [x] T043 `app/api/webhooks/resend/route.ts` — verify Resend's webhook signature; on a
       verified hard-bounce event, delete the matching `subscriptions` row
-- [ ] T044 `proxy.ts` — exempt `/api/webhooks/resend` from the session gate matcher
+- [x] T044 `proxy.ts` — exempt `/api/webhooks/resend` from the session gate matcher
 
 ## Phase 13: E2E coverage
 
