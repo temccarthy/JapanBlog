@@ -11,6 +11,7 @@ import { generateSubscriptionToken } from "@/lib/subscription-token";
 import { sendOne } from "@/lib/email";
 import ConfirmSubscriptionEmail from "@/lib/emails/ConfirmSubscriptionEmail";
 import ManagementLinkEmail from "@/lib/emails/ManagementLinkEmail";
+import { describeMutationError } from "@/lib/mutation-error";
 
 export type SubscriptionFrequency = "immediate" | "weekly";
 
@@ -97,14 +98,34 @@ export async function subscribe(
     // security purpose, since they already proved control of the address
     // once (plan §4).
     if (existing.confirmedAt === null) {
-      await sendConfirmationEmail(email, existing.managementToken);
+      try {
+        await sendConfirmationEmail(email, existing.managementToken);
+      } catch (error) {
+        return {
+          error: describeMutationError(
+            error,
+            "Couldn't send the confirmation email — try again in a moment.",
+          ),
+        };
+      }
     }
     return { success: true };
   }
 
   const token = generateSubscriptionToken();
   await db.insert(subscriptions).values({ email, frequency, managementToken: token });
-  await sendConfirmationEmail(email, token);
+  try {
+    await sendConfirmationEmail(email, token);
+  } catch (error) {
+    // The row stays — a subsequent "resend my link" can still recover it
+    // once sending is working again, same as any other unconfirmed signup.
+    return {
+      error: describeMutationError(
+        error,
+        "Couldn't send the confirmation email — try again in a moment.",
+      ),
+    };
+  }
   return { success: true };
 }
 
@@ -181,10 +202,18 @@ export async function resendManagementLink(
       .from(subscriptions)
       .where(eq(subscriptions.email, email));
 
-    if (existing && existing.confirmedAt === null) {
-      await sendConfirmationEmail(email, existing.managementToken);
-    } else if (existing) {
-      await sendManagementLinkEmail(email, existing.managementToken);
+    try {
+      if (existing && existing.confirmedAt === null) {
+        await sendConfirmationEmail(email, existing.managementToken);
+      } else if (existing) {
+        await sendManagementLinkEmail(email, existing.managementToken);
+      }
+    } catch (error) {
+      // unstable_rethrow still lets a real Next.js redirect/notFound
+      // control-flow "error" through — everything else is swallowed so
+      // the response stays generic (hit or miss, sent or failed) either
+      // way, per this function's whole reason for existing.
+      describeMutationError(error, "");
     }
   }
 

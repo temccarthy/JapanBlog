@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import SubscribeForm from "@/components/SubscribeForm";
+import { MailIcon } from "@/components/icons";
+
+export const metadata: Metadata = {
+  title: "Subscribe",
+};
+
+export default function SubscribePage() {
+  return (
+    <main className="mx-auto max-w-sm w-full px-4 md:px-6 py-8 md:py-12">
+      <div className="flex items-center gap-2 mb-1">
+        <div className="w-9 h-9 rounded-2xl bg-brand-tint text-brand-dark flex items-center justify-center shrink-0">
+          <MailIcon className="size-5" />
+        </div>
+        <h1 className="text-2xl font-extrabold">Get notified of new posts</h1>
+      </div>
+      <p className="text-subtle mb-6 leading-snug">
+        Choose an email per post or a weekly digest — you can change this or
+        unsubscribe any time from a link in every email.
+      </p>
+      <SubscribeForm />
+    </main>
+  );
+}

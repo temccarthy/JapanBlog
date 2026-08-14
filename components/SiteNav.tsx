@@ -11,6 +11,7 @@ import {
   TorriIcon,
   MenuIcon,
   CloseIcon,
+  MailIcon,
 } from "@/components/icons";
 
 type NavItem = {
@@ -23,6 +24,7 @@ function useNavItems(isAuthor: boolean): NavItem[] {
   const items: NavItem[] = [
     { href: "/", label: "Home", icon: HomeIcon },
     { href: "/about", label: "About", icon: UserIcon },
+    { href: "/subscriptions", label: "Subscribe", icon: MailIcon },
   ];
   if (isAuthor) {
     items.push({ href: "/admin", label: "Admin", icon: FileIcon });
