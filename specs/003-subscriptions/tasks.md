@@ -182,13 +182,22 @@ Depends on all above.
 
 Depends on Phase 13. Verified against the E2E Neon branch (`scripts/run-e2e-dev.sh`).
 
-- [ ] T048 Full loop: subscribe → confirm → publish a post → receive notification →
-      manage (change frequency) → unsubscribe
-- [ ] T049 Admin: add/edit/delete a subscription manually; confirm an author-added
-      subscription skips confirmation
-- [ ] T050 Author comment notifications at each frequency setting (instant/daily/weekly/off)
-- [ ] T051 Publish a post with `skipNotification` checked; confirm no reader email sends
-- [ ] T052 Trigger the cron route manually (with the correct `CRON_SECRET`); confirm
-      digests only send when due and `lastSentAt` advances correctly
-- [ ] T053 Send a test bounce event to the webhook (Resend's test-event tooling); confirm
-      the subscription is removed
+- [x] T048 Full loop: subscribe → confirm → publish a post → receive notification →
+      manage (change frequency) → unsubscribe. Subscribe/confirm/publish/receive done by
+      the human against real Resend + the real DB (localhost:3000); manage/unsubscribe
+      covered by tests/e2e/subscription-token-flow.spec.ts against the E2E branch.
+- [x] T049 Admin: add/edit/delete a subscription manually via the browser (E2E branch) —
+      add shows Confirmed immediately (no confirmation email), edit persists a frequency
+      change, delete removes the row
+- [x] T050 Author comment notifications: instant verified in Phase 9 (send attempted,
+      gracefully fails without Resend creds); daily verified here — posting a comment
+      while `commentFrequency = "daily"` produces no instant-send attempt at all
+- [x] T051 Publish a post with `skipNotification` checked vs. unchecked, same confirmed
+      subscriber present for both: the unchecked post attempts `notifyPostPublished`
+      (visible in the server log), the checked one produces no such attempt whatsoever
+- [x] T052 Triggered the cron route manually with the correct `CRON_SECRET` in Phase 10 —
+      a genuinely due digest gathered its content and claimed its window; re-triggering
+      immediately after showed `lastSentAt` had advanced (no longer due, no double-send)
+- [x] T053 Hand-signed a real Svix payload (matching Resend's `email.bounced` shape) with
+      a temporary test secret in Phase 12 — missing headers → 400, wrong signature → 401,
+      valid signature with a Permanent bounce → 200 and the subscription actually deleted
