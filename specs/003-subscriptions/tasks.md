@@ -9,7 +9,7 @@ is sequential as listed.
 
 - [x] T000 Verify a sending domain in Resend, set `RESEND_API_KEY`, `RESEND_FROM_EMAIL`,
       `CRON_SECRET` in the Vercel project's env vars (`AUTHOR_EMAIL` already exists)
-- [ ] T000a Register the `email.bounced` webhook endpoint in Resend's dashboard
+- [x] T000a Register the `email.bounced` webhook endpoint in Resend's dashboard
       (`https://<production-domain>/api/webhooks/resend`), set the resulting signing
       secret as `RESEND_WEBHOOK_SECRET` in Vercel's env vars (plan §8)
 
