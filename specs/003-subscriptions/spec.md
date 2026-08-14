@@ -70,9 +70,8 @@ The system must
 - skip sending a digest for a week in which no posts were published
 - allow the author to mark an individual post to skip reader notifications entirely (e.g.
   a minor edit or a placeholder), while still appearing on the site normally
-- allow the author to set the day and an approximate time-of-day (morning/afternoon/evening)
-  the weekly reader digest sends, from the admin panel — see §6 for why this is approximate,
-  not an exact hour
+- allow the author to set which day of the week the weekly reader digest sends, from the
+  admin panel — see §6 for why send time itself isn't separately configurable
 
 <!-- author subscriptions -->
 The system must
@@ -83,8 +82,8 @@ The system must
 - send an instant email with the contents of a comment, when instant is selected
 - compile a daily or weekly digest of comments received since the previous send, when that
   frequency is selected, generated automatically — no manual authoring step
-- allow the author to set an approximate time-of-day (morning/afternoon/evening), and for
-  weekly the day, their own comment digest sends, from the admin panel — see §6
+- allow the author to set which day of the week their own comment digest sends, from the
+  admin panel, when weekly is chosen — see §6
 - include a link to each comment (or, in a digest, to each comment individually) for direct
   access
 - skip sending a comment digest for a period in which no comments were received
@@ -95,11 +94,12 @@ The system must
   volume at 10-50 subscribers. Chosen for its Vercel integration and React Email templates,
   keeping with the constitution's low-cost and solo-maintenance guardrails.
 - Digests send via a once-daily Vercel Cron job (Hobby-plan limit: at most once/day per job,
-  accurate to within about an hour, schedule fixed in code). Because of that, the admin
-  panel's digest-time controls are approximate (a day, plus a morning/afternoon/evening
-  bucket) rather than an exact hour — a precise, live-configurable hour would need cron to
-  run more often than daily, which requires upgrading off the Hobby plan. Staying on Hobby
-  was chosen to keep with the constitution's low-cost guardrail.
+  accurate to within about an hour, schedule fixed in code) that checks every configured
+  digest on each run. Because of that, the admin panel only lets the author pick a day, not
+  an hour — there's only one moment a day this can fire regardless, so a time-of-day picker
+  wouldn't control anything real. A precise, live-configurable hour would need cron to run
+  more often than daily, which requires upgrading off the Hobby plan; staying on Hobby was
+  chosen to keep with the constitution's low-cost guardrail.
 
 ## 7. Key Entities
 <!-- The "nouns" of the system and roughly what each holds. -->
@@ -109,9 +109,9 @@ The system must
 - **Author comment notification preference** — frequency (instant/daily/weekly), stored
   against the author (no email/token needed — the author already has an authenticated
   session), plus a last-sent timestamp so digests know which comments are new.
-- **Digest schedule settings** — author-configurable day + approximate time-of-day for the
-  weekly reader digest, and day (if weekly) + approximate time-of-day for the author's own
-  comment digest (if daily/weekly is chosen). See §6 for why time-of-day is approximate.
+- **Digest schedule settings** — author-configurable day for the weekly reader digest, and
+  day for the author's own comment digest when its frequency is weekly. See §6 for why send
+  time-of-day isn't separately configurable.
 
 
 ## 8. Success Criteria

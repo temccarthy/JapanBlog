@@ -27,15 +27,17 @@ is sequential as listed.
 - [ ] T008 [P] `lib/email-excerpt.ts` — `excerptFromMarkdown()` (plan §7); strips Markdown
       syntax, collapses whitespace, truncates at a word boundary with ellipsis;
       `tests/unit/email-excerpt.test.ts`
-- [ ] T009 [P] `lib/digest-schedule.ts` — `isDigestDue()` (plan §6); bucket match, weekly
-      day-of-week match, minimum-elapsed-time guard, null-`lastSentAt` always due;
-      `tests/unit/digest-schedule.test.ts` — cover both cadences, bucket mismatch, day
-      mismatch, jitter-window double-fire, first-run
+- [ ] T009 [P] `lib/digest-schedule.ts` — `isDigestDue()` (plan §6); weekly day-of-week
+      match, minimum-elapsed-time guard, null-`lastSentAt` always due;
+      `tests/unit/digest-schedule.test.ts` — cover both cadences, day mismatch,
+      jitter-window double-fire, first-run
 
 ## Phase 3: Email infrastructure
 
 Depends on Phase 0 (needs real Resend credentials to smoke-test, though templates/unit
-logic don't).
+logic don't). Each template (T012-T017) gets drafted and a rendered preview shared for
+review before it's wired into any send path — copy and layout aren't decided in the plan,
+see plan §7.
 
 - [ ] T010 Add `resend` and `@react-email/components` dependencies
 - [ ] T011 `lib/email.ts` — Resend client wrapper: `sendBatch()`, `sendOne()`, both
@@ -116,10 +118,10 @@ Depends on Phase 3.
 
 Depends on Phase 2 (`isDigestDue`), Phase 3 (send + templates), Phase 1 (settings table).
 
-- [ ] T035 `vercel.json` — two cron entries, `morning`/`evening` buckets (plan §6)
-- [ ] T036 `app/api/cron/digests/route.ts` — `CRON_SECRET` bearer check, `bucket` query
-      param validation, reader-digest and author-comment-digest checks (both can fire per
-      invocation), atomic claim-then-send per digest type (plan §6)
+- [ ] T035 `vercel.json` — single daily cron entry (plan §6)
+- [ ] T036 `app/api/cron/digests/route.ts` — `CRON_SECRET` bearer check, reader-digest and
+      author-comment-digest checks (either/both/neither can fire per invocation), atomic
+      claim-then-send per digest type (plan §6)
 - [ ] T037 `proxy.ts` — exempt `/api/cron/digests` from the session gate matcher, same
       shape as the existing `api/photos/upload` exclusion
 
@@ -134,8 +136,8 @@ Depends on Phase 4 (reader admin actions), Phase 10 (settings actions).
       all `requireAuthor()`
 - [ ] T040 `app/(authenticated)/admin/subscriptions/page.tsx` — subscriptions table +
       add/edit/delete forms
-- [ ] T041 Same page — notification-settings panel (author comment frequency/bucket/day,
-      reader digest bucket/day)
+- [ ] T041 Same page — notification-settings panel (author comment frequency + day-when-
+      weekly, reader digest day)
 - [ ] T042 `app/(authenticated)/admin/page.tsx` — button to `/admin/subscriptions`, next
       to `NewPostButton`
 
@@ -172,7 +174,7 @@ Depends on Phase 13. Verified against the E2E Neon branch (`scripts/run-e2e-dev.
       subscription skips confirmation
 - [ ] T050 Author comment notifications at each frequency setting (instant/daily/weekly/off)
 - [ ] T051 Publish a post with `skipNotification` checked; confirm no reader email sends
-- [ ] T052 Trigger the cron route manually (with the correct `CRON_SECRET`) for both
-      buckets; confirm digests only send when due and `lastSentAt` advances correctly
+- [ ] T052 Trigger the cron route manually (with the correct `CRON_SECRET`); confirm
+      digests only send when due and `lastSentAt` advances correctly
 - [ ] T053 Send a test bounce event to the webhook (Resend's test-event tooling); confirm
       the subscription is removed

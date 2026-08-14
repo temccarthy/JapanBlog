@@ -25,9 +25,9 @@ discovering the same way twice.
 - **Vercel Cron**: confirmed via Vercel's own docs that the Hobby (free) plan allows cron
   jobs but caps them at once per job per day, with delivery only guaranteed within about an
   hour of the scheduled time, and the schedule is fixed in `vercel.json` at deploy time (no
-  live reconfiguration) — this is why §6 below lands on an approximate, bucketed send time
-  rather than an admin-editable exact hour. Hobby also allows up to 2 cron jobs per project;
-  this feature uses both of them (see §6), and nothing else in the app currently uses any.
+  live reconfiguration) — this is why §6 below checks all due digests from a single daily
+  cron run rather than exposing an admin-editable exact hour (there's only ever one moment
+  a day this can fire anyway, so a "what time" picker would control nothing real).
 
 ## 2. Data Model
 
@@ -61,13 +61,11 @@ seed migration, since this codebase has no precedent for data-seeding migrations
   "frequency" bullets into one field (`'off'` *is* unsubscribed), since a frequency without
   a subscribed/unsubscribed toggle floating alongside it would just be two sources of truth
   for the same thing.
-- `commentDigestBucket` — `text`, not null, default `'morning'`. `'morning' | 'evening'`
-  (see §6 for why only two, not three) — which of the two cron slots handles the author's
-  digest, when `commentFrequency` is `'daily'` or `'weekly'`.
 - `commentDigestDay` — `integer`, nullable, 0–6 (Sunday–Saturday) — only meaningful when
-  `commentFrequency = 'weekly'`.
+  `commentFrequency = 'weekly'`. `daily` has no day to pick; there's nothing else to
+  configure for it beyond the cadence itself, since send time isn't separately
+  configurable (§6).
 - `lastCommentDigestSentAt` — `timestamp` with timezone, nullable.
-- `readerDigestBucket` — `text`, not null, default `'morning'`.
 - `readerDigestDay` — `integer`, not null, default `1` (Monday).
 - `lastReaderDigestSentAt` — `timestamp` with timezone, nullable.
 
@@ -142,8 +140,9 @@ browsing the (already password-gated) site; it never needed a new public surface
 - `adminDeleteSubscription(id)`.
 
 `lib/actions/notification-settings.ts` (author-only):
-- `updateAuthorCommentSettings(frequency, bucket?, day?)`.
-- `updateReaderDigestSchedule(bucket, day)`.
+- `updateAuthorCommentSettings(frequency, day?)` — `day` only used/stored when
+  `frequency = 'weekly'`.
+- `updateReaderDigestSchedule(day)`.
 
 ## 5. Send-on-Event: Publish and Comment Triggers
 
@@ -189,28 +188,29 @@ an expected 10–50 subscribers.
 
 ## 6. Digest Scheduling
 
-**Two buckets, not three.** Hobby's cron cap is 2 jobs per project (§1), and this feature
-needs zero elsewhere in the app, so this plan defines exactly two: `vercel.json` gets
+**One cron job, once a day.** Each configured digest (the reader weekly digest, the
+author's daily-or-weekly comment digest) only ever produces one email per cadence, so there
+was never a reason to split sending across two dispatch slots — that only made sense if the
+send *time* itself needed to be independently choosable, and per §1, Hobby's cron can't
+actually honor an arbitrary chosen hour (fixed schedule, ±1h accuracy) regardless of how
+many jobs it's split across. Simpler and more honest: one job, checking every configured
+digest on every run.
 
 ```json
 "crons": [
-  { "path": "/api/cron/digests?bucket=morning", "schedule": "0 13 * * *" },
-  { "path": "/api/cron/digests?bucket=evening", "schedule": "0 1 * * *" }
+  { "path": "/api/cron/digests", "schedule": "0 13 * * *" }
 ]
 ```
 
-(13:00 UTC / 01:00 UTC as placeholder constants — easy to retune later, not load-bearing on
-anything else). The admin panel's time-of-day picker is genuinely **"Morning" or
-"Evening"**, each one a real dispatch key to one of the two cron slots — not a cosmetic
-third option that silently does nothing, which a naive "morning/afternoon/evening" picker
-paired with only 2 real slots would have been.
+(13:00 UTC is a placeholder constant — easy to retune later, not load-bearing on anything
+else; nothing in the admin panel controls it, since there's genuinely nothing to control
+beyond this one fixed daily check.) This uses one of Hobby's 2 available cron slots per
+project, leaving the second free for anything else that comes up later.
 
-`app/api/cron/digests/route.ts` (single handler, both cron entries hit it with a different
-`?bucket=` query param):
+`app/api/cron/digests/route.ts`:
 1. Verify the `CRON_SECRET` bearer header; 401 if missing/wrong.
-2. Read and validate `bucket` (`'morning' | 'evening'`); 400 if neither.
-3. Run the reader-digest check and the author-comment-digest check independently — both can
-   fire from the same invocation if both are configured for this bucket.
+2. Run the reader-digest check and the author-comment-digest check independently — either,
+   both, or neither can fire on a given invocation depending on what's due.
 
 **`isDigestDue()`** (`lib/digest-schedule.ts`) — the pure cadence-math function, unit
 tested per the constitution's explicit call-out of "reminder-cadence math" as needing
@@ -218,8 +218,6 @@ automated coverage:
 
 ```ts
 function isDigestDue(args: {
-  configuredBucket: "morning" | "evening";
-  currentBucket: "morning" | "evening";
   configuredDay?: number; // 0-6, only for weekly cadence
   cadence: "daily" | "weekly";
   lastSentAt: Date | null;
@@ -227,10 +225,10 @@ function isDigestDue(args: {
 }): boolean
 ```
 
-Checks bucket match, day-of-week match (weekly only), and a **minimum-elapsed-time guard**
-(≥ ~20h since `lastSentAt` for daily, ≥ ~6 days for weekly) rather than relying on
-calendar-day/week equality alone — Vercel's ±1h delivery jitter, or an accidental duplicate
-invocation, must not double-send. A null `lastSentAt` is always due (first run).
+Checks day-of-week match (weekly only) and a **minimum-elapsed-time guard** (≥ ~20h since
+`lastSentAt` for daily, ≥ ~6 days for weekly) rather than relying on calendar-day/week
+equality alone — Vercel's ±1h delivery jitter, or an accidental duplicate invocation, must
+not double-send. A null `lastSentAt` is always due (first run).
 
 **Claim-then-send, same atomicity lesson as §5**: the "is it due" check and the
 `lastSentAt` stamp happen in one atomic `UPDATE ... WHERE` (guarded on the same
@@ -263,6 +261,11 @@ sending... for a period with nothing to report" — skip the *email*, not the bo
   per-subscriber management link. Scoped to reader subscription emails only — the author's
   own single-recipient comment alerts aren't a "list" in the sense this header is for, and
   the author already has the admin panel to change their own settings.
+- **Copy and layout are drafted collaboratively, not decided here.** This plan fixes each
+  template's *inputs* (title/excerpt/link, comment body/link, etc.) and where the
+  management link/unsubscribe header go — not the wording or visual design. When Phase 3
+  (tasks.md) is built, each template gets drafted and a rendered preview shared for review
+  before it's wired into any send path.
 
 ## 8. Abuse & Bounce Handling
 
@@ -298,9 +301,9 @@ sending... for a period with nothing to report" — skip the *email*, not the bo
   top-level nav entry — keeps `SiteNav` at one "Admin" link, consistent with how Photos
   already lives *inside* the post editor rather than as its own nav destination. Holds: the
   subscriptions table (email, frequency, confirmed?) with add/edit/delete forms, and the
-  notification-settings panel (author comment frequency + bucket/day, reader digest
-  bucket/day) — grouped together since both are "notifications administration," avoiding a
-  second new admin destination for what's really one concern.
+  notification-settings panel (author comment frequency + day-when-weekly, reader digest
+  day) — grouped together since both are "notifications administration," avoiding a second
+  new admin destination for what's really one concern.
 
 ## 10. Testing
 
@@ -324,6 +327,6 @@ Per constitution principle 5:
 
 - Exact `RESEND_FROM_EMAIL` address / which domain gets verified in Resend — blocked on the
   human completing the remote domain-verification step (§1), not a design decision.
-- The placeholder 13:00/01:00 UTC bucket hours (§6) — fine to retune once there's a real
-  sense of reader timezones; not blocking, easy to change without touching the scheduling
-  logic itself.
+- The placeholder 13:00 UTC cron hour (§6) — fine to retune once there's a real sense of
+  reader timezones; not blocking, easy to change without touching the scheduling logic
+  itself.
