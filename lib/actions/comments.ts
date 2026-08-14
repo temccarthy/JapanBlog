@@ -1,16 +1,17 @@
 "use server";
 
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { eq, lt, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { db } from "@/lib/db";
+import { NeonDbError } from "@neondatabase/serverless";
+import { db, rawSql } from "@/lib/db";
 import { comments, commentAttempts, posts } from "@/lib/db/schema";
 import { getSession } from "@/lib/session";
 import { requireAuthor } from "@/lib/require-author";
 import { sanitizeCommentInput } from "@/lib/sanitize-comment";
 import { resolveParentId } from "@/lib/group-comments";
 import {
-  isRateLimited,
+  COMMENT_RATE_LIMIT_MAX_ATTEMPTS,
   COMMENT_RATE_LIMIT_WINDOW_MS,
 } from "@/lib/comment-rate-limit";
 
@@ -47,22 +48,67 @@ export async function createComment(
   // Checked before any other work — matches 001-japan-blog-mvp/plan.md §3's
   // login-limiter ordering rationale (fail cheap and fast, before spending
   // compute on validation or DB writes a flood doesn't deserve).
+  //
+  // This has to run as a genuinely SERIALIZABLE transaction, not just one
+  // statement. A plain `INSERT ... WHERE (SELECT count(*) ...) < N` (what
+  // this used to be) still races under Postgres's default READ COMMITTED
+  // isolation: two concurrent requests each evaluate the subquery against
+  // the same pre-existing committed rows, both see count < N, and both
+  // insert — closing the *network round-trip* gap between a separate
+  // SELECT and INSERT doesn't close *this* gap, which lives inside
+  // Postgres's own concurrency control. Confirmed empirically: a 13-way
+  // concurrent burst against the single-statement version let 9 through
+  // against a threshold of 8. SERIALIZABLE makes Postgres detect the
+  // conflict and abort one of the two transactions with a `40001`
+  // (serialization_failure) instead of silently letting both commit.
+  // neon-http can't hold an interactive multi-statement transaction open
+  // (Drizzle's own `db.transaction()` throws for this driver — see
+  // lib/db/index.ts), but the raw client's `sql.transaction([...queries])`
+  // runs a *fixed* batch of queries as one real transaction in a single
+  // HTTP round trip, which is enough here since there's only one query.
+  //
+  // lib/comment-rate-limit.ts's isRateLimited() is kept as a pure,
+  // unit-tested spec of the window/threshold math, but production
+  // enforcement is this query, not a JS-side re-check of separately
+  // fetched rows.
   const ip = await getRequestIp();
   const cutoff = new Date(Date.now() - COMMENT_RATE_LIMIT_WINDOW_MS);
-  const recentAttempts = await db
-    .select({ createdAt: commentAttempts.createdAt })
-    .from(commentAttempts)
-    .where(and(eq(commentAttempts.ip, ip), gt(commentAttempts.createdAt, cutoff)));
-  if (isRateLimited(recentAttempts.map((a) => a.createdAt))) {
+  let attemptRows: { id: string }[];
+  try {
+    const [rows] = await rawSql.transaction(
+      [
+        rawSql`
+          INSERT INTO comment_attempts (ip)
+          SELECT ${ip}
+          WHERE (
+            SELECT count(*) FROM comment_attempts
+            WHERE ip = ${ip} AND created_at > ${cutoff}
+          ) < ${COMMENT_RATE_LIMIT_MAX_ATTEMPTS}
+          RETURNING id
+        `,
+      ],
+      { isolationLevel: "Serializable" },
+    );
+    attemptRows = rows as { id: string }[];
+  } catch (err) {
+    // A concurrent request from this IP raced this one and Postgres
+    // aborted this transaction rather than let both through — treat that
+    // the same as being over the threshold (fail closed, not open), don't
+    // let a raw DB error surface to the reader.
+    if (err instanceof NeonDbError && err.code === "40001") {
+      attemptRows = [];
+    } else {
+      throw err;
+    }
+  }
+  if (attemptRows.length === 0) {
     return {
       error: "You're posting comments too quickly — please wait a few minutes and try again.",
     };
   }
-  // Recorded regardless of what happens next (published-check, validation)
-  // — a flood that always fails validation still has to count against the
-  // limiter, or intentionally-invalid requests would bypass it entirely.
-  // Pruned in the same write so the table can't grow unbounded.
-  await db.insert(commentAttempts).values({ ip });
+  // Prune old rows so the table can't grow unbounded — housekeeping, not
+  // part of the atomic gate above, so it doesn't need to be in that
+  // transaction.
   await db.delete(commentAttempts).where(lt(commentAttempts.createdAt, cutoff));
 
   const [post] = await db

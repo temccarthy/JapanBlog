@@ -110,3 +110,19 @@ Derived from plan §5a. Depends on Phase 3 (extends the same table/action).
 - [x] T028 [P] `tests/e2e/comment-rate-limit.spec.ts` — the threshold-th
       attempt is rejected with the rate-limit error; everything under the
       threshold succeeds
+
+## Phase 9: Rate-limit atomicity fix (code review finding)
+
+- [x] T029 `lib/db/index.ts` — export `rawSql` (the underlying Neon
+      client), needed for a real `Serializable` transaction that
+      Drizzle's own `db.transaction()` can't provide on neon-http
+- [x] T030 `lib/actions/comments.ts` — rate-limit check-and-insert now
+      runs as one `Serializable` transaction via
+      `rawSql.transaction([...], { isolationLevel: "Serializable" })`;
+      catches `40001` (serialization_failure) and treats it as
+      rate-limited
+- [x] T031 `tests/e2e/comment-rate-limit-concurrency.spec.ts` — fires a
+      genuine concurrent burst (browser, same IP) and asserts total
+      accepted comments never exceeds the threshold; empirically
+      confirmed this fails intermittently against the pre-fix code and
+      passes reliably against the `Serializable` fix

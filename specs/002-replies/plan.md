@@ -197,6 +197,33 @@ together in one pass:
   not rate-limit a real back-and-forth conversation, and an overly tight
   limit risks catching legitimate readers behind carrier-grade NAT sharing
   one IP.
+  - **Revised after code review:** the count-and-insert originally ran as
+    one plain `INSERT ... WHERE (SELECT count(*) ...) < N` statement,
+    reasoned to be atomic since it's one round trip. It isn't — under
+    Postgres's default READ COMMITTED isolation, two concurrent requests
+    each evaluate the subquery against the same pre-existing committed
+    rows and can both pass, which a 13-way concurrent burst confirmed
+    empirically (9 comments got through against a threshold of 8). The
+    fix runs that same insert inside a genuinely `Serializable`
+    transaction via the raw Neon client's `sql.transaction([...])` (see
+    `lib/db/index.ts`'s `rawSql` export) — Drizzle's own
+    `db.transaction()` isn't an option here, it throws for the neon-http
+    driver, which can't hold an interactive transaction open across
+    separate HTTP calls; `sql.transaction()` instead sends a *fixed*
+    batch of queries (here, just the one insert) as a single real
+    Postgres transaction in one HTTP round trip. Under `Serializable`,
+    Postgres detects the same conflict and aborts one of the two
+    transactions with a `40001` (serialization_failure) instead of
+    letting both commit; `createComment` catches that specific error and
+    treats it the same as being over the threshold — fail closed, not
+    open. `tests/e2e/comment-rate-limit-concurrency.spec.ts` fires a real
+    concurrent burst and asserts the total never exceeds the threshold —
+    passed reliably (3/3) against this fix; against the pre-fix
+    single-statement version it was intermittent (passed once, then
+    failed 9/8 as part of a full-suite run), which tracks with this being
+    a genuine timing-dependent race rather than a deterministic bug — the
+    one empirical 9/8 failure is what confirmed the race was real, not
+    the absence of failures proving it wasn't.
 
 ## 6. Open Questions
 
