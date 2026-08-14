@@ -1,0 +1,83 @@
+"use client";
+
+import { useActionState, useEffect, useRef } from "react";
+import { createComment, type CommentFormState } from "@/lib/actions/comments";
+import Button from "@/components/Button";
+import FormError from "@/components/FormError";
+
+const initialState: CommentFormState = {};
+
+// Shared by the top-level "new comment" form and every per-comment reply
+// form in Comments.tsx — same fields, same submit-state handling, just a
+// different (optional) parentId and what happens after a successful post.
+export default function CommentForm({
+  postId,
+  parentId,
+  autoFocus,
+  submitLabel = "Post comment",
+  onPosted,
+}: {
+  postId: string;
+  parentId?: string;
+  autoFocus?: boolean;
+  submitLabel?: string;
+  onPosted?: () => void;
+}) {
+  const createCommentForPost = createComment.bind(null, postId);
+  const [state, formAction, pending] = useActionState(createCommentForPost, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
+  const wasPending = useRef(false);
+  // Read via a ref rather than as a useEffect dependency — onPosted is a
+  // fresh closure every render (an inline arrow function from Comments.tsx),
+  // so depending on it directly would re-fire this effect on every render
+  // instead of only on the pending->not-pending transition it actually cares
+  // about.
+  const onPostedRef = useRef(onPosted);
+  useEffect(() => {
+    onPostedRef.current = onPosted;
+  });
+
+  // useActionState's form stays mounted across submissions (it's not
+  // remounted the way a redirect-driven form would be), so a successful
+  // post leaves the just-submitted name/body sitting in the inputs unless
+  // something clears them explicitly — reset on the pending->not-pending
+  // transition when it didn't end in an error.
+  useEffect(() => {
+    if (wasPending.current && !pending && !state.error) {
+      formRef.current?.reset();
+      onPostedRef.current?.();
+    }
+    wasPending.current = pending;
+  }, [pending, state.error]);
+
+  return (
+    <form ref={formRef} action={formAction} className="flex flex-col gap-3">
+      {parentId && <input type="hidden" name="parentId" value={parentId} />}
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">Name</span>
+        <input
+          type="text"
+          name="authorName"
+          required
+          autoFocus={autoFocus}
+          maxLength={80}
+          className="rounded-xl border-2 border-line px-4 py-2 outline-none"
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">Comment</span>
+        <textarea
+          name="body"
+          required
+          maxLength={2000}
+          rows={3}
+          className="rounded-xl border-2 border-line px-4 py-2 outline-none resize-y"
+        />
+      </label>
+      <FormError message={state.error} />
+      <Button type="submit" disabled={pending} size="sm" className="self-start">
+        {pending ? "Posting…" : submitLabel}
+      </Button>
+    </form>
+  );
+}

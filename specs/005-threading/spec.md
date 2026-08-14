@@ -28,15 +28,40 @@ The system must
 
 ## 6. Non-Functional Requirements
 <!-- Qualities: performance, simplicity, durability, accessibility. -->
-
+See [constitution.md](../constitution.md) for cross-cutting principles that
+apply to this spec (responsive, low cost, reader privacy, sustainable
+maintenance, targeted testing). One point specific to this spec:
+- **Sustainable for solo maintenance**: nesting is capped at one level
+  (reply to a top-level comment; a reply itself can't be replied to —
+  attempting to reply to a reply attaches the new comment to that reply's
+  top-level parent instead, flattening it). This keeps rendering,
+  indentation, and the delete/"[deleted]" logic in §5 bounded and simple —
+  no recursive tree UI, no unbounded-depth edge cases — while still
+  delivering the goal ("reply to a specific comment, not just the post").
+- **Targeted testing**: the reply-to-a-reply flattening rule and the
+  delete-with-replies "[deleted]" behavior are both non-trivial logic per
+  the constitution's testing principle, so both get unit test coverage.
 
 ## 7. Key Entities
 <!-- The "nouns" of the system and roughly what each holds. -->
-
+- **Comment** (extends the entity from 002-replies) — gains a `parentId`
+  (references another Comment; null for a top-level comment, set for a
+  reply) and a `deletedAt` timestamp (null unless the comment was deleted
+  while it still had replies — see §5's "[deleted]" requirement). A reply's
+  own `parentId` always points at a top-level comment, never at another
+  reply, per the one-level-nesting decision above.
 
 ## 8. Success Criteria
 <!-- How you'd know it worked. Concrete and checkable. -->
-
+- A reader can reply to any comment in under 15 seconds (matches 002's
+  comment-posting benchmark), and the reply appears nested under the
+  comment it replied to, not mixed into the flat top-level list.
+- Deleting a comment that has replies never removes those replies — they
+  stay visible, with the deleted comment's own slot showing "[deleted]"
+  instead of its name and text.
+- Deleting a comment with no replies removes it entirely, same as 002's
+  existing (non-threaded) delete behavior — no leftover "[deleted]" stub
+  for comments nobody ever replied to.
 
 ## 9. Open Questions
 <!-- Anything genuinely undecided. -->

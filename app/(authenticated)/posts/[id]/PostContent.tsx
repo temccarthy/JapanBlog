@@ -6,7 +6,8 @@ import PhotoCarousel, { type PhotoCarouselHandle } from "@/components/PhotoCarou
 import PhotoLinkBridge from "@/components/PhotoLinkBridge";
 import { buttonClasses } from "@/components/Button";
 import { PencilIcon } from "@/components/icons";
-import Comments, { type CommentData } from "@/components/Comments";
+import Comments from "@/components/Comments";
+import type { Comment } from "@/lib/group-comments";
 import ShareButton from "./ShareButton";
 
 // Owns the one thing the carousel and the post body both need to share: a
@@ -40,7 +41,7 @@ export default function PostContent({
   postId: string;
   isAuthor: boolean;
   isPublished: boolean;
-  comments: CommentData[];
+  comments: Comment[];
   children: ReactNode;
 }) {
   const carouselRef = useRef<PhotoCarouselHandle>(null);

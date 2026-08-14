@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   integer,
   pgTable,
   text,
@@ -41,9 +42,21 @@ export const comments = pgTable("comments", {
   postId: text("post_id")
     .notNull()
     .references(() => posts.id, { onDelete: "cascade" }),
+  // Null = top-level comment. Set = a reply, and always points at a
+  // top-level comment, never at another reply (005-threading/plan.md §2's
+  // one-level-nesting invariant, enforced at write time in
+  // lib/actions/comments.ts, not just by this column's shape).
+  parentId: uuid("parent_id").references(
+    (): AnyPgColumn => comments.id,
+    { onDelete: "cascade" },
+  ),
   authorName: text("author_name").notNull(),
   body: text("body").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+  // Set instead of deleting the row when deleteComment is called on a
+  // comment that still has replies — keeps those replies attached and
+  // visible, per 005-threading/plan.md §1. Null means never deleted.
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
