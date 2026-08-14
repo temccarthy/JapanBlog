@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { deleteComment } from "@/lib/actions/comments";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { deleteComment, markCommentUnread } from "@/lib/actions/comments";
 import { groupComments, type Comment } from "@/lib/group-comments";
 import CommentForm from "@/components/CommentForm";
+import UnreadCommentTracker from "@/components/UnreadCommentTracker";
 
 function CommentRow({
   comment,
@@ -13,6 +15,7 @@ function CommentRow({
   replyCount,
   isCollapsed,
   onToggleCollapsed,
+  onMarkedUnread,
 }: {
   comment: Comment;
   postId: string;
@@ -21,11 +24,22 @@ function CommentRow({
   replyCount?: number;
   isCollapsed: boolean;
   onToggleCollapsed: () => void;
+  onMarkedUnread?: () => void;
 }) {
   const isDeleted = comment.deletedAt !== null;
+  const canMarkUnread =
+    isAuthor && !isDeleted && !comment.byAuthor && comment.readAt !== null;
+  const router = useRouter();
+  const [, startTransition] = useTransition();
 
   return (
-    <div className="rounded-xl bg-brand-tint/40 p-4">
+    <div
+      id={`comment-${comment.id}`}
+      // Offsets the anchor scroll target so the sticky top header (h-14ish,
+      // see SiteNav.tsx) doesn't cover the top of the comment when the bell
+      // dropdown (or any #comment-{id} link) scrolls it into view.
+      className="scroll-mt-20 rounded-xl bg-brand-tint/40 p-4"
+    >
       <div className="flex items-center justify-between gap-3 mb-1">
         <div className="flex items-center gap-1.5 min-w-0">
           <button
@@ -58,6 +72,24 @@ function CommentRow({
               timeStyle: "short",
             })}
           </time>
+          {canMarkUnread && (
+            <button
+              type="button"
+              onClick={() => {
+                onMarkedUnread?.();
+                startTransition(async () => {
+                  await markCommentUnread(comment.id);
+                  // Same reasoning as UnreadCommentTracker's post-action
+                  // refresh — the bell lives in a shared layout, not this
+                  // page, so revalidatePath alone doesn't update it here.
+                  router.refresh();
+                });
+              }}
+              className="text-xs font-bold text-subtle hover:text-brand-dark transition-colors"
+            >
+              Mark unread
+            </button>
+          )}
           {isAuthor && !isDeleted && (
             <form
               action={deleteComment.bind(null, comment.id, postId)}
@@ -114,8 +146,38 @@ export default function Comments({
   // data. Collapsing a comment hides its body and, for a top-level
   // comment, its replies too — a reply has no children of its own to hide.
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
+  // Ids explicitly marked unread by the author during this page visit.
+  // Without this, clicking "Mark unread" on a comment still on screen would
+  // get immediately re-observed and re-marked read by
+  // UnreadCommentTracker's IntersectionObserver the moment the page
+  // revalidates with readAt cleared — a comment can't be "still visible" AND
+  // "not yet seen" at once, but this button means the author has seen it
+  // and wants it flagged anyway, so it's excluded from auto-read tracking
+  // until they leave and come back.
+  const [suppressedFromAutoRead, setSuppressedFromAutoRead] = useState<
+    Set<string>
+  >(new Set());
   const grouped = groupComments(comments);
   const totalCount = comments.length;
+  // Memoized so UnreadCommentTracker's effect (keyed on this array's
+  // identity) doesn't tear down and rebuild its IntersectionObserver on
+  // every unrelated Comments re-render (collapsing a comment, opening a
+  // reply form) — only when the comments themselves or the suppressed set
+  // actually change.
+  const unreadIds = useMemo(
+    () =>
+      comments
+        .filter(
+          (c) =>
+            c.readAt === null && !c.byAuthor && !suppressedFromAutoRead.has(c.id),
+        )
+        .map((c) => c.id),
+    [comments, suppressedFromAutoRead],
+  );
+
+  function suppressFromAutoRead(id: string) {
+    setSuppressedFromAutoRead((prev) => new Set(prev).add(id));
+  }
 
   function toggleCollapsed(id: string) {
     setCollapsedIds((prev) => {
@@ -128,6 +190,7 @@ export default function Comments({
 
   return (
     <section className="mt-10 border-t border-line pt-6">
+      {isAuthor && <UnreadCommentTracker unreadIds={unreadIds} />}
       <h2 className="text-lg font-extrabold mb-1">
         {totalCount === 0 ? "Comments" : `Comments (${totalCount})`}
       </h2>
@@ -154,6 +217,7 @@ export default function Comments({
                 onReply={
                   isPublished ? () => setReplyingToId(comment.id) : undefined
                 }
+                onMarkedUnread={() => suppressFromAutoRead(comment.id)}
               />
               {!isCollapsed && replyingToId === comment.id && (
                 <div className="mt-2 ml-4 md:ml-8">
@@ -181,6 +245,7 @@ export default function Comments({
                           onReply={
                             isPublished ? () => setReplyingToId(reply.id) : undefined
                           }
+                          onMarkedUnread={() => suppressFromAutoRead(reply.id)}
                         />
                         {!isReplyCollapsed && replyingToId === reply.id && (
                           <div className="mt-2 ml-4 md:ml-8">

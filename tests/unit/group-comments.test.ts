@@ -10,6 +10,7 @@ function makeComment(overrides: Partial<Comment> & { id: string }): Comment {
     createdAt: new Date(),
     deletedAt: null,
     byAuthor: false,
+    readAt: null,
     ...overrides,
   };
 }

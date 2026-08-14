@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { NeonDbError } from "@neondatabase/serverless";
@@ -15,6 +15,7 @@ import {
   COMMENT_RATE_LIMIT_WINDOW_MS,
 } from "@/lib/comment-rate-limit";
 import { getOrCreateSettings } from "@/lib/notification-settings";
+import { getUnreadCommentThreads } from "@/lib/notifications";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { sendOne } from "@/lib/email";
 import CommentNotificationEmail from "@/lib/emails/CommentNotificationEmail";
@@ -149,6 +150,7 @@ export async function createComment(
     parentId = resolveParentId(rawParentId, postComments);
   }
 
+  const byAuthor = session.role === "author";
   await db.insert(comments).values({
     postId,
     parentId,
@@ -156,7 +158,12 @@ export async function createComment(
     body: result.value.body,
     // Stamped from the session, never trusted from the form — see the
     // byAuthor column comment in lib/db/schema.ts.
-    byAuthor: session.role === "author",
+    byAuthor,
+    // The author already knows about their own words — stamping readAt at
+    // insert keeps every "unread" query a plain `readAt IS NULL` check,
+    // with no separate byAuthor filter needed (009-comment-notifications/
+    // plan.md §1).
+    readAt: byAuthor ? new Date() : null,
   });
 
   revalidatePath(`/posts/${postId}`);
@@ -208,4 +215,80 @@ export async function deleteComment(commentId: string, postId: string) {
   }
 
   revalidatePath(`/posts/${postId}`);
+  // A deleted comment can be the one currently sitting unread in the bell
+  // (spec §8 success criteria: "Deleting a comment removes it from the
+  // unread list if present") — revalidatePath above only refreshes this
+  // post's own page per Next's own docs ("updates the UI immediately if
+  // viewing the affected path"), not the shared layout the bell renders
+  // in, so without this the bell keeps showing an entry whose comment (and
+  // #comment-{id} anchor, for a hard delete) no longer exists until the
+  // author's next navigation.
+  revalidateEverywhere();
+}
+
+// Purges every cached path rather than just the post the caller happened to
+// run on — necessary because, unlike createComment above, every action
+// below (and deleteComment above) needs to refresh the notification bell,
+// which renders on every authenticated route via
+// app/(authenticated)/layout.tsx, not just one post page. Confirmed against
+// Next's own docs (node_modules/next/dist/docs/.../revalidatePath.md) as
+// the documented way to do this (009-comment-notifications/plan.md §3).
+function revalidateEverywhere() {
+  revalidatePath("/", "layout");
+}
+
+export async function markCommentsRead(ids: string[]) {
+  await requireAuthor();
+  if (ids.length === 0) return;
+
+  await db
+    .update(comments)
+    .set({ readAt: new Date() })
+    .where(and(inArray(comments.id, ids), isNull(comments.readAt)));
+
+  revalidateEverywhere();
+}
+
+export async function markCommentUnread(commentId: string) {
+  await requireAuthor();
+
+  await db
+    .update(comments)
+    .set({ readAt: null })
+    .where(
+      and(
+        eq(comments.id, commentId),
+        eq(comments.byAuthor, false),
+        isNull(comments.deletedAt),
+      ),
+    );
+
+  revalidateEverywhere();
+}
+
+export async function markAllCommentsRead() {
+  await requireAuthor();
+
+  await db
+    .update(comments)
+    .set({ readAt: new Date() })
+    .where(isNull(comments.readAt));
+
+  revalidateEverywhere();
+}
+
+// Client-callable wrapper around getUnreadCommentThreads, so
+// NotificationBell can refetch on its own. Needed because Next's shared
+// layouts (where the bell renders — app/(authenticated)/layout.tsx) don't
+// refetch on ordinary client-side navigation, only the page segment does
+// (confirmed against node_modules/next/dist/docs/.../staleTimes.md: "shared
+// layouts won't automatically be refetched on every navigation") — so a
+// comment created in a different browser session never reaches this bell
+// through revalidatePath/router.refresh() alone, since nothing in THIS
+// session ever calls either. Polling this on an interval was considered
+// and explicitly deferred; this only covers "the author navigates while
+// the bell is stale," not "the author sits idle on one page."
+export async function fetchUnreadCommentThreads() {
+  await requireAuthor();
+  return getUnreadCommentThreads();
 }
