@@ -1,5 +1,6 @@
 import {
   type AnyPgColumn,
+  boolean,
   integer,
   pgTable,
   text,
@@ -59,4 +60,23 @@ export const comments = pgTable("comments", {
   // comment that still has replies — keeps those replies attached and
   // visible, per 005-threading/plan.md §1. Null means never deleted.
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  // Stamped server-side from the session role at creation time (never
+  // trust the free-text authorName field for this — any reader could type
+  // "Tim") — lets the UI badge the author's own replies.
+  byAuthor: boolean("by_author").notNull().default(false),
+});
+
+// One row per comment-post attempt, IP + timestamp only — the anti-spam
+// check in lib/actions/comments.ts counts recent rows for the requester's
+// IP before allowing another comment. Comments have no reader identity to
+// key off (name is free text), so IP is the only signal available, same
+// as 001-japan-blog-mvp/plan.md's (unused, Firewall covered login instead)
+// fallback rate limiter design. Pruned on every write so it can't grow
+// unbounded.
+export const commentAttempts = pgTable("comment_attempts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ip: text("ip").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });

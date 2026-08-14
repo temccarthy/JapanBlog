@@ -40,6 +40,11 @@ function CommentRow({
           <p className="font-bold text-sm truncate">
             {isDeleted ? "[deleted]" : comment.authorName}
           </p>
+          {!isDeleted && comment.byAuthor && (
+            <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-brand bg-brand-tint rounded-full px-1.5 py-0.5">
+              Author
+            </span>
+          )}
           {isCollapsed && !!replyCount && (
             <span className="text-xs text-subtle shrink-0">
               ({replyCount} {replyCount === 1 ? "reply" : "replies"})

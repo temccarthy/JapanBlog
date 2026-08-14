@@ -29,6 +29,13 @@
       "when": 1786673083491,
       "tag": "0003_lethal_skin",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1786674579054,
+      "tag": "0004_steep_miracleman",
+      "breakpoints": true
     }
   ]
 }

@@ -69,6 +69,9 @@ export async function createComment(
     parentId,
     authorName: result.value.authorName,
     body: result.value.body,
+    // Stamped from the session, never trusted from the form — see the
+    // byAuthor column comment in lib/db/schema.ts.
+    byAuthor: session.role === "author",
   });
 
   revalidatePath(`/posts/${postId}`);
