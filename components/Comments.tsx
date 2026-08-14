@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteComment, markCommentUnread } from "@/lib/actions/comments";
 import { groupComments, type Comment } from "@/lib/group-comments";
@@ -159,11 +159,21 @@ export default function Comments({
   >(new Set());
   const grouped = groupComments(comments);
   const totalCount = comments.length;
-  const unreadIds = comments
-    .filter(
-      (c) => c.readAt === null && !c.byAuthor && !suppressedFromAutoRead.has(c.id),
-    )
-    .map((c) => c.id);
+  // Memoized so UnreadCommentTracker's effect (keyed on this array's
+  // identity) doesn't tear down and rebuild its IntersectionObserver on
+  // every unrelated Comments re-render (collapsing a comment, opening a
+  // reply form) — only when the comments themselves or the suppressed set
+  // actually change.
+  const unreadIds = useMemo(
+    () =>
+      comments
+        .filter(
+          (c) =>
+            c.readAt === null && !c.byAuthor && !suppressedFromAutoRead.has(c.id),
+        )
+        .map((c) => c.id),
+    [comments, suppressedFromAutoRead],
+  );
 
   function suppressFromAutoRead(id: string) {
     setSuppressedFromAutoRead((prev) => new Set(prev).add(id));

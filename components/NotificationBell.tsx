@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -42,9 +42,18 @@ export default function NotificationBell({
   // independent of the layout's own render. Still not live while sitting
   // idle on one page with no navigation — polling was considered and
   // deliberately left out.
+  // Guards against out-of-order responses: if a slow fetch from an earlier
+  // pathname resolves after a faster one from a later pathname (realistic
+  // under normal network jitter on rapid navigation), applying it last
+  // would silently overwrite fresher state with stale data. Only the
+  // response matching the most recently *started* request gets applied.
+  const fetchSeqRef = useRef(0);
   useEffect(() => {
+    const seq = ++fetchSeqRef.current;
     fetchUnreadCommentThreads()
-      .then(setThreads)
+      .then((result) => {
+        if (fetchSeqRef.current === seq) setThreads(result);
+      })
       .catch((error) => {
         console.error("Failed to refresh unread comments:", error);
       });

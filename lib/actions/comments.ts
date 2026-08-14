@@ -215,15 +215,24 @@ export async function deleteComment(commentId: string, postId: string) {
   }
 
   revalidatePath(`/posts/${postId}`);
+  // A deleted comment can be the one currently sitting unread in the bell
+  // (spec §8 success criteria: "Deleting a comment removes it from the
+  // unread list if present") — revalidatePath above only refreshes this
+  // post's own page per Next's own docs ("updates the UI immediately if
+  // viewing the affected path"), not the shared layout the bell renders
+  // in, so without this the bell keeps showing an entry whose comment (and
+  // #comment-{id} anchor, for a hard delete) no longer exists until the
+  // author's next navigation.
+  revalidateEverywhere();
 }
 
 // Purges every cached path rather than just the post the caller happened to
-// run on — necessary because, unlike deleteComment/createComment above,
-// these three actions need to refresh the notification bell, which renders
-// on every authenticated route via app/(authenticated)/layout.tsx, not just
-// one post page. Confirmed against Next's own docs
-// (node_modules/next/dist/docs/.../revalidatePath.md) as the documented way
-// to do this (009-comment-notifications/plan.md §3).
+// run on — necessary because, unlike createComment above, every action
+// below (and deleteComment above) needs to refresh the notification bell,
+// which renders on every authenticated route via
+// app/(authenticated)/layout.tsx, not just one post page. Confirmed against
+// Next's own docs (node_modules/next/dist/docs/.../revalidatePath.md) as
+// the documented way to do this (009-comment-notifications/plan.md §3).
 function revalidateEverywhere() {
   revalidatePath("/", "layout");
 }
