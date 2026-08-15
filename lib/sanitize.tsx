@@ -148,11 +148,11 @@ function PhotoLink({
             without it, a photo link looks like any other hyperlink, and
             readers unfamiliar with the site have no way to tell it won't
             navigate away. The icon needs no explanation to recognize. */}
+        {children}
         <ImageIcon
           aria-hidden="true"
-          className="inline-block size-3.5 -mt-0.5 mr-0.5 align-middle"
+          className="inline-block size-3.5 -mt-0.5 ml-0.5 align-middle"
         />
-        {children}
       </span>
       {/* Hover-only preview — there's no hover on touch, so on mobile this
           never shows and a tap goes straight to the click handler above.
