@@ -6,7 +6,7 @@ As the timeline grows past a handful of posts, readers need more than a single n
 
 ## 2. Goals
 <!-- The handful of outcomes that matter, as capabilities not tasks. -->
-- Readers can sort the timeline by date (newest first, the current default) or alphabetically by title.
+- Readers can sort the timeline by date, newest first (the current default) or oldest first.
 - Readers can search posts by keyword and see only matching results.
 - Readers see a clear message when a search matches nothing, instead of a blank list.
 - Long timelines are broken into pages so browsing stays fast and manageable.
@@ -20,7 +20,7 @@ As the timeline grows past a handful of posts, readers need more than a single n
 
 ## 4. User Scenarios
 <!-- Short narratives: "As a ___, I ___." -->
-- As a reader, I switch the timeline from newest-first to alphabetical-by-title and see the order update.
+- As a reader, I switch the timeline from newest-first to oldest-first and see the order update.
 - As a reader, I type a keyword into search and see only posts matching it.
 - As a reader, I search for something that doesn't match any post and see a clear "no posts found" message rather than an empty screen.
 - As a reader, I browse past the first page of the timeline and can move to the next page and back.
@@ -32,13 +32,14 @@ As the timeline grows past a handful of posts, readers need more than a single n
 <!-- sorting -->
 The system must
 - allow readers to sort the timeline by publish date, newest first (default)
-- allow readers to sort the timeline alphabetically by title
+- allow readers to sort the timeline by publish date, oldest first
 
 <!-- search -->
 The system must
 - allow readers to search posts by keyword
 - match search keywords against post titles and body text
 - perform matching case-insensitively
+- show a text excerpt from the post body when a post matches on body text but not on its title, so the reader can see why it matched
 - display a clear message when a search returns no matching posts
 
 <!-- paging -->
@@ -63,6 +64,7 @@ No new entities. Sorting, search, and paging are all derived views over existing
 
 ## 9. Open Questions
 <!-- Anything genuinely undecided. -->
-- What page size? (e.g. 10, 20, 25 posts per page)
-- Should sort/search/page state live in the URL (query params) so a given view is shareable via link, consistent with 001's link-sharing goal?
-- Does search need a minimum query length, or debounce, to avoid searching on every keystroke?
+Resolved in [plan.md](plan.md):
+- Page size: 20 posts per page.
+- Sort/search/page state lives in the URL as query params (`?sort=old&q=kyoto&page=2`), so any view is shareable via link, consistent with 001's link-sharing goal.
+- No minimum query length. Search input is debounced client-side (300ms) before it updates the URL/re-queries, so it doesn't fire on every keystroke.

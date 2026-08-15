@@ -1,13 +1,17 @@
 import Link from "next/link";
-import { desc, isNotNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
-import { posts } from "@/lib/db/schema";
 import { getSession } from "@/lib/session";
-import { getRepresentativePhotosByPost } from "@/lib/posts";
+import {
+  getRepresentativePhotosByPost,
+  getTimelinePosts,
+  parseTimelineParams,
+} from "@/lib/posts";
 import PostImage from "@/components/PostImage";
 import NewPostButton from "@/components/NewPostButton";
 import PhotoCountBadge from "@/components/PhotoCountBadge";
+import TimelineControls from "@/components/TimelineControls";
+import Pagination from "@/components/Pagination";
+import SearchSnippet from "@/components/SearchSnippet";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
 
 // Without a dynamic API (cookies/headers), Next statically prerenders this
@@ -15,7 +19,11 @@ import { placeholderGradientFor } from "@/lib/placeholderGradient";
 // has to reflect newly published posts without a redeploy.
 export const dynamic = "force-dynamic";
 
-export default async function TimelinePage() {
+export default async function TimelinePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sort?: string; q?: string; page?: string }>;
+}) {
   // Independently re-verifies a session here (not just proxy.ts's guard) —
   // this is the page proxy.ts's own gate exists to protect, so it gets the
   // same defense-in-depth every role-dependent entry point has, per
@@ -26,11 +34,9 @@ export default async function TimelinePage() {
   }
   const isAuthor = session.role === "author";
 
-  const publishedPosts = await db
-    .select()
-    .from(posts)
-    .where(isNotNull(posts.publishedAt))
-    .orderBy(desc(posts.publishedAt));
+  const parsedParams = parseTimelineParams(await searchParams);
+  const { posts: publishedPosts, page, totalPages, totalCount } =
+    await getTimelinePosts(parsedParams);
 
   const { photoByPost: representativePhotoByPost, countByPost: photoCountByPost } =
     await getRepresentativePhotosByPost(publishedPosts.map((post) => post.id));
@@ -41,8 +47,12 @@ export default async function TimelinePage() {
     <main className="mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
       {isAuthor && <NewPostButton variant="fab" />}
 
-      {publishedPosts.length === 0 && (
-        <p className="text-subtle">No posts yet.</p>
+      <TimelineControls sort={parsedParams.sort} q={parsedParams.q} />
+
+      {totalCount === 0 && (
+        <p className="text-subtle">
+          {parsedParams.q ? `No posts match "${parsedParams.q}".` : "No posts yet."}
+        </p>
       )}
 
       {featured && (
@@ -70,6 +80,14 @@ export default async function TimelinePage() {
             <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
               {featured.title}
             </h1>
+            {featured.searchSnippet && parsedParams.q && (
+              <SearchSnippet
+                snippet={featured.searchSnippet}
+                query={parsedParams.q}
+                className="text-sm text-white/80 line-clamp-2 mt-1"
+                matchClassName="text-white"
+              />
+            )}
           </div>
           <PhotoCountBadge count={photoCountByPost.get(featured.id) ?? 0} />
         </Link>
@@ -100,6 +118,9 @@ export default async function TimelinePage() {
                     <p className="text-sm text-subtle">
                       {post.publishedAt?.toLocaleDateString()}
                     </p>
+                    {post.searchSnippet && parsedParams.q && (
+                      <SearchSnippet snippet={post.searchSnippet} query={parsedParams.q} />
+                    )}
                   </div>
                 </Link>
               </li>
@@ -107,6 +128,13 @@ export default async function TimelinePage() {
           })}
         </ul>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        sort={parsedParams.sort}
+        q={parsedParams.q}
+      />
     </main>
   );
 }

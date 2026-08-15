@@ -1,7 +1,11 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { photos, posts } from "@/lib/db/schema";
+import { buildSnippet, TIMELINE_PAGE_SIZE, type TimelineParams } from "@/lib/timeline";
+
+export { parseTimelineParams, TIMELINE_PAGE_SIZE } from "@/lib/timeline";
+export type { TimelineParams, TimelineSort } from "@/lib/timeline";
 
 export async function getPostOrNotFound(id: string) {
   const [post] = await db.select().from(posts).where(eq(posts.id, id));
@@ -43,4 +47,66 @@ export async function getRepresentativePhotosByPost(postIds: string[]) {
   }
 
   return { photoByPost, countByPost };
+}
+
+export type TimelinePost = typeof posts.$inferSelect & {
+  searchSnippet?: string;
+};
+
+// Owns the query-building for the timeline: filtering (publish state +
+// optional keyword search over title/body), sorting, and paging, plus the
+// count() needed to clamp an out-of-range `page` and render "Page X of Y".
+// A stale bookmarked page link should still land somewhere useful rather
+// than erroring or rendering empty.
+export async function getTimelinePosts(params: TimelineParams): Promise<{
+  posts: TimelinePost[];
+  page: number;
+  totalPages: number;
+  totalCount: number;
+}> {
+  const { sort, q, page: requestedPage } = params;
+
+  const whereClause = q
+    ? and(
+        isNotNull(posts.publishedAt),
+        or(ilike(posts.title, `%${q}%`), ilike(posts.body, `%${q}%`)),
+      )
+    : isNotNull(posts.publishedAt);
+
+  const [{ count: totalCount }] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(posts)
+    .where(whereClause);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(Number(totalCount) / TIMELINE_PAGE_SIZE),
+  );
+  const page = Math.min(requestedPage, totalPages);
+
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(whereClause)
+    .orderBy(sort === "old" ? asc(posts.publishedAt) : desc(posts.publishedAt))
+    .limit(TIMELINE_PAGE_SIZE)
+    .offset((page - 1) * TIMELINE_PAGE_SIZE);
+
+  // Snippets only matter for body-only matches — a title match is already
+  // visible on the card, so there's nothing useful to excerpt.
+  const withSnippets: TimelinePost[] = q
+    ? rows.map((post) => {
+        const matchesTitle = post.title.toLowerCase().includes(q.toLowerCase());
+        if (matchesTitle) return post;
+        const searchSnippet = buildSnippet(post.body, q);
+        return searchSnippet ? { ...post, searchSnippet } : post;
+      })
+    : rows;
+
+  return {
+    posts: withSnippets,
+    page,
+    totalPages,
+    totalCount: Number(totalCount),
+  };
 }
