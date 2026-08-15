@@ -3,12 +3,21 @@
 import { useImperativeHandle, useRef, useState, type Ref, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-// Fixed-duration slide used for any programmatic navigation (arrow
-// buttons, keyboard) on both mobile and desktop. A finger drag ignores
-// this entirely and follows the touch 1:1 in real time; this duration
-// only kicks in once the finger lifts, to finish or cancel the swipe
-// already in motion.
-const SLIDE_MS = 300;
+// A finger drag ignores both of these entirely and follows the touch 1:1
+// in real time — they only ever apply once the finger lifts (or a button/
+// key fires), to finish, cancel, or perform a slide.
+//
+// A released drag already has velocity, so a deceleration curve (fast
+// start, easing to a stop) carries that momentum smoothly, the way iOS
+// Photos/Google Photos settle a fling.
+const DRAG_SETTLE_MS = 380;
+const DRAG_SETTLE_EASING = "cubic-bezier(0.16, 1, 0.3, 1)";
+// A button/keyboard nav starts from a dead stop, with no momentum to
+// carry — the same deceleration curve applied there reads as an abrupt
+// jump (it starts at full speed instantly). A gentler, slightly slower
+// ease-in-out ramps up before easing back down instead.
+const NAV_SLIDE_MS = 450;
+const NAV_SLIDE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
 // Drag past this fraction of the stage's width commits the swipe to the
 // next/previous photo; short of it, the drag springs back to center.
 const COMMIT_FRACTION = 0.3;
@@ -55,9 +64,12 @@ export default function SwipeableStage({
   // to apply the CSS transition, and to block re-entrant navigation
   // until it finishes.
   const [settling, setSettling] = useState(false);
+  // Which easing/duration the in-flight settle animation should use —
+  // set alongside `settling` so the render below doesn't have to guess.
+  const [settleKind, setSettleKind] = useState<"drag" | "nav">("nav");
   const pendingDelta = useRef<-1 | 1 | 0>(0);
 
-  function commit(delta: -1 | 1 | 0) {
+  function commit(delta: -1 | 1 | 0, kind: "drag" | "nav") {
     const width = stageRef.current?.clientWidth ?? 0;
     const target = delta === 0 ? 0 : -delta * width;
     if (target === dragPx) {
@@ -71,6 +83,7 @@ export default function SwipeableStage({
       return;
     }
     pendingDelta.current = delta;
+    setSettleKind(kind);
     setSettling(true);
     setDragPx(target);
   }
@@ -89,7 +102,7 @@ export default function SwipeableStage({
   useImperativeHandle(ref, () => ({
     slideTo(delta: -1 | 1) {
       if (!navEnabled || dragging || settling) return;
-      commit(delta);
+      commit(delta, "nav");
     },
   }));
 
@@ -110,7 +123,7 @@ export default function SwipeableStage({
             setDragging(false);
             const width = stageRef.current?.clientWidth ?? 0;
             const pastThreshold = Math.abs(dragPx) > width * COMMIT_FRACTION;
-            commit(pastThreshold ? (dragPx > 0 ? -1 : 1) : 0);
+            commit(pastThreshold ? (dragPx > 0 ? -1 : 1) : 0, "drag");
           },
         }
       : {};
@@ -123,7 +136,11 @@ export default function SwipeableStage({
           width: "300%",
           transform: `translateX(calc(-100%/3 + ${dragPx}px))`,
           transition:
-            settling && !dragging ? `transform ${SLIDE_MS}ms ease-out` : "none",
+            settling && !dragging
+              ? settleKind === "drag"
+                ? `transform ${DRAG_SETTLE_MS}ms ${DRAG_SETTLE_EASING}`
+                : `transform ${NAV_SLIDE_MS}ms ${NAV_SLIDE_EASING}`
+              : "none",
         }}
         onTransitionEnd={handleTransitionEnd}
       >
