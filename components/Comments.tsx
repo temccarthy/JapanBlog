@@ -29,6 +29,12 @@ function CommentRow({
   const isDeleted = comment.deletedAt !== null;
   const canMarkUnread =
     isAuthor && !isDeleted && !comment.byAuthor && comment.readAt !== null;
+  // A "[deleted]" comment only stuck around because it had replies at the
+  // time it was deleted (see deleteComment in lib/actions/comments.ts) — if
+  // those replies are since gone too, there's nothing left to preserve it
+  // for, so it's still eligible for the same delete action (which hard-
+  // deletes once replyCount is 0).
+  const canDelete = isAuthor && (!isDeleted || (replyCount ?? 0) === 0);
   const router = useRouter();
   const [, startTransition] = useTransition();
 
@@ -90,7 +96,7 @@ function CommentRow({
               Mark unread
             </button>
           )}
-          {isAuthor && !isDeleted && (
+          {canDelete && (
             <form
               action={deleteComment.bind(null, comment.id, postId)}
               onSubmit={(e) => {

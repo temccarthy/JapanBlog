@@ -18,7 +18,7 @@ I'm Tim, currently an Assistant Language Teacher (ALT) on the JET Programme livi
 This website is meant to serve as a blog of my time here, while also allowing me to continue working on my development skills.
 If you have any questions or comments, site feedback, or just wanna chat, you can reach out via:
 
-Email: ${email}
+Email: [${email}](mailto:${email})
 
 US phone number (still works): ${usPhone}
 
