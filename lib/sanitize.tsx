@@ -2,6 +2,7 @@ import Image from "next/image";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+import { ImageIcon } from "@/components/icons";
 
 // Extends the default allowlist so `[caption](photo:2)` links (see
 // PhotoLink below) survive sanitization — rehype-sanitize otherwise
@@ -143,6 +144,14 @@ function PhotoLink({
         // paragraph that runs through one of these links.
         className="select-text cursor-pointer font-semibold text-brand underline decoration-brand/40 underline-offset-2 transition-colors hover:text-brand-dark"
       >
+        {/* Signals "this opens a photo" independent of the link text —
+            without it, a photo link looks like any other hyperlink, and
+            readers unfamiliar with the site have no way to tell it won't
+            navigate away. The icon needs no explanation to recognize. */}
+        <ImageIcon
+          aria-hidden="true"
+          className="inline-block size-3.5 -mt-0.5 mr-0.5 align-middle"
+        />
         {children}
       </span>
       {/* Hover-only preview — there's no hover on touch, so on mobile this

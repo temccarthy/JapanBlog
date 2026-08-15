@@ -65,23 +65,13 @@ export default function PhotoLightbox({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/95 flex flex-col" {...swipeHandlers}>
-      <div className="flex items-center justify-between px-4 py-3 shrink-0">
-        {canNavigate ? (
+      {canNavigate && (
+        <div className="flex items-center justify-center px-4 py-3 shrink-0">
           <p className="text-white/80 text-sm font-semibold tabular-nums">
             {index + 1} / {photos.length}
           </p>
-        ) : (
-          <span />
-        )}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="size-10 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center"
-        >
-          <CloseIcon className="size-5" />
-        </button>
-      </div>
+        </div>
+      )}
 
       <div
         className="relative flex-1 overflow-hidden cursor-zoom-in"
@@ -132,6 +122,26 @@ export default function PhotoLightbox({
           </button>
         </>
       )}
+
+      {/* Bottom, not a top corner, and labeled, not just an icon: a
+          reachable-by-thumb, self-explanatory close button beats a small X
+          a reader has to notice and stretch for — the goal is a reader
+          unfamiliar with photo viewers still finds their way out
+          immediately. safe-area-inset-bottom keeps it clear of iOS's home
+          indicator. */}
+      <div
+        className="shrink-0 px-4 pt-3 flex justify-center"
+        style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-full max-w-xs flex items-center justify-center gap-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white font-semibold py-3"
+        >
+          <CloseIcon className="size-5" />
+          Close
+        </button>
+      </div>
     </div>
   );
 }
