@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { useSwipeNav } from "@/lib/useSwipeNav";
+import SwipeableStage, { type SwipeableStageHandle } from "@/components/SwipeableStage";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -23,15 +23,9 @@ export default function PhotoLightbox({
   const [index, setIndex] = useState(initialIndex);
   const [zoomed, setZoomed] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
+  const stageRef = useRef<SwipeableStageHandle>(null);
 
   const canNavigate = photos.length > 1;
-
-  function go(delta: -1 | 1) {
-    setZoomed(false);
-    setIndex((current) => (current + delta + photos.length) % photos.length);
-  }
-
-  const swipeHandlers = useSwipeNav(go, canNavigate && !zoomed);
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -43,13 +37,13 @@ export default function PhotoLightbox({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft" && canNavigate) go(-1);
-      if (e.key === "ArrowRight" && canNavigate) go(1);
+      if (e.key === "ArrowLeft") stageRef.current?.slideTo(-1);
+      if (e.key === "ArrowRight") stageRef.current?.slideTo(1);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canNavigate]);
+  }, []);
 
   function toggleZoom(e: React.MouseEvent<HTMLDivElement>) {
     if (!zoomed) {
@@ -61,10 +55,8 @@ export default function PhotoLightbox({
     setZoomed((z) => !z);
   }
 
-  const photo = photos[index];
-
   return (
-    <div className="fixed inset-0 z-50 bg-black/95 flex flex-col" {...swipeHandlers}>
+    <div className="fixed inset-0 z-50 bg-black/95 flex flex-col">
       {canNavigate && (
         <div className="flex items-center justify-center px-4 py-3 shrink-0">
           <p className="text-white/80 text-sm font-semibold tabular-nums">
@@ -73,28 +65,45 @@ export default function PhotoLightbox({
         </div>
       )}
 
-      <div
-        className="relative flex-1 overflow-hidden cursor-zoom-in"
-        style={zoomed ? { cursor: "zoom-out" } : undefined}
-        onClick={toggleZoom}
-      >
-        <div
-          className="absolute inset-0 transition-transform duration-300 ease-out"
-          style={{
-            transform: zoomed ? `scale(${ZOOM_SCALE})` : "scale(1)",
-            transformOrigin: origin,
-          }}
-        >
-          <Image
-            src={photo.blobUrl}
-            alt=""
-            fill
-            sizes="100vw"
-            className="object-contain"
-            unoptimized
-          />
-        </div>
-      </div>
+      <SwipeableStage
+        className="relative flex-1"
+        index={index}
+        count={photos.length}
+        onIndexChange={(i) => {
+          setZoomed(false);
+          setIndex(i);
+        }}
+        navEnabled={canNavigate}
+        dragEnabled={canNavigate && !zoomed}
+        ref={stageRef}
+        renderSlide={(i) => {
+          const isActive = i === index;
+          return (
+            <div
+              className="relative size-full"
+              style={{ cursor: isActive && zoomed ? "zoom-out" : "zoom-in" }}
+              onClick={isActive ? toggleZoom : undefined}
+            >
+              <div
+                className="absolute inset-0 transition-transform duration-300 ease-out"
+                style={{
+                  transform: isActive && zoomed ? `scale(${ZOOM_SCALE})` : "scale(1)",
+                  transformOrigin: isActive ? origin : "50% 50%",
+                }}
+              >
+                <Image
+                  src={photos[i].blobUrl}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  className="object-contain"
+                  unoptimized
+                />
+              </div>
+            </div>
+          );
+        }}
+      />
 
       {canNavigate && (
         <>
@@ -102,7 +111,7 @@ export default function PhotoLightbox({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              go(-1);
+              stageRef.current?.slideTo(-1);
             }}
             aria-label="Previous photo"
             className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 size-11 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center"
@@ -113,7 +122,7 @@ export default function PhotoLightbox({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              go(1);
+              stageRef.current?.slideTo(1);
             }}
             aria-label="Next photo"
             className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 size-11 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center"

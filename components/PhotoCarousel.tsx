@@ -1,10 +1,10 @@
 "use client";
 
-import { useImperativeHandle, useState, type Ref, type ReactNode } from "react";
+import { useImperativeHandle, useRef, useState, type Ref, type ReactNode } from "react";
 import PostImage from "@/components/PostImage";
 import PhotoLightbox from "@/components/PhotoLightbox";
+import SwipeableStage, { type SwipeableStageHandle } from "@/components/SwipeableStage";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
-import { useSwipeNav } from "@/lib/useSwipeNav";
 import { cn } from "@/lib/cn";
 import { ChevronLeftIcon, ChevronRightIcon, ZoomInIcon } from "@/components/icons";
 
@@ -35,6 +35,7 @@ export default function PhotoCarousel({
 }) {
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const stageRef = useRef<SwipeableStageHandle>(null);
 
   useImperativeHandle(
     ref,
@@ -51,37 +52,53 @@ export default function PhotoCarousel({
   const hasPhotos = photos.length > 0;
   const canNavigate = photos.length > 1;
 
-  function go(delta: number) {
-    setIndex((current) => (current + delta + photos.length) % photos.length);
-  }
-
-  const swipeHandlers = useSwipeNav(go, canNavigate);
-
   return (
     <div
       className={`group relative ${heightClass} rounded-2xl overflow-hidden bg-shell`}
-      {...swipeHandlers}
     >
       {hasPhotos ? (
         <>
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(true)}
-            aria-label="View photo fullscreen"
-            className="absolute inset-0 z-[1] cursor-zoom-in"
-          >
-            {/* Only the active photo is ever mounted — all of `photos`
-                stacked with opacity toggling (the previous approach) put
-                every image in the same on-screen rect, so Next's
-                viewport-based lazy loading treated all of them as visible
-                and fetched the whole gallery on mount regardless of which
-                one was showing. */}
-            <PostImage
-              key={photos[index].id}
-              src={photos[index].blobUrl}
-              sizes="(max-width: 768px) 100vw, 1152px"
-            />
-          </button>
+          <SwipeableStage
+            className="absolute inset-0 z-[1]"
+            index={index}
+            count={photos.length}
+            onIndexChange={setIndex}
+            navEnabled={canNavigate}
+            dragEnabled={canNavigate}
+            ref={stageRef}
+            renderSlide={(i) => {
+              const image = (
+                // Only the active photo is ever mounted at full quality —
+                // all of `photos` stacked with opacity toggling (the
+                // original approach) put every image in the same
+                // on-screen rect, so Next's viewport-based lazy loading
+                // treated all of them as visible and fetched the whole
+                // gallery on mount regardless of which one was showing.
+                // The neighbor slides here are only ever partially
+                // visible mid-drag, so loading them isn't the same cost.
+                <PostImage
+                  src={photos[i].blobUrl}
+                  sizes="(max-width: 768px) 100vw, 1152px"
+                />
+              );
+              // Only the active slide is a real, focusable control — a
+              // button on every slide would give screen readers/tab order
+              // three identically-labeled "View photo fullscreen" buttons,
+              // two of which silently do nothing when activated.
+              return i === index ? (
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  aria-label="View photo fullscreen"
+                  className="relative block size-full cursor-zoom-in"
+                >
+                  {image}
+                </button>
+              ) : (
+                <div className="relative size-full">{image}</div>
+              );
+            }}
+          />
           <div className="absolute top-3 right-3 z-[1] size-9 rounded-full bg-white/0 md:group-hover:bg-white/90 text-transparent md:group-hover:text-brand-dark transition-colors flex items-center justify-center pointer-events-none">
             <ZoomInIcon className="size-[18px]" />
           </div>
@@ -96,7 +113,7 @@ export default function PhotoCarousel({
         <>
           <button
             type="button"
-            onClick={() => go(-1)}
+            onClick={() => stageRef.current?.slideTo(-1)}
             aria-label="Previous photo"
             className="absolute left-3 top-1/2 -translate-y-1/2 z-[2] size-9 md:size-11 rounded-full bg-white/90 hover:bg-white text-brand-dark transition-colors flex items-center justify-center"
           >
@@ -104,7 +121,7 @@ export default function PhotoCarousel({
           </button>
           <button
             type="button"
-            onClick={() => go(1)}
+            onClick={() => stageRef.current?.slideTo(1)}
             aria-label="Next photo"
             className="absolute right-3 top-1/2 -translate-y-1/2 z-[2] size-9 md:size-11 rounded-full bg-white/90 hover:bg-white text-brand-dark transition-colors flex items-center justify-center"
           >
