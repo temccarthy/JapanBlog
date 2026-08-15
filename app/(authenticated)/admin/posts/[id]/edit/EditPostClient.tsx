@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import EditPostForm from "./EditPostForm";
+import { useRef, useState } from "react";
+import EditPostForm, { type EditPostFormHandle } from "./EditPostForm";
 import PhotoManager, { type Photo } from "./PhotoManager";
 
 // Holds the one thing EditPostForm and PhotoManager both need: the current
@@ -25,10 +25,12 @@ export default function EditPostClient({
   photos: Photo[];
 }) {
   const [photos, setPhotos] = useState(initialPhotos);
+  const formRef = useRef<EditPostFormHandle>(null);
 
   return (
     <>
       <EditPostForm
+        ref={formRef}
         postId={postId}
         title={title}
         body={body}
@@ -39,7 +41,13 @@ export default function EditPostClient({
 
       <div className="mt-8 pt-6 border-t border-line">
         <h2 className="text-lg font-extrabold mb-4">Photos</h2>
-        <PhotoManager key={postId} postId={postId} photos={photos} setPhotos={setPhotos} />
+        <PhotoManager
+          key={postId}
+          postId={postId}
+          photos={photos}
+          setPhotos={setPhotos}
+          onLinkPhoto={(photoIndex) => formRef.current?.insertPhotoLink(photoIndex)}
+        />
       </div>
     </>
   );

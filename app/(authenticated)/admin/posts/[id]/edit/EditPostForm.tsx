@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { flushSync } from "react-dom";
 import {
   saveOrPublishPost,
   type SavePostState,
@@ -12,6 +13,14 @@ import SanitizedMarkdown, { type MarkdownPhoto } from "@/lib/sanitize";
 import { cn } from "@/lib/cn";
 
 const initialState: SavePostState = {};
+
+// Exposed to EditPostClient so PhotoManager's per-photo "insert link"
+// button (which lives in a sibling component, not this one) can reach
+// into the body textarea without lifting its value all the way up —
+// EditPostForm stays the sole owner of bodyValue/tab state.
+export interface EditPostFormHandle {
+  insertPhotoLink: (photoIndex: number) => void;
+}
 
 const fieldClass =
   "rounded-xl border-2 border-line px-4 py-3 w-full outline-none focus:border-brand";
@@ -29,6 +38,7 @@ function normalizeNewlines(value: string) {
 }
 
 export default function EditPostForm({
+  ref,
   postId,
   title,
   body,
@@ -36,6 +46,7 @@ export default function EditPostForm({
   skipNotification,
   photos,
 }: {
+  ref?: Ref<EditPostFormHandle>;
   postId: string;
   title: string;
   body: string;
@@ -96,6 +107,90 @@ export default function EditPostForm({
 
   useUnsavedChangesGuard(dirty);
 
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // A one-shot undo for the last photo-link insertion, deliberately NOT
+  // built on the textarea's native undo stack (document.execCommand
+  // insertText, tried first): Firefox doesn't reliably hand Ctrl+Z for a
+  // plain <textarea> to the field's own edit history the way it does for
+  // contentEditable, so that approach silently didn't work there. This
+  // snapshot-based version works identically in every browser because it
+  // doesn't depend on browser undo internals at all — cursor is where the
+  // link was inserted, so undo can restore focus there too.
+  const [pendingUndo, setPendingUndo] = useState<{ value: string; cursor: number } | null>(
+    null,
+  );
+
+  function undoLastPhotoLink() {
+    if (!pendingUndo) return;
+    const { value, cursor } = pendingUndo;
+    flushSync(() => {
+      setBodyValue(value);
+      setPendingUndo(null);
+    });
+    const el = textareaRef.current;
+    if (el) {
+      el.focus();
+      el.setSelectionRange(cursor, cursor);
+    }
+  }
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      // Wraps the current selection as [caption](photo:N), or inserts a
+      // placeholder caption at the cursor when nothing's selected — either
+      // way it leaves the caption text selected afterward so typing over
+      // it renames it in place.
+      insertPhotoLink(photoIndex: number) {
+        const el = textareaRef.current;
+        if (!el) return;
+
+        // flushSync forces the tab switch to actually land in the DOM
+        // before anything below runs — focus() is a silent no-op on a
+        // still-display:none textarea, which is what the Preview tab does
+        // to this element.
+        flushSync(() => setTab("write"));
+        el.focus();
+
+        // Captured up front, before anything below mutates el.value — this
+        // is exactly the pre-insertion snapshot undoLastPhotoLink restores.
+        const originalValue = el.value;
+        const start = el.selectionStart ?? originalValue.length;
+        const end = el.selectionEnd ?? originalValue.length;
+        const selected = originalValue.slice(start, end);
+        const caption = selected || "photo";
+        const linkText = `[${caption}](photo:${photoIndex + 1})`;
+
+        const before = originalValue.slice(0, start);
+        const after = originalValue.slice(end);
+        // Only pad the no-selection (placeholder-caption) case — wrapping
+        // an actual selection never adds characters outside its own
+        // boundaries, so the surrounding spacing was already correct.
+        // Without this, inserting at a cursor sitting right after a word
+        // (or before one) glued the new link straight onto it.
+        const leadingSpace = !selected && before.length > 0 && !/\s$/.test(before) ? " " : "";
+        const trailingSpace = !selected && after.length > 0 && !/^\s/.test(after) ? " " : "";
+        const textToInsert = `${leadingSpace}${linkText}${trailingSpace}`;
+        const newValue = before + textToInsert + after;
+
+        flushSync(() => {
+          setBodyValue(newValue);
+          setPendingUndo({ value: originalValue, cursor: start });
+        });
+
+        if (selected) {
+          const cursor = start + textToInsert.length;
+          el.setSelectionRange(cursor, cursor);
+        } else {
+          const captionStart = start + leadingSpace.length + 1; // past the opening "["
+          el.setSelectionRange(captionStart, captionStart + caption.length);
+        }
+      },
+    }),
+    [],
+  );
+
   return (
     // Save and Publish are the same action, distinguished by which
     // button's name="intent" value gets included in the submitted
@@ -151,12 +246,40 @@ export default function EditPostForm({
             form field, so removing it from the DOM would submit an empty
             body on Save/Publish if the author forgets to switch back. */}
         <textarea
+          ref={textareaRef}
           name="body"
           value={bodyValue}
-          onChange={(e) => setBodyValue(e.target.value)}
+          onChange={(e) => {
+            setBodyValue(e.target.value);
+            // Any further real typing retires the photo-link undo — a
+            // later Ctrl+Z here should mean "undo what I just typed"
+            // (ordinary browser/native behavior for genuine keystrokes,
+            // untouched by any of this), not "re-remove that old link."
+            setPendingUndo(null);
+          }}
+          onKeyDown={(e) => {
+            const isUndoShortcut =
+              (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z";
+            if (isUndoShortcut && pendingUndo) {
+              e.preventDefault();
+              undoLastPhotoLink();
+            }
+          }}
           rows={16}
           className={cn(`${fieldClass} font-mono text-sm`, tab !== "write" && "hidden")}
         />
+        {pendingUndo && (
+          <div className="flex items-center gap-2 text-sm text-brand-dark bg-brand-tint rounded-lg px-3 py-2">
+            <span>Photo link added.</span>
+            <button
+              type="button"
+              onClick={undoLastPhotoLink}
+              className="font-bold underline underline-offset-2 hover:text-brand"
+            >
+              Undo
+            </button>
+          </div>
+        )}
         {/* No overflow-y-auto on this box: that would force it into a
             clipping container on both axes, cutting off the photo-link
             hover preview (lib/sanitize.tsx's PhotoLink), which pops

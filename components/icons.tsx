@@ -124,6 +124,16 @@ export function FileIcon(props: IconProps) {
   );
 }
 
+export function LinkIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M9.5 14.5 14.5 9.5" />
+      <path d="M11 6.5 12.6 4.9a3.5 3.5 0 0 1 4.95 4.95L16 11.4" />
+      <path d="M13 17.5 11.4 19.1a3.5 3.5 0 0 1-4.95-4.95L8 12.6" />
+    </Icon>
+  );
+}
+
 export function PlusIcon(props: IconProps) {
   return (
     <Icon strokeWidth={2.4} {...props}>

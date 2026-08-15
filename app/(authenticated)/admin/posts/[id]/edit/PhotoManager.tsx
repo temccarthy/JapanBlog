@@ -24,7 +24,7 @@ import { insertPhoto, reorderPhotos, deletePhoto } from "@/lib/actions/photos";
 import { describeMutationError } from "@/lib/mutation-error";
 import PostImage from "@/components/PostImage";
 import FormError from "@/components/FormError";
-import { CloseIcon } from "@/components/icons";
+import { CloseIcon, LinkIcon } from "@/components/icons";
 
 export interface Photo {
   id: string;
@@ -53,10 +53,15 @@ export default function PhotoManager({
   postId,
   photos,
   setPhotos,
+  onLinkPhoto,
 }: {
   postId: string;
   photos: Photo[];
   setPhotos: Dispatch<SetStateAction<Photo[]>>;
+  // Reaches into EditPostForm's body textarea (a sibling, not an ancestor
+  // of this component) to insert [selection](photo:N) — see
+  // EditPostClient, which owns the ref this ultimately calls.
+  onLinkPhoto: (photoIndex: number) => void;
 }) {
   // reorder/delete/insert all update `photos` directly and immediately,
   // since we always know the resulting state ourselves. Deliberately NOT
@@ -215,6 +220,7 @@ export default function PhotoManager({
                 photo={photo}
                 number={index + 1}
                 onDelete={() => handleDelete(photo.id)}
+                onLink={() => onLinkPhoto(index)}
               />
             ))}
           </div>
@@ -223,9 +229,11 @@ export default function PhotoManager({
 
       {photos.length > 0 && (
         <p className="text-xs text-subtle">
-          Reference a photo from the post body by its number above, e.g.{" "}
-          <code className="font-mono">[see photo](photo:1)</code>. Reordering
-          photos changes their numbers.
+          Select text in the body above, then click{" "}
+          <LinkIcon className="inline-block size-3 -mt-0.5" /> on a photo to
+          link it there — or write{" "}
+          <code className="font-mono">[caption](photo:1)</code> by hand.
+          Reordering photos changes their numbers.
         </p>
       )}
 
@@ -272,10 +280,12 @@ function SortablePhoto({
   photo,
   number,
   onDelete,
+  onLink,
 }: {
   photo: Photo;
   number: number;
   onDelete: () => void;
+  onLink: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: photo.id });
@@ -310,6 +320,19 @@ function SortablePhoto({
         className="absolute top-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-red-600 hover:text-red-700 hover:bg-white transition-colors"
       >
         <CloseIcon className="size-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onLink();
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        aria-label={`Insert link to photo ${number}`}
+        title={`Insert link to photo ${number}`}
+        className="absolute bottom-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-brand hover:text-brand-dark hover:bg-white transition-colors"
+      >
+        <LinkIcon className="size-3.5" />
       </button>
     </div>
   );
