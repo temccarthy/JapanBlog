@@ -29,6 +29,7 @@ import { CloseIcon, LinkIcon } from "@/components/icons";
 export interface Photo {
   id: string;
   blobUrl: string;
+  thumbUrl: string | null;
   position: number;
 }
 
@@ -95,20 +96,26 @@ export default function PhotoManager({
   async function runJob(job: UploadJob) {
     updateJob(job.jobId, { status: "encoding", error: undefined });
     try {
-      const encoded = await reEncodePhoto(job.file);
+      const { full, thumb } = await reEncodePhoto(job.file);
 
       updateJob(job.jobId, { status: "uploading" });
-      const result = await upload(`${postId}/${job.jobId}.jpg`, encoded, {
-        access: "public",
-        handleUploadUrl: "/api/photos/upload",
-      });
+      const [fullResult, thumbResult] = await Promise.all([
+        upload(`${postId}/${job.jobId}.jpg`, full, {
+          access: "public",
+          handleUploadUrl: "/api/photos/upload",
+        }),
+        upload(`${postId}/${job.jobId}-thumb.jpg`, thumb, {
+          access: "public",
+          handleUploadUrl: "/api/photos/upload",
+        }),
+      ]);
 
       updateJob(job.jobId, { status: "saving" });
       // Queued (not called directly): encoding/uploading stay parallel
       // across jobs, but the DB insert itself is serialized against every
       // other insert/reorder/delete so it can't race on position.
       const insertion = mutationQueueRef.current.then(() =>
-        insertPhoto(postId, result.url),
+        insertPhoto(postId, fullResult.url, thumbResult.url),
       );
       mutationQueueRef.current = insertion.catch(() => {});
       const photo = await insertion;
@@ -303,7 +310,7 @@ function SortablePhoto({
       className="relative aspect-square rounded-xl overflow-hidden border border-line touch-none cursor-grab active:cursor-grabbing"
     >
       <PostImage
-        src={photo.blobUrl}
+        src={photo.thumbUrl ?? photo.blobUrl}
         sizes="(max-width: 640px) 33vw, 200px"
       />
       <span className="absolute top-1 left-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-xs font-bold text-ink">

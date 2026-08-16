@@ -44,6 +44,10 @@ export const photos = pgTable("photos", {
     .notNull()
     .references(() => posts.id, { onDelete: "cascade" }),
   blobUrl: text("blob_url").notNull(),
+  // Nullable: photos uploaded before this column existed have no
+  // thumbnail and fall back to blobUrl at every read site — not worth a
+  // backfill migration for a handful of old photos.
+  thumbUrl: text("thumb_url"),
   position: integer("position").notNull(),
 });
 

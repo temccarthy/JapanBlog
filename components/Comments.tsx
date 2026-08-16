@@ -46,7 +46,7 @@ function CommentRow({
       // dropdown (or any #comment-{id} link) scrolls it into view.
       className="scroll-mt-20 rounded-xl bg-brand-tint/40 p-4"
     >
-      <div className="flex items-center justify-between gap-3 mb-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 mb-1">
         <div className="flex items-center gap-1.5 min-w-0">
           <button
             type="button"

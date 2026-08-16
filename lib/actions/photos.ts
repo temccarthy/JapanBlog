@@ -15,9 +15,10 @@ function assertVercelBlobUrl(blobUrl: string) {
   }
 }
 
-export async function insertPhoto(postId: string, blobUrl: string) {
+export async function insertPhoto(postId: string, blobUrl: string, thumbUrl: string) {
   await requireAuthor();
   assertVercelBlobUrl(blobUrl);
+  assertVercelBlobUrl(thumbUrl);
 
   // Computed in the same statement as the insert (rather than a separate
   // SELECT MAX(position) beforehand) so two near-simultaneous uploads to
@@ -28,6 +29,7 @@ export async function insertPhoto(postId: string, blobUrl: string) {
     .values({
       postId,
       blobUrl,
+      thumbUrl,
       position: sql<number>`(
         SELECT COALESCE(MAX(${photos.position}), -1) + 1
         FROM ${photos}
@@ -63,10 +65,10 @@ export async function deletePhoto(photoId: string) {
   const [photo] = await db.select().from(photos).where(eq(photos.id, photoId));
   if (!photo) return;
 
-  // DB row first, then blob — same ordering as deletePost, and for the
+  // DB row first, then blob(s) — same ordering as deletePost, and for the
   // same reason: if the blob delete fails after this, only a hidden blob
   // is orphaned, versus a DB row still pointing at an already-deleted
   // blobUrl (a visibly broken image) if the order were reversed.
   await db.delete(photos).where(eq(photos.id, photoId));
-  await del(photo.blobUrl);
+  await del(photo.thumbUrl ? [photo.blobUrl, photo.thumbUrl] : photo.blobUrl);
 }

@@ -110,12 +110,15 @@ export async function runReaderDigestIfDue(now: Date): Promise<void> {
     recentPosts.map((post) => post.id),
   );
   const origin = await getRequestOrigin();
-  const digestPosts = recentPosts.map((post) => ({
-    title: post.title,
-    excerpt: excerptFromMarkdown(post.body),
-    url: `${origin}/posts/${post.id}`,
-    photoUrl: photoByPost.get(post.id)?.blobUrl,
-  }));
+  const digestPosts = recentPosts.map((post) => {
+    const photo = photoByPost.get(post.id);
+    return {
+      title: post.title,
+      excerpt: excerptFromMarkdown(post.body),
+      url: `${origin}/posts/${post.id}`,
+      photoUrl: photo?.thumbUrl ?? photo?.blobUrl,
+    };
+  });
 
   await sendBatch(
     recipients.map((recipient) => {

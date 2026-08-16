@@ -34,7 +34,7 @@ export default async function PostPage({
   const postComments = isPublished ? await getPostComments(post.id) : [];
 
   return (
-    <main className="mx-auto max-w-6xl w-full">
+    <main className="page-fade-in mx-auto max-w-6xl w-full">
       {!isPublished && (
         <div className="mx-4 md:mx-6 mt-4 rounded-xl px-4 py-2.5 bg-butter/40 text-[#7a4a00] flex items-center justify-between gap-3 flex-wrap">
           <p className="text-sm font-semibold">Preview — not yet published.</p>
@@ -55,7 +55,7 @@ export default async function PostPage({
         publishedAtLabel={
           post.publishedAt
             ? post.publishedAt.toLocaleString(undefined, {
-                dateStyle: "long",
+                dateStyle: "medium",
                 timeStyle: "short",
               })
             : null

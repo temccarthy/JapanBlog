@@ -44,7 +44,7 @@ export default async function TimelinePage({
   const [featured, ...rest] = publishedPosts;
 
   return (
-    <main className="mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
+    <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
       {isAuthor && <NewPostButton variant="fab" />}
 
       <TimelineControls sort={parsedParams.sort} q={parsedParams.q} />
@@ -64,6 +64,7 @@ export default async function TimelinePage({
             <PostImage
               src={representativePhotoByPost.get(featured.id)!.blobUrl}
               sizes="(max-width: 768px) 100vw, 1152px"
+              priority
             />
           ) : (
             <div
@@ -105,7 +106,7 @@ export default async function TimelinePage({
                 >
                   <div className="relative size-[68px] shrink-0 rounded-xl overflow-hidden">
                     {photo ? (
-                      <PostImage src={photo.blobUrl} sizes="68px" />
+                      <PostImage src={photo.thumbUrl ?? photo.blobUrl} sizes="68px" />
                     ) : (
                       <div
                         className={`absolute inset-0 bg-gradient-to-br ${placeholderGradientFor(post.id)}`}

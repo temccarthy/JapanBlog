@@ -32,13 +32,13 @@ export default async function AdminPage() {
   const draftCount = allPosts.length - publishedCount;
 
   return (
-    <main className="mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
+    <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
         <h1 className="text-2xl font-extrabold">Posts</h1>
         <div className="flex items-center gap-2">
           <Link
             href="/admin/subscriptions"
-            className={buttonClasses({ variant: "ghost", size: "sm" })}
+            className={buttonClasses({ variant: "ghost" })}
           >
             <MailIcon className="size-4" />
             Subscriptions
@@ -81,7 +81,7 @@ export default async function AdminPage() {
             >
               {photo ? (
                 <div className="relative size-9 rounded-lg overflow-hidden shrink-0">
-                  <PostImage src={photo.blobUrl} sizes="36px" />
+                  <PostImage src={photo.thumbUrl ?? photo.blobUrl} sizes="36px" />
                 </div>
               ) : (
                 <div
@@ -107,17 +107,16 @@ export default async function AdminPage() {
                   {post.publishedAt
                     ? `Published ${post.publishedAt.toLocaleString()}`
                     : "Draft"}
-                  {!!commentCountByPost.get(post.id) && (
-                    <>
-                      {" · "}
-                      {commentCountByPost.get(post.id)}{" "}
-                      {commentCountByPost.get(post.id) === 1 ? "comment" : "comments"}
-                    </>
-                  )}
                 </p>
+                {!!commentCountByPost.get(post.id) && (
+                  <p className="text-sm text-subtle">
+                    {commentCountByPost.get(post.id)}{" "}
+                    {commentCountByPost.get(post.id) === 1 ? "comment" : "comments"}
+                  </p>
+                )}
               </div>
             </Link>
-            <StopRowClick className="flex items-center gap-2 shrink-0">
+            <StopRowClick className="flex items-center justify-end gap-2 shrink-0">
               {/* A blank title can't sensibly be published — nothing to
                   show as the headline — so the row's own edit link is the
                   only way in until a title exists. publishPost also
@@ -125,10 +124,22 @@ export default async function AdminPage() {
                   display-layer convenience, not the actual guard. */}
               {!post.publishedAt && post.title !== "" && (
                 <form action={publishPost.bind(null, post.id)}>
-                  <Button type="submit" variant="ghost" size="sm">
+                  <Button type="submit" size="sm">
                     Publish
                   </Button>
                 </form>
+              )}
+              {/* Gated on a title existing for the same reason Publish is
+                  above — an empty draft has nothing to preview, and
+                  posts/[id]/page.tsx's own author-preview path still
+                  renders it, just with a blank headline. */}
+              {post.title !== "" && (
+                <Link
+                  href={`/posts/${post.id}`}
+                  className={buttonClasses({ variant: "ghost", size: "sm" })}
+                >
+                  View post
+                </Link>
               )}
               <DeletePostButton
                 postId={post.id}

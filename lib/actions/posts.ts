@@ -224,7 +224,7 @@ export async function deletePost(id: string) {
   await requireAuthor();
 
   const postPhotos = await db
-    .select({ blobUrl: photos.blobUrl })
+    .select({ blobUrl: photos.blobUrl, thumbUrl: photos.thumbUrl })
     .from(photos)
     .where(eq(photos.postId, id));
 
@@ -236,9 +236,10 @@ export async function deletePost(id: string) {
   // one blob failing to delete (transient network error, already gone)
   // should orphan that blob — not throw past revalidate/redirect and leave
   // the admin looking at an error page for a delete that actually succeeded.
-  const results = await Promise.allSettled(
-    postPhotos.map((photo) => del(photo.blobUrl)),
+  const blobUrls = postPhotos.flatMap((photo) =>
+    photo.thumbUrl ? [photo.blobUrl, photo.thumbUrl] : [photo.blobUrl],
   );
+  const results = await Promise.allSettled(blobUrls.map((url) => del(url)));
   for (const result of results) {
     if (result.status === "rejected") {
       console.error("Failed to delete blob for removed post:", result.reason);

@@ -37,7 +37,8 @@ export async function notifyPostPublished(postId: string): Promise<void> {
   if (recipients.length === 0) return;
 
   const { photoByPost } = await getRepresentativePhotosByPost([postId]);
-  const photoUrl = photoByPost.get(postId)?.blobUrl;
+  const photo = photoByPost.get(postId);
+  const photoUrl = photo?.thumbUrl ?? photo?.blobUrl;
   const excerpt = excerptFromMarkdown(post.body);
   const origin = await getRequestOrigin();
   const postUrl = `${origin}/posts/${postId}`;

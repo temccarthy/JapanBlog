@@ -62,11 +62,17 @@ export default function PostContent({
       </div>
 
       <div className="px-4 md:px-6 pb-10 max-w-2xl mx-auto">
-        <div className="mb-4 flex items-center justify-between gap-2">
+        {/* Plain flex-wrap, not a breakpoint (sm: or @container alike) —
+            any fixed cutoff wraps or doesn't based on viewport/container
+            size, not on whether the date text actually fits next to the
+            buttons, which varies with the date's own length. flex-wrap
+            lets the browser's layout engine wrap only when the content
+            genuinely doesn't fit on one line. */}
+        <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
           {publishedAtLabel && (
             <p className="text-sm text-subtle">{publishedAtLabel}</p>
           )}
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             <ShareButton />
             {isAuthor && (
               <Link
