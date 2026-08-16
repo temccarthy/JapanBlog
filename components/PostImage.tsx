@@ -8,9 +8,15 @@ import Image from "next/image";
 export default function PostImage({
   src,
   sizes,
+  priority,
 }: {
   src: string;
   sizes: string;
+  // For the one image on a page that's the likely LCP element (a hero or
+  // the initial carousel slide) — skips lazy-loading so it starts
+  // fetching immediately instead of waiting on an IntersectionObserver
+  // tick, which is what Speed Insights' LCP metric penalizes.
+  priority?: boolean;
 }) {
   return (
     <Image
@@ -20,6 +26,7 @@ export default function PostImage({
       sizes={sizes}
       className="object-cover"
       unoptimized
+      priority={priority}
     />
   );
 }

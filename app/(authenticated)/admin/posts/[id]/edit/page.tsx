@@ -22,7 +22,7 @@ export default async function EditPostPage({
   ]);
 
   return (
-    <main className="mx-auto max-w-lg md:max-w-3xl w-full px-4 md:px-6 py-8 md:py-12">
+    <main className="page-fade-in mx-auto max-w-lg md:max-w-3xl w-full px-4 md:px-6 py-8 md:py-12">
       {post.title === "" && <DraftCleanupWatcher postId={post.id} />}
       <div className="flex items-center justify-between gap-4 mb-6">
         <h1 className="text-2xl font-extrabold">

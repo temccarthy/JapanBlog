@@ -26,7 +26,7 @@ or by WhatsApp under my US phone number.
 `;
 
   return (
-    <main className="mx-auto max-w-3xl w-full px-4 md:px-6 py-8 md:py-12">
+    <main className="page-fade-in mx-auto max-w-3xl w-full px-4 md:px-6 py-8 md:py-12">
       <div className="flex flex-col md:flex-row-reverse md:items-start gap-6 md:gap-10">
         <div className="relative size-28 md:size-40 rounded-full mx-auto md:mx-0 shrink-0 overflow-hidden">
           <Image

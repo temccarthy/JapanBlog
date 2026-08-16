@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 
@@ -14,6 +14,11 @@ export function AdminPostRow({
   children: ReactNode;
 }) {
   const router = useRouter();
+  // Navigating to the edit screen re-fetches its data server-side, which
+  // can take a moment — without this, clicking a row (anywhere but the
+  // inner <Link>) gave no sign the click landed until the new page showed
+  // up.
+  const [isPending, startTransition] = useTransition();
   return (
     <li
       onClick={(e) => {
@@ -24,9 +29,11 @@ export function AdminPostRow({
         // firing router.push here, which pushed a second, duplicate
         // history entry and broke modifier-clicks every time.
         if ((e.target as HTMLElement).closest("a")) return;
-        router.push(href);
+        startTransition(() => {
+          router.push(href);
+        });
       }}
-      className={cn(className, "cursor-pointer")}
+      className={cn(className, "cursor-pointer transition-opacity", isPending && "opacity-60")}
     >
       {children}
     </li>

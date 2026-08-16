@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { SearchIcon, SortIcon } from "@/components/icons";
@@ -22,6 +22,11 @@ export default function TimelineControls({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  // Search/sort re-query the server (new URL -> new RSC payload), which can
+  // take a beat — without this, clicking "Oldest" or typing a search term
+  // gives no feedback until the new results just appear, reading as a
+  // dead click in the meantime.
+  const [isPending, startTransition] = useTransition();
 
   // Local echo of the input so typing feels instant even though the URL
   // (and the re-query it triggers) only updates after the debounce below.
@@ -95,7 +100,9 @@ export default function TimelineControls({
     params.delete("page");
 
     const query = params.toString();
-    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    startTransition(() => {
+      router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    });
   }
 
   // Always points at the pushParams from the MOST RECENT render, not
@@ -123,7 +130,15 @@ export default function TimelineControls({
   return (
     <div className="flex gap-2 items-center mb-6">
       <div className="relative flex-1">
-        <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-subtle pointer-events-none" />
+        {isPending ? (
+          <div
+            role="status"
+            aria-label="Loading"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 rounded-full border-2 border-brand-tint border-t-brand animate-spin pointer-events-none"
+          />
+        ) : (
+          <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-subtle pointer-events-none" />
+        )}
         <input
           type="search"
           value={searchInput}
@@ -173,7 +188,10 @@ export default function TimelineControls({
       </div>
 
       <div
-        className="hidden sm:flex gap-1.5 shrink-0"
+        className={cn(
+          "hidden sm:flex gap-1.5 shrink-0 transition-opacity",
+          isPending && "opacity-60",
+        )}
         role="group"
         aria-label="Sort order"
       >

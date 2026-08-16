@@ -21,7 +21,7 @@ export default async function AdminSubscriptionsPage() {
   ]);
 
   return (
-    <main className="mx-auto max-w-3xl w-full px-4 md:px-6 py-6 md:py-10">
+    <main className="page-fade-in mx-auto max-w-3xl w-full px-4 md:px-6 py-6 md:py-10">
       <div className="flex items-center justify-between mb-5">
         <h1 className="text-2xl font-extrabold">Subscriptions</h1>
         <Link href="/admin" className={buttonClasses({ variant: "ghost", size: "sm" })}>

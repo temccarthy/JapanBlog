@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function SubscribePage() {
   return (
-    <main className="mx-auto max-w-sm w-full px-4 md:px-6 py-8 md:py-12">
+    <main className="page-fade-in mx-auto max-w-sm w-full px-4 md:px-6 py-8 md:py-12">
       <div className="flex items-center gap-2 mb-1">
         <div className="w-9 h-9 rounded-2xl bg-brand-tint text-brand-dark flex items-center justify-center shrink-0">
           <MailIcon className="size-5" />

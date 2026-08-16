@@ -79,6 +79,7 @@ export default function PhotoCarousel({
                 <PostImage
                   src={photos[i].blobUrl}
                   sizes="(max-width: 768px) 100vw, 1152px"
+                  priority={i === 0}
                 />
               );
               // Only the active slide is a real, focusable control — a
