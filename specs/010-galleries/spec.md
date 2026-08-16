@@ -19,7 +19,7 @@ film or hikes or scenery groups or smth."
 - The author can create a gallery: a title, an optional description, and a
   set of photos.
 - A gallery's photos can be freshly uploaded, or pulled in from photos
-  already on an existing published post — or both, mixed.
+  already on an existing post — or both, mixed.
 - Readers reach galleries from a dedicated nav tab, browse a list of
   published galleries, and open one to see its full photo set.
 - Publishing a gallery notifies subscribers the same way publishing a post
@@ -43,7 +43,8 @@ film or hikes or scenery groups or smth."
 - As the author, I create a new gallery, give it a title and description,
   and upload photos to it directly.
 - As the author, while building a gallery, I pull in photos I already
-  uploaded to a specific published post instead of re-uploading them.
+  uploaded to an existing post (published or still a draft) instead of
+  re-uploading them.
 - As the author, I save a gallery as a draft and come back to finish it
   later, the same as a post.
 - As the author, I publish a gallery, and subscribers get notified.
@@ -62,10 +63,16 @@ The system must
   later, mirroring the post draft/publish flow from
   [004-drafting](../004-drafting/spec.md)
 - allow the author to upload photos directly to a gallery
-- allow the author to add a photo already uploaded to an existing published
-  post into a gallery, without re-uploading it
+- allow the author to add a photo already uploaded to an existing post
+  (published or draft) into a gallery, without re-uploading it
 - allow the author to remove a photo from a gallery without affecting the
   post it may have been pulled from
+- allow the same underlying photo to be referenced by more than one gallery
+  and/or post at once
+- detect, at upload time, when a freshly-uploaded file is byte-identical to
+  a photo already stored (via a content hash), and silently reuse the
+  existing photo/blob instead of storing a duplicate — no author-facing
+  prompt
 
 <!-- browsing -->
 The system must
@@ -91,18 +98,27 @@ apply to this spec (responsive, low cost, reader privacy, sustainable
 maintenance, targeted testing). Principle 4 (sustainable for solo
 maintenance) is the load-bearing one here: comments and notifications
 **must** be reused from the existing post infrastructure, not reimplemented
-in parallel for galleries — see Open Questions for the schema approach that
-makes that possible.
+in parallel for galleries — the `kind` discriminator on `posts` (Key
+Entities, above) is what makes that possible.
 
 ## 7. Key Entities
 <!-- The "nouns" of the system and roughly what each holds. -->
 - **Gallery** — title, optional description, draft/published state,
-  published timestamp, notified timestamp. Conceptually a sibling of Post;
-  see Open Questions for whether it's a literal new table or a discriminator
-  on the existing one.
-- **Gallery Photo** — a photo belonging to a gallery, either its own
-  freshly-uploaded blob, or a reference to a Photo already belonging to
-  another (published) post. Carries the gallery's own display order.
+  published timestamp, notified timestamp. A `kind: "post" | "gallery"`
+  discriminator on the existing `posts` table, not a new table — so
+  comments, notifications, and subscriptions keep working against it
+  unmodified.
+- **Photo** — a stored blob plus a content hash (used to silently dedup an
+  upload that's byte-identical to one already stored). No longer owned by a
+  single post: a photo can be referenced by any number of posts and
+  galleries at once, and outlives any one of them being deleted — it's only
+  actually removed when nothing references it anymore. This is a shift from
+  today's `photos` table, where each row belongs to exactly one post with
+  an on-delete cascade; see plan.md for how existing post photos migrate to
+  the shared model.
+- **Gallery Photo** — the link between a Gallery and a Photo: carries the
+  gallery's own display order for that photo, independent of any order the
+  same photo has in whatever post it also appears in.
 
 ## 8. Success Criteria
 <!-- How you'd know it worked. Concrete and checkable. -->
@@ -113,27 +129,22 @@ makes that possible.
 - Commenting on a gallery and getting notified of a new gallery both work
   exactly the way they already do for posts, with no separate reader-facing
   behavior to learn.
+- Re-uploading a photo that's already stored somewhere on the site never
+  creates a second copy of it, without the author having to notice or do
+  anything about it.
 
 ## 9. Open Questions
 <!-- Anything genuinely undecided. -->
-- **Schema approach**: does a Gallery reuse the `posts` table (a `kind:
-  "post" | "gallery"` discriminator, so comments/notifications/subscriptions
-  work unmodified) or live in its own `galleries` table (cleaner
-  separation, but requires generalizing comments/notifications/subscriptions
-  to reference either table)? The discriminator approach is the more direct
-  read of principle 4, but a bare discriminator on `posts` risks scope creep
-  in the other direction (post-only fields — location, reminders — that
-  don't make sense for a gallery). Worth resolving in plan.md.
-- How does the author pick photos from an existing post to pull into a
-  gallery — browse by post title, search, or something else? Only from
-  *published* posts, or drafts too (given only the author ever sees a
-  draft anyway)?
-- Can the same photo appear in more than one gallery?
-- If the source post a gallery pulled a photo from is later deleted, what
-  happens to that photo inside the gallery — removed, or does the gallery
-  need its own independent copy of the blob URL so it survives?
-- Does the admin area get a combined Posts+Galleries list, or a separate
-  "Galleries" admin section mirroring the existing Posts one?
-- Should the home timeline surface galleries at all (e.g. a "new gallery"
-  card mixed in chronologically), or are they only ever reachable via the
-  dedicated tab?
+- A bare `kind` discriminator on `posts` risks scope creep in the other
+  direction — post-only fields (location, reminders) that don't make sense
+  for a gallery. Worth a look in plan.md at whether any of those need to be
+  made conditionally-required/nullable rather than just silently unused for
+  galleries.
+- The photo-picker UI (browsing an existing post's photos to pull into a
+  gallery) is a simple list by post title — is title + date enough to find
+  the right post at the current post count, or does it need thumbnails to
+  browse by content?
+- Migrating existing `photos` rows from post-owned (cascade-delete) to
+  shared-by-reference (kept alive as long as anything points at it) touches
+  every post's existing photos, not just new galleries — needs a careful
+  migration plan, not just a schema change for new rows.
