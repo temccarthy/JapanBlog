@@ -8,6 +8,7 @@ import {
   ChevronRightIcon,
   CloseIcon,
 } from "@/components/icons";
+import { cn } from "@/lib/cn";
 
 const ZOOM_SCALE = 2.5;
 
@@ -23,9 +24,138 @@ export default function PhotoLightbox({
   const [index, setIndex] = useState(initialIndex);
   const [zoomed, setZoomed] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
+  // Raw px translate applied on top of the scale, so a dragged finger
+  // tracks 1:1 with the image regardless of zoom level (translate() in
+  // `translate(...) scale(...)` composes in the outer, unscaled pixel
+  // space — see the transform on the zoomed div below).
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  // True only while a finger is actively dragging the zoomed image —
+  // gates the CSS transition below off during a live drag (so the image
+  // tracks the finger 1:1 instead of animating toward each intermediate
+  // point and lagging behind), the same way SwipeableStage's own
+  // `dragging` flag disables its transition during a drag.
+  const [isPanning, setIsPanning] = useState(false);
+  // True for exactly one paint: the frame where navigate() snaps a zoomed
+  // photo back to normal so the slide starts from an unzoomed frame. Easing
+  // that reset out over its usual 300ms, concurrently with the stage's own
+  // 450ms slide transition, was visibly racy — the two independent
+  // transforms (this one's scale/translate, the stage's translateX) didn't
+  // always land in sync, so the incoming photo could flash zoomed before
+  // settling. Skipping the transition for that one frame removes the race
+  // instead of trying to choreograph two animations to line up.
+  const [suppressZoomTransition, setSuppressZoomTransition] = useState(false);
+  // Pointer Events (not separate touch/mouse handlers) so a single finger
+  // drag, a mouse drag, and a stylus drag all pan the same way — pointer
+  // capture (below) keeps move/up events targeting this element even once
+  // the pointer leaves it, which a plain mousemove/mouseup pair wouldn't.
+  const panPointerRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originPanX: number;
+    originPanY: number;
+    moved: boolean;
+  } | null>(null);
+  // Consumed by the very next click after a mouse/pen drag pans the image,
+  // so that click doesn't also toggle zoom off — a drag and a tap-to-toggle
+  // are different gestures. Only used for non-touch pointers: for touch,
+  // onPointerUp's preventDefault() below suppresses the browser's own
+  // synthesized post-drag click outright, which is more reliable there (a
+  // flag like this could otherwise misfire on a later, unrelated tap if a
+  // touch browser ever skipped that synthetic click). A real mouse click
+  // always fires right after mouseup on the same target, so this flag can
+  // never go unconsumed and leak forward the way a touch-based one could.
+  const justPannedRef = useRef(false);
   const stageRef = useRef<SwipeableStageHandle>(null);
 
+  function clampPan(x: number, y: number, rect: DOMRect) {
+    const maxX = ((ZOOM_SCALE - 1) * rect.width) / 2;
+    const maxY = ((ZOOM_SCALE - 1) * rect.height) / 2;
+    return {
+      x: Math.min(maxX, Math.max(-maxX, x)),
+      y: Math.min(maxY, Math.max(-maxY, y)),
+    };
+  }
+
+  function onZoomPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (!zoomed) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    panPointerRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originPanX: pan.x,
+      originPanY: pan.y,
+      moved: false,
+    };
+  }
+
+  function onZoomPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const start = panPointerRef.current;
+    if (!zoomed || !start || start.pointerId !== e.pointerId) return;
+    const dx = e.clientX - start.startX;
+    const dy = e.clientY - start.startY;
+    if (!start.moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
+      start.moved = true;
+      setIsPanning(true);
+    }
+    if (!start.moved) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPan(clampPan(start.originPanX + dx, start.originPanY + dy, rect));
+  }
+
+  function onZoomPointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    const start = panPointerRef.current;
+    if (!start || start.pointerId !== e.pointerId) return;
+    panPointerRef.current = null;
+    setIsPanning(false);
+    if (start.moved) {
+      if (e.pointerType === "touch") {
+        e.preventDefault();
+      } else {
+        justPannedRef.current = true;
+      }
+    }
+  }
+
+  function onZoomPointerCancel(e: React.PointerEvent<HTMLDivElement>) {
+    const start = panPointerRef.current;
+    if (!start || start.pointerId !== e.pointerId) return;
+    panPointerRef.current = null;
+    setIsPanning(false);
+  }
+
   const canNavigate = photos.length > 1;
+
+  // Keyboard/button nav (unlike touch-swipe, which dragEnabled already
+  // blocks while zoomed) stays reachable even when zoomed in — so without
+  // this, the still-scaled-and-panned outgoing photo would slide across
+  // the screen for the whole transition and only snap back to normal size
+  // once it finished, instead of the plain, unzoomed slide a reader
+  // expects. Resetting synchronously, in the same handler that starts the
+  // slide, means the reset lands in the same render as the slide's first
+  // frame rather than trailing it.
+  function navigate(delta: -1 | 1) {
+    if (zoomed) {
+      setSuppressZoomTransition(true);
+      setZoomed(false);
+      setPan({ x: 0, y: 0 });
+    }
+    stageRef.current?.slideTo(delta);
+  }
+
+  // Re-enables the transition one frame after a nav-triggered snap, so the
+  // NEXT tap-to-zoom (a real user gesture, not a reset) still eases in
+  // normally. Deferred via rAF rather than reset inline in navigate()
+  // itself — flipping it true-then-false within the same event handler
+  // would batch into a single render that never actually shows the
+  // no-transition frame at all.
+  useEffect(() => {
+    if (!suppressZoomTransition) return;
+    const id = requestAnimationFrame(() => setSuppressZoomTransition(false));
+    return () => cancelAnimationFrame(id);
+  }, [suppressZoomTransition]);
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -37,20 +167,31 @@ export default function PhotoLightbox({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") stageRef.current?.slideTo(-1);
-      if (e.key === "ArrowRight") stageRef.current?.slideTo(1);
+      if (e.key === "ArrowLeft") navigate(-1);
+      if (e.key === "ArrowRight") navigate(1);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+    // navigate reads `zoomed` — re-subscribing whenever it changes keeps
+    // this listener's closure current instead of forever seeing the
+    // mount-time (always-false) value, which would silently make Escape
+    // still work but ArrowLeft/Right never reset a zoomed photo before
+    // sliding.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [zoomed]);
 
   function toggleZoom(e: React.MouseEvent<HTMLDivElement>) {
+    if (justPannedRef.current) {
+      justPannedRef.current = false;
+      return;
+    }
     if (!zoomed) {
       const rect = e.currentTarget.getBoundingClientRect();
       const x = ((e.clientX - rect.left) / rect.width) * 100;
       const y = ((e.clientY - rect.top) / rect.height) * 100;
       setOrigin(`${x}% ${y}%`);
+    } else {
+      setPan({ x: 0, y: 0 });
     }
     setZoomed((z) => !z);
   }
@@ -71,6 +212,7 @@ export default function PhotoLightbox({
         count={photos.length}
         onIndexChange={(i) => {
           setZoomed(false);
+          setPan({ x: 0, y: 0 });
           setIndex(i);
         }}
         navEnabled={canNavigate}
@@ -80,14 +222,50 @@ export default function PhotoLightbox({
           const isActive = i === index;
           return (
             <div
-              className="relative size-full"
-              style={{ cursor: isActive && zoomed ? "zoom-out" : "zoom-in" }}
+              // select-none: without it, a mouse drag here selects the
+              // surrounding page text/elements (the browser's default
+              // click-drag text-selection gesture) instead of just panning
+              // — visible as a blue highlight trailing the cursor.
+              className="relative size-full select-none"
+              style={{
+                cursor:
+                  isActive && zoomed
+                    ? isPanning
+                      ? "grabbing"
+                      : "grab"
+                    : "zoom-in",
+              }}
               onClick={isActive ? toggleZoom : undefined}
+              onPointerDown={isActive ? onZoomPointerDown : undefined}
+              onPointerMove={isActive ? onZoomPointerMove : undefined}
+              onPointerUp={isActive ? onZoomPointerUp : undefined}
+              onPointerCancel={isActive ? onZoomPointerCancel : undefined}
             >
               <div
-                className="absolute inset-0 transition-transform duration-300 ease-out"
+                // touch-none while zoomed: without it, a finger drag here
+                // also triggers the browser's own scroll/rubber-band
+                // handling (touch-action: pan-x pan-y by default), which
+                // fights the manual pan tracked in JS below.
+                //
+                // No transition while actively panning — animating each
+                // intermediate setPan toward its target makes the image
+                // visibly lag a beat behind the finger instead of tracking
+                // it 1:1. Also none for the one frame navigate() uses to
+                // snap a zoomed photo back before a slide (see
+                // suppressZoomTransition above). The transition still
+                // applies to an ordinary tap-to-zoom-out, which should ease.
+                className={cn(
+                  "absolute inset-0",
+                  (isActive && isPanning) || suppressZoomTransition
+                    ? "transition-none"
+                    : "transition-transform duration-300 ease-out",
+                  isActive && zoomed && "touch-none",
+                )}
                 style={{
-                  transform: isActive && zoomed ? `scale(${ZOOM_SCALE})` : "scale(1)",
+                  transform:
+                    isActive && zoomed
+                      ? `translate(${pan.x}px, ${pan.y}px) scale(${ZOOM_SCALE})`
+                      : "scale(1)",
                   transformOrigin: isActive ? origin : "50% 50%",
                 }}
               >
@@ -98,6 +276,12 @@ export default function PhotoLightbox({
                   sizes="100vw"
                   className="object-contain"
                   unoptimized
+                  // An <img> is natively draggable by default — without
+                  // this, a mouse drag here starts the browser's own
+                  // image-drag-out gesture (the "drag to save/paste this
+                  // picture" ghost-image cursor) instead of reaching our
+                  // pointermove pan handler above.
+                  draggable={false}
                 />
               </div>
             </div>
@@ -111,7 +295,7 @@ export default function PhotoLightbox({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              stageRef.current?.slideTo(-1);
+              navigate(-1);
             }}
             aria-label="Previous photo"
             className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 size-11 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center"
@@ -122,7 +306,7 @@ export default function PhotoLightbox({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              stageRef.current?.slideTo(1);
+              navigate(1);
             }}
             aria-label="Next photo"
             className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 size-11 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center"

@@ -88,7 +88,16 @@ export default function SwipeableStage({
     setDragPx(target);
   }
 
-  function handleTransitionEnd() {
+  function handleTransitionEnd(e: React.TransitionEvent<HTMLDivElement>) {
+    // transitionend bubbles — a descendant with its own CSS transition on
+    // *any* property (e.g. PhotoLightbox's pinch-zoom scale, which
+    // transitions `transform` on a div nested inside a slide) fires one
+    // that bubbles up through this div too. Without this guard, zooming
+    // while a slide is still settling from a nav/drag gets misread as that
+    // settle finishing — committing the index early and snapping the
+    // in-flight slide animation to a dead stop instead of letting it ease
+    // out.
+    if (e.target !== e.currentTarget) return;
     const delta = pendingDelta.current;
     pendingDelta.current = 0;
     setSettling(false);

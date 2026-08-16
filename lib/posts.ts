@@ -66,10 +66,15 @@ export async function getTimelinePosts(params: TimelineParams): Promise<{
 }> {
   const { sort, q, page: requestedPage } = params;
 
-  const whereClause = q
+  // Escapes LIKE's own wildcard syntax (% and _, plus the backslash that
+  // escapes them) so a literal '%' or '_' typed by the searcher matches
+  // itself instead of being interpreted as a pattern character.
+  const likeQuery = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : undefined;
+
+  const whereClause = likeQuery
     ? and(
         isNotNull(posts.publishedAt),
-        or(ilike(posts.title, `%${q}%`), ilike(posts.body, `%${q}%`)),
+        or(ilike(posts.title, likeQuery), ilike(posts.body, likeQuery)),
       )
     : isNotNull(posts.publishedAt);
 
@@ -88,7 +93,15 @@ export async function getTimelinePosts(params: TimelineParams): Promise<{
     .select()
     .from(posts)
     .where(whereClause)
-    .orderBy(sort === "old" ? asc(posts.publishedAt) : desc(posts.publishedAt))
+    // A secondary sort key (id) makes paging deterministic even when two
+    // posts share the exact same publishedAt — without it, rows tied on
+    // the primary key could land on either side of a page boundary
+    // differently across two separate queries, duplicating or skipping a
+    // post as a reader pages through.
+    .orderBy(
+      sort === "old" ? asc(posts.publishedAt) : desc(posts.publishedAt),
+      asc(posts.id),
+    )
     .limit(TIMELINE_PAGE_SIZE)
     .offset((page - 1) * TIMELINE_PAGE_SIZE);
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, max } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { del } from "@vercel/blob";
 import { db } from "@/lib/db";
 import { photos } from "@/lib/db/schema";
@@ -19,17 +19,20 @@ export async function insertPhoto(postId: string, blobUrl: string) {
   await requireAuthor();
   assertVercelBlobUrl(blobUrl);
 
-  const [{ maxPosition }] = await db
-    .select({ maxPosition: max(photos.position) })
-    .from(photos)
-    .where(eq(photos.postId, postId));
-
+  // Computed in the same statement as the insert (rather than a separate
+  // SELECT MAX(position) beforehand) so two near-simultaneous uploads to
+  // the same post can't both read the same max and land on the same
+  // position — each INSERT sees the effect of any row already committed.
   const [photo] = await db
     .insert(photos)
     .values({
       postId,
       blobUrl,
-      position: (maxPosition ?? -1) + 1,
+      position: sql<number>`(
+        SELECT COALESCE(MAX(${photos.position}), -1) + 1
+        FROM ${photos}
+        WHERE ${photos.postId} = ${postId}
+      )`,
     })
     .returning();
 
@@ -60,6 +63,10 @@ export async function deletePhoto(photoId: string) {
   const [photo] = await db.select().from(photos).where(eq(photos.id, photoId));
   if (!photo) return;
 
-  await del(photo.blobUrl);
+  // DB row first, then blob — same ordering as deletePost, and for the
+  // same reason: if the blob delete fails after this, only a hidden blob
+  // is orphaned, versus a DB row still pointing at an already-deleted
+  // blobUrl (a visibly broken image) if the order were reversed.
   await db.delete(photos).where(eq(photos.id, photoId));
+  await del(photo.blobUrl);
 }

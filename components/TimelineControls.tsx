@@ -98,11 +98,25 @@ export default function TimelineControls({
     router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
 
+  // Always points at the pushParams from the MOST RECENT render, not
+  // whichever one was in scope when a debounced call was scheduled.
+  // pushParams closes over `sort`/`q`/`searchParams`, so without this, a
+  // sort click landing while a search debounce is still pending — a normal
+  // sequence, not an edge case, since a click can easily land inside the
+  // 300ms window — re-renders with a new pushParams reflecting the new
+  // sort, but the already-scheduled timeout still fires the STALE one it
+  // captured at typing time, silently reverting that sort change back to
+  // default the moment the search commits.
+  const pushParamsRef = useRef(pushParams);
+  useEffect(() => {
+    pushParamsRef.current = pushParams;
+  });
+
   function handleSearchChange(value: string) {
     setSearchInput(value);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      pushParams({ q: value });
+      pushParamsRef.current({ q: value });
     }, SEARCH_DEBOUNCE_MS);
   }
 

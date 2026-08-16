@@ -33,7 +33,7 @@ export default async function AdminPage() {
 
   return (
     <main className="mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
         <h1 className="text-2xl font-extrabold">Posts</h1>
         <div className="flex items-center gap-2">
           <Link

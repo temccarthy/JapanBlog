@@ -153,32 +153,42 @@ export async function subscribe(
     .where(eq(subscriptions.email, email));
 
   if (existing) {
-    await db
-      .update(subscriptions)
-      .set({ frequency })
-      .where(eq(subscriptions.id, existing.id));
-
-    // Already confirmed — this is a returning subscriber changing their
-    // mind, not a new signup. Re-confirming would be friction with no
-    // security purpose, since they already proved control of the address
-    // once (plan §4).
-    if (existing.confirmedAt === null) {
-      try {
-        await sendConfirmationEmail(email, existing.managementToken);
-      } catch (error) {
-        return {
-          error: describeMutationError(
-            error,
-            "Couldn't send the confirmation email — try again in a moment.",
-          ),
-        };
-      }
-    }
-    return { success: true };
+    return updateExistingSubscription(
+      email,
+      frequency,
+      existing.id,
+      existing.managementToken,
+      existing.confirmedAt,
+    );
   }
 
   const token = generateSubscriptionToken();
-  await db.insert(subscriptions).values({ email, frequency, managementToken: token });
+  try {
+    await db.insert(subscriptions).values({ email, frequency, managementToken: token });
+  } catch (error) {
+    // Lost a race with a concurrent request inserting the same email
+    // between the SELECT above and this INSERT — fall back to the same
+    // update path the pre-existing-row case above takes, rather than
+    // surfacing the raw unique-constraint violation.
+    if (error instanceof NeonDbError && error.code === "23505") {
+      const [raced] = await db
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.email, email));
+      if (raced) {
+        return updateExistingSubscription(
+          email,
+          frequency,
+          raced.id,
+          raced.managementToken,
+          raced.confirmedAt,
+        );
+      }
+    }
+    return {
+      error: describeMutationError(error, "Couldn't subscribe — try again in a moment."),
+    };
+  }
   try {
     await sendConfirmationEmail(email, token);
   } catch (error) {
@@ -190,6 +200,39 @@ export async function subscribe(
         "Couldn't send the confirmation email — try again in a moment.",
       ),
     };
+  }
+  return { success: true };
+}
+
+// Shared by both the pre-existing-row path in subscribe() and its
+// lost-the-insert-race fallback, above.
+async function updateExistingSubscription(
+  email: string,
+  frequency: SubscriptionFrequency,
+  id: string,
+  managementToken: string,
+  confirmedAt: Date | null,
+): Promise<SubscribeState> {
+  await db
+    .update(subscriptions)
+    .set({ frequency })
+    .where(eq(subscriptions.id, id));
+
+  // Already confirmed — this is a returning subscriber changing their
+  // mind, not a new signup. Re-confirming would be friction with no
+  // security purpose, since they already proved control of the address
+  // once (plan §4).
+  if (confirmedAt === null) {
+    try {
+      await sendConfirmationEmail(email, managementToken);
+    } catch (error) {
+      return {
+        error: describeMutationError(
+          error,
+          "Couldn't send the confirmation email — try again in a moment.",
+        ),
+      };
+    }
   }
   return { success: true };
 }
@@ -327,12 +370,21 @@ export async function adminAddSubscription(
     return { error: "That email is already subscribed." };
   }
 
-  await db.insert(subscriptions).values({
-    email,
-    frequency,
-    managementToken: generateSubscriptionToken(),
-    confirmedAt: new Date(),
-  });
+  try {
+    await db.insert(subscriptions).values({
+      email,
+      frequency,
+      managementToken: generateSubscriptionToken(),
+      confirmedAt: new Date(),
+    });
+  } catch (error) {
+    return {
+      error: describeMutationError(
+        error,
+        "Couldn't save — that email may already be subscribed.",
+      ),
+    };
+  }
 
   revalidatePath("/admin/subscriptions");
   return {};

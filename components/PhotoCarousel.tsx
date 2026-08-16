@@ -150,7 +150,13 @@ export default function PhotoCarousel({
       )}
 
       {lightboxOpen && hasPhotos && (
+        // key={index}: PhotoLightbox only seeds its own index state from
+        // initialIndex once, at mount. Without this key, calling open(i)
+        // again while the lightbox is already open (e.g. a second in-body
+        // photo link clicked before closing the first) leaves it mounted
+        // with its stale internal index instead of jumping to the new one.
         <PhotoLightbox
+          key={index}
           photos={photos}
           initialIndex={index}
           onClose={() => setLightboxOpen(false)}

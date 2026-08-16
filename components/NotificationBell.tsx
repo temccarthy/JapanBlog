@@ -19,7 +19,7 @@ export default function NotificationBell({
   const [threads, setThreads] = useState(initialThreads);
   const pathname = usePathname();
   const router = useRouter();
-  const [, startTransition] = useTransition();
+  const [isMarkingAllRead, startTransition] = useTransition();
 
   // Picks up the server layout's own fresh data whenever it re-renders —
   // e.g. after markCommentsRead/markCommentUnread's router.refresh() calls
@@ -100,6 +100,7 @@ export default function NotificationBell({
               {unreadCount > 0 && (
                 <button
                   type="button"
+                  disabled={isMarkingAllRead}
                   onClick={() => {
                     startTransition(async () => {
                       await markAllCommentsRead();
@@ -110,7 +111,7 @@ export default function NotificationBell({
                       router.refresh();
                     });
                   }}
-                  className="text-xs font-bold text-brand hover:text-brand-dark transition-colors"
+                  className="text-xs font-bold text-brand hover:text-brand-dark transition-colors disabled:opacity-50"
                 >
                   Mark all read
                 </button>

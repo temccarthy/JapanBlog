@@ -39,6 +39,14 @@ export function useUnsavedChangesGuard(dirty: boolean) {
     }
 
     function onClick(e: MouseEvent) {
+      // A modifier click (cmd/ctrl/shift-click) or a non-primary button
+      // opens the link in a new tab/window instead of navigating away from
+      // this one — nothing here is actually being left, so it shouldn't
+      // prompt, and treating it as a normal navigation would block the new
+      // tab from opening at all if the reader declined.
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
       const anchor = (e.target as HTMLElement)?.closest("a");
       if (!anchor || anchor.target === "_blank") return;
       const href = anchor.getAttribute("href");
