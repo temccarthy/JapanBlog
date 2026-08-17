@@ -27,9 +27,9 @@ export default function ShareButton() {
 
   return (
     <>
-      <Button type="button" variant="ghost" onClick={handleClick}>
+      <Button type="button" variant="ghost" onClick={handleClick} aria-label="Share">
         <ShareIcon className="size-[18px]" />
-        Share
+        <span className="hidden sm:inline">Share</span>
       </Button>
 
       <div
