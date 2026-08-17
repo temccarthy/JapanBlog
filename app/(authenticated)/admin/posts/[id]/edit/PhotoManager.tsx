@@ -215,6 +215,15 @@ export default function PhotoManager({
   return (
     <div className="flex flex-col gap-4">
       <DndContext
+        // Explicit id — without one, dnd-kit derives its aria-describedby
+        // id from a shared, module-level counter that increments on every
+        // DndContext mount across the page. That counter can land on a
+        // different value between the server's single SSR pass and the
+        // client (e.g. once another dynamically-loaded client component,
+        // like LocationPicker, shares this same page), producing a
+        // hydration mismatch on this exact attribute. A fixed id sidesteps
+        // the counter entirely.
+        id="photo-manager-dnd"
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragEnd={handleDragEnd}
