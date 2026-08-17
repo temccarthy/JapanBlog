@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { desc } from "drizzle-orm";
+import { desc, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
@@ -20,7 +20,11 @@ export default async function AdminPage() {
   const allPosts = await db
     .select()
     .from(posts)
-    .orderBy(desc(posts.createdAt));
+    // Drafts first (publishedAt IS NULL sorts true-before-false under
+    // DESC), newest-first within each group — an author mid-edit on a
+    // handful of drafts shouldn't have to scroll past a long published
+    // history to find them.
+    .orderBy(desc(sql`${posts.publishedAt} is null`), desc(posts.createdAt));
 
   const { photoByPost: representativePhotoByPost } =
     await getRepresentativePhotosByPost(allPosts.map((post) => post.id));
@@ -47,7 +51,7 @@ export default async function AdminPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 mb-6 max-w-xs">
+      <div className="grid grid-cols-2 gap-3 mb-6 sm:max-w-xs">
         <div className="bg-brand-tint rounded-2xl p-3.5">
           <p className="font-mono text-2xl font-extrabold text-brand-dark tabular-nums">
             {publishedCount}
