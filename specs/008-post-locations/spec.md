@@ -13,7 +13,6 @@ Adds a location to posts and a dedicated map page showing where each post was ma
 ## 3. Non-Goals
 <!-- Explicitly out of scope for this increment. -->
 - Filtering or sorting the timeline by location (the axis 007 deferred here) — this spec adds the location data and the map view; timeline filtering by location can be a later increment built on top of this one.
-- Reverse geocoding a coordinate into a human-readable place name automatically — every location still gets a name, but it comes from the search match or the author typing one in, never an automatic lookup (see Functional Requirements).
 - Location-based search radius or "posts near me" for readers.
 - More than one location per post — a post has at most one.
 
@@ -33,11 +32,12 @@ The system must
   using a search box to jump the map to a place name (search narrows the
   view; the pin's final coordinate is still set by the map, not the search
   result directly)
-- store the matched place name as the location's label when the author
-  reaches a point via search
-- require every location to have a name: when the author sets a point by a
-  direct map click/drag with no search involved, prompt them to type a
-  label for it — a location is never saved with a blank/coordinates-only name
+- auto-fill the location's label: the search match when the author reaches
+  the point via search, or a reverse-geocoded place name when they set the
+  point by a direct map click/drag with no search involved — a location is
+  never left with a blank/coordinates-only name
+- allow the author to edit the auto-filled label to whatever they prefer
+  before saving
 - allow the author to leave a post without a location (optional, not required)
 - allow the author to edit or remove a post's location
 - allow at most one location per post
@@ -64,11 +64,11 @@ The system must
 
 ## 6. Non-Functional Requirements
 <!-- Qualities: performance, simplicity, durability, accessibility. -->
-See [constitution.md](../constitution.md) for cross-cutting principles that apply to this spec (responsive, low cost, reader privacy, sustainable maintenance, targeted testing). Low cost is particularly relevant here: the map renderer is MapLibre GL (open-source, no API key), tiles are served by OpenFreeMap (free, unlimited, no signup), and place search goes through Nominatim (OpenStreetMap's free geocoding search, rate-limited to roughly 1 request/second — plenty for a single author searching occasionally). None of the three requires an API key or a billing account, keeping this feature at zero ongoing cost, consistent with the constitution. The tradeoff is depending on community-run free infrastructure rather than a commercially-backed SLA.
+See [constitution.md](../constitution.md) for cross-cutting principles that apply to this spec (responsive, low cost, reader privacy, sustainable maintenance, targeted testing). Low cost is particularly relevant here: the map renderer is MapLibre GL (open-source, no API key), tiles are served by OpenFreeMap (free, unlimited, no signup), and both place search and reverse geocoding (turning a clicked coordinate into a suggested label) go through Nominatim (OpenStreetMap's free geocoding service, rate-limited to roughly 1 request/second — plenty for a single author setting a location occasionally). None of the three requires an API key or a billing account, keeping this feature at zero ongoing cost, consistent with the constitution. The tradeoff is depending on community-run free infrastructure rather than a commercially-backed SLA.
 
 ## 7. Key Entities
 <!-- The "nouns" of the system and roughly what each holds. -->
-- **Location** — coordinate (latitude/longitude) and a required place-name label (either the search match, or typed in by the author for a direct map pin); belongs to at most one Post.
+- **Location** — coordinate (latitude/longitude) and a place-name label, always auto-filled (search match or reverse-geocoded) and always editable by the author; belongs to at most one Post.
 
 ## 8. Success Criteria
 <!-- How you'd know it worked. Concrete and checkable. -->
