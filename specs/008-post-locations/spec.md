@@ -13,8 +13,9 @@ Adds a location to posts and a dedicated map page showing where each post was ma
 ## 3. Non-Goals
 <!-- Explicitly out of scope for this increment. -->
 - Filtering or sorting the timeline by location (the axis 007 deferred here) — this spec adds the location data and the map view; timeline filtering by location can be a later increment built on top of this one.
-- Reverse geocoding a coordinate into a human-readable place name automatically (see Open Questions).
+- Reverse geocoding a coordinate into a human-readable place name automatically — a place label only exists when the author reaches it via the search box (see Functional Requirements); a location set by a raw map click/drag with no search has no label.
 - Location-based search radius or "posts near me" for readers.
+- More than one location per post — a post has at most one.
 
 ## 4. User Scenarios
 <!-- Short narratives: "As a ___, I ___." -->
@@ -27,35 +28,47 @@ Adds a location to posts and a dedicated map page showing where each post was ma
 
 <!-- post locations -->
 The system must
-- allow the author to attach a location to a post
+- allow the author to attach a location to a post by picking a point on an
+  interactive map, either by clicking/dragging a pin directly or by first
+  using a search box to jump the map to a place name (search narrows the
+  view; the pin's final coordinate is still set by the map, not the search
+  result directly)
+- store the matched place name as the location's label when the author
+  reaches a point via search; leave the label empty when the author sets
+  the point by a direct map click/drag with no search involved
 - allow the author to leave a post without a location (optional, not required)
 - allow the author to edit or remove a post's location
+- allow at most one location per post
 
 <!-- map page -->
 The system must
 - provide a dedicated map page showing a pin for each published post that has a location
-- allow a reader to open a post by selecting its pin on the map
+- cluster pins that are near each other at the current zoom level into a
+  single marker showing a count, splitting apart as the reader zooms in
+  (standard map-cluster behavior)
+- on load, fit the map's initial zoom/pan to frame every visible pin
+- allow a reader to open a post by selecting its pin (or, for a cluster, by
+  zooming in until it splits and then selecting a pin) on the map
 - only show pins for posts the reader is allowed to view (respect the existing password gate from 001)
+
+<!-- inline post indicator -->
+The system must
+- show a small text label (e.g. "📍 Nagasaki, Japan") on a post's own page
+  when that post has a location with a place name
+- show nothing on a post's own page when that post has no location, or has
+  a location with no place name (see label rule above)
 
 ## 6. Non-Functional Requirements
 <!-- Qualities: performance, simplicity, durability, accessibility. -->
-See [constitution.md](../constitution.md) for cross-cutting principles that apply to this spec (responsive, low cost, reader privacy, sustainable maintenance, targeted testing). Low cost is particularly relevant here — mapping/tile providers vary widely in free-tier terms (see Open Questions).
+See [constitution.md](../constitution.md) for cross-cutting principles that apply to this spec (responsive, low cost, reader privacy, sustainable maintenance, targeted testing). Low cost is particularly relevant here: the map renderer is MapLibre GL (open-source, no API key), tiles are served by OpenFreeMap (free, unlimited, no signup), and place search goes through Nominatim (OpenStreetMap's free geocoding search, rate-limited to roughly 1 request/second — plenty for a single author searching occasionally). None of the three requires an API key or a billing account, keeping this feature at zero ongoing cost, consistent with the constitution. The tradeoff is depending on community-run free infrastructure rather than a commercially-backed SLA.
 
 ## 7. Key Entities
 <!-- The "nouns" of the system and roughly what each holds. -->
-- **Location** — coordinate (latitude/longitude) and optionally a place name/label; belongs to one Post.
+- **Location** — coordinate (latitude/longitude) and an optional place-name label (populated only when the author reached the point via the search box); belongs to at most one Post.
 
 ## 8. Success Criteria
 <!-- How you'd know it worked. Concrete and checkable. -->
 - The author can attach a location to a post in under 30 seconds.
-- A reader can open the map page and see pins for all posts that have locations, without needing to know their names in advance.
-- A reader can go from a pin to the full post in 1 click.
-
-## 9. Open Questions
-<!-- Anything genuinely undecided. -->
-- How does the author set a post's location — search/pick on a map, type coordinates, or auto-detect from photo EXIF GPS data (if present)?
-- Which mapping/tile provider to use, given the constitution's low-cost principle (e.g. free-tier limits, API key requirements)?
-- Can a post have more than one location (e.g. a travel-day post covering multiple stops), or exactly one?
-- When multiple posts share the same or a very close location, do their pins cluster/group on the map, or overlap?
-- Does the map page need its own zoom/pan-to-region behavior on load (e.g. centered on Japan, or fit to all pins)?
-- Should individual post pages also show a small inline map/location indicator, or does location only surface via the dedicated map page?
+- A reader can open the map page and see pins (or clusters) for all posts that have locations, without needing to know their names in advance.
+- A reader can go from a pin to the full post in 1 click (2 for a clustered pin: zoom to split, then click).
+- The map page, search box, and inline post label all work without any API key or billing account configured.
