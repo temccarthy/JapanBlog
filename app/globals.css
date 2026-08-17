@@ -124,3 +124,12 @@ button:disabled {
     animation: none;
   }
 }
+
+/* MapLibre's built-in popup close button (components/MapView.tsx) — the
+   library's default is a tiny ~16px hit target, too small to comfortably
+   tap on a phone. */
+.maplibregl-popup-close-button {
+  width: 28px;
+  height: 28px;
+  font-size: 18px;
+}

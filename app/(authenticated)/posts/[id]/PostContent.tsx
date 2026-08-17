@@ -5,7 +5,7 @@ import Link from "next/link";
 import PhotoCarousel, { type PhotoCarouselHandle } from "@/components/PhotoCarousel";
 import PhotoLinkBridge from "@/components/PhotoLinkBridge";
 import { buttonClasses } from "@/components/Button";
-import { PencilIcon } from "@/components/icons";
+import { MapPinIcon, PencilIcon } from "@/components/icons";
 import Comments from "@/components/Comments";
 import type { Comment } from "@/lib/group-comments";
 import ShareButton from "./ShareButton";
@@ -28,6 +28,7 @@ export default function PostContent({
   seed,
   title,
   publishedAtLabel,
+  locationLabel,
   postId,
   isAuthor,
   isPublished,
@@ -38,6 +39,7 @@ export default function PostContent({
   seed: string;
   title: string;
   publishedAtLabel: string | null;
+  locationLabel: string | null;
   postId: string;
   isAuthor: boolean;
   isPublished: boolean;
@@ -64,23 +66,35 @@ export default function PostContent({
       <div className="px-4 md:px-6 pb-10 max-w-2xl mx-auto">
         {/* Plain flex-wrap, not a breakpoint (sm: or @container alike) —
             any fixed cutoff wraps or doesn't based on viewport/container
-            size, not on whether the date text actually fits next to the
-            buttons, which varies with the date's own length. flex-wrap
-            lets the browser's layout engine wrap only when the content
+            size, not on whether the date/location text actually fits next
+            to the buttons, which varies with their length. flex-wrap lets
+            the browser's layout engine wrap only when the content
             genuinely doesn't fit on one line. */}
-        <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
-          {publishedAtLabel && (
-            <p className="text-sm text-subtle">{publishedAtLabel}</p>
-          )}
-          <div className="ml-auto flex items-center gap-2">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <div className="flex flex-col gap-0.5">
+            {publishedAtLabel && (
+              <p className="text-sm text-subtle">{publishedAtLabel}</p>
+            )}
+            {locationLabel && (
+              <Link
+                href={`/map?post=${postId}`}
+                className="flex items-center gap-1 text-sm text-subtle hover:text-brand-dark"
+              >
+                <MapPinIcon className="size-3.5" />
+                {locationLabel}
+              </Link>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
             <ShareButton />
             {isAuthor && (
               <Link
                 href={`/admin/posts/${postId}/edit`}
                 className={buttonClasses({ variant: "ghost" })}
+                aria-label="Edit"
               >
                 <PencilIcon className="size-[18px]" />
-                Edit
+                <span className="hidden sm:inline">Edit</span>
               </Link>
             )}
           </div>

@@ -66,23 +66,29 @@ client component), rendered inside `EditPostClient.tsx` alongside the
 existing Photos section (same pattern as `PhotoManager` — a fully
 controlled component, the parent owns `location` state):
 
-- A MapLibre map (~200px tall), a search input above it, and a text input
-  for the label below it.
+- A MapLibre map (~200-320px tall, taller on desktop), a search input
+  above it, and a text input for the label below it.
 - **Search** debounces (300ms, same pattern as `TimelineControls` from
   007) calls to `/api/geocode?q=`, shows a small result list; picking a
-  result only pans/zooms the map there — per spec §5 ("search narrows the
-  view; the pin's final coordinate is still set by the map, not the search
-  result directly") it does not place a pin by itself. The author still
-  clicks the map (now zoomed to the right place) to actually drop the pin.
-- **Click/drag on the map** places or moves the pin — the only way a pin
-  actually gets set, whether or not a search preceded it.
-- **Any pin placement** (search-driven or direct) triggers a call to
-  `/api/geocode?lat=&lng=`, and the returned display name fills the label
-  field — spec §5's auto-fill. The label input stays a plain editable text
-  field the whole time; the author can overwrite it before or after the
-  auto-fill lands, and typing in it never gets clobbered by a later
-  reverse-geocode response arriving after the fact (in-flight request
-  token check, same shape as any type-ahead-vs-late-response race).
+  result both flies the map there AND places the pin directly at that
+  result's coordinates, using the result's own `display_name` as the
+  label (no extra reverse-geocode round trip — Nominatim already gave us
+  the name when it matched the search).
+- **Click/drag on the map** places or moves the pin too — the direct-entry
+  path, with no search involved.
+- **Label auto-fill rule, shared by both paths**: a label is only ever
+  auto-filled (from the search result's name, or via reverse geocoding a
+  direct click) when the location didn't already have one. Moving an
+  existing pin — by dragging it, clicking elsewhere, or picking a new
+  search result — always keeps whatever label is currently there,
+  written or auto-filled, untouched. Auto-fill only kicks in again once
+  the location is removed entirely (back to `null`) and a new one is set
+  from scratch. A direct click/drag with no existing label reverse-
+  geocodes via `/api/geocode?lat=&lng=`; the label input stays a plain
+  editable text field throughout, and typing in it never gets clobbered
+  by a later reverse-geocode response arriving after the fact (in-flight
+  request token check, same shape as any type-ahead-vs-late-response
+  race).
 - **A "Remove location" button**, shown only when a pin is set, clears pin
   + label back to the pre-location state.
 - Emits `{ latitude, longitude, label } | null` up to `EditPostClient`.

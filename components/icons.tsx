@@ -179,10 +179,9 @@ export function SortIcon(props: IconProps) {
 export function ShareIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <circle cx="18" cy="6" r="2.4" />
-      <circle cx="6" cy="12" r="2.4" />
-      <circle cx="18" cy="18" r="2.4" />
-      <path d="M8.2 10.8 15.8 7M8.2 13.2l7.6 3.8" />
+      <path d="M4.5 12.5v6a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6" />
+      <path d="M8 7.5 12 3.5 16 7.5" />
+      <path d="M12 3.5V15" />
     </Icon>
   );
 }
@@ -210,6 +209,15 @@ export function BellIcon(props: IconProps) {
     <Icon {...props}>
       <path d="M6 9a6 6 0 0 1 12 0c0 4 1.5 5.5 2 6.5H4c.5-1 2-2.5 2-6.5Z" />
       <path d="M10 19a2 2 0 0 0 4 0" />
+    </Icon>
+  );
+}
+
+export function MapPinIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 22s7-7.58 7-12.5A7 7 0 0 0 5 9.5C5 14.42 12 22 12 22Z" />
+      <circle cx="12" cy="9.5" r="2.5" />
     </Icon>
   );
 }

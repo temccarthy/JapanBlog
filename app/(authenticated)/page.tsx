@@ -13,6 +13,7 @@ import TimelineControls from "@/components/TimelineControls";
 import Pagination from "@/components/Pagination";
 import SearchSnippet from "@/components/SearchSnippet";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
+import { MapPinIcon } from "@/components/icons";
 
 // Without a dynamic API (cookies/headers), Next statically prerenders this
 // page at build time — baking in whatever posts existed then. The timeline
@@ -78,6 +79,12 @@ export default async function TimelinePage({
                 {featured.publishedAt.toLocaleDateString()}
               </p>
             )}
+            {featured.locationLabel && (
+              <p className="flex items-center gap-1 text-sm font-semibold opacity-90 mb-1">
+                <MapPinIcon className="size-3.5 shrink-0" />
+                {featured.locationLabel}
+              </p>
+            )}
             <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
               {featured.title}
             </h1>
@@ -119,6 +126,12 @@ export default async function TimelinePage({
                     <p className="text-sm text-subtle">
                       {post.publishedAt?.toLocaleDateString()}
                     </p>
+                    {post.locationLabel && (
+                      <p className="flex items-center gap-1 text-sm text-subtle truncate">
+                        <MapPinIcon className="size-3.5 shrink-0" />
+                        <span className="truncate">{post.locationLabel}</span>
+                      </p>
+                    )}
                     {post.searchSnippet && parsedParams.q && (
                       <SearchSnippet snippet={post.searchSnippet} query={parsedParams.q} />
                     )}

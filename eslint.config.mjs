@@ -18,6 +18,11 @@ const eslintConfig = defineConfig([
     // .next/**, needs the same ignore.
     ".next-e2e/**",
     ".next-e2e-test/**",
+    // Vendored maplibre-gl worker chunks (scripts/copy-maplibre-worker.mjs
+    // copies them from node_modules into public/ verbatim, minified) —
+    // not our source, shouldn't be linted as if it were.
+    "public/maplibre-gl-worker.mjs",
+    "public/maplibre-gl-shared.mjs",
   ]),
 ]);
 

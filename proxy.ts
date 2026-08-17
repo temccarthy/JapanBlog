@@ -8,13 +8,19 @@ export const config = {
   // images via an internal HTTP request that carries no session cookie, so
   // without this exemption that request itself gets redirected to /login
   // and the optimizer chokes on the redirect body instead of image bytes.
+  // maplibre-gl-worker.mjs/maplibre-gl-shared.mjs (008-post-locations/
+  // plan.md's map feature) are fetched by a Web Worker's script-loading
+  // requests — should carry the session cookie fine for an
+  // already-logged-in tab same as any other same-origin request, but
+  // excluding them removes session-timing edge cases entirely and
+  // matches the other static-asset exemptions here.
   // api/cron/digests is hit by Vercel's own cron infrastructure, never a
   // browser — no session cookie to check, authenticated instead via the
   // CRON_SECRET bearer header the route itself verifies. api/webhooks/resend
   // is hit by Resend's infrastructure the same way, authenticated via its
   // Svix signature instead.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|relakkuma.jpg|self.jpg|api/photos/upload|api/cron/digests|api/webhooks/resend).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|relakkuma.jpg|self.jpg|maplibre-gl-worker.mjs|maplibre-gl-shared.mjs|api/photos/upload|api/cron/digests|api/webhooks/resend).*)",
   ],
 };
 

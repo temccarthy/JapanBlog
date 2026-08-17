@@ -28,10 +28,9 @@ Adds a location to posts and a dedicated map page showing where each post was ma
 <!-- post locations -->
 The system must
 - allow the author to attach a location to a post by picking a point on an
-  interactive map, either by clicking/dragging a pin directly or by first
-  using a search box to jump the map to a place name (search narrows the
-  view; the pin's final coordinate is still set by the map, not the search
-  result directly)
+  interactive map, either by clicking/dragging a pin directly or by
+  picking a place from a search box (which places the pin at that
+  result's coordinates directly, no extra click needed)
 - auto-fill the location's label: the search match when the author reaches
   the point via search, or a reverse-geocoded place name when they set the
   point by a direct map click/drag with no search involved — a location is

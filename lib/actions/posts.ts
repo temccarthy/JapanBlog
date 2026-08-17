@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { photos, posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { notifyPostPublished } from "@/lib/notifications";
+import { parseLocationFields } from "@/lib/location";
 
 // Always revalidates all four — a Save on an already-published post's
 // title/body still needs "/" and "/posts/{id}" refreshed even though this
@@ -20,6 +21,8 @@ function revalidatePostPaths(id: string) {
   revalidatePath("/admin");
   revalidatePath("/");
   revalidatePath(`/posts/${id}`);
+  // A location add/remove/edit changes what the map page renders.
+  revalidatePath("/map");
 }
 
 // Triggered directly by the "New post" button (a <form> submit, never a
@@ -179,12 +182,25 @@ export async function saveOrPublishPost(
   }
   const trimmedTitle = title.trim();
 
+  const locationResult = parseLocationFields({
+    latitude: formData.get("latitude"),
+    longitude: formData.get("longitude"),
+    locationLabel: formData.get("locationLabel"),
+  });
+  if (!locationResult.ok) {
+    return { error: locationResult.error };
+  }
+  const location = locationResult.location;
+
   const updated = await db
     .update(posts)
     .set({
       title: trimmedTitle,
       body,
       skipNotification,
+      latitude: location?.latitude ?? null,
+      longitude: location?.longitude ?? null,
+      locationLabel: location?.locationLabel ?? null,
       // COALESCE: see publishPost — republishing (stale tab, double click)
       // must not reset an already-set publishedAt.
       ...(publish

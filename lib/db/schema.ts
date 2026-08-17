@@ -1,6 +1,7 @@
 import {
   type AnyPgColumn,
   boolean,
+  doublePrecision,
   integer,
   pgTable,
   text,
@@ -36,6 +37,15 @@ export const posts = pgTable("posts", {
   // notification, exactly once, even under a concurrent double-click
   // (003-subscriptions/plan.md §5).
   notifiedAt: timestamp("notified_at", { withTimezone: true }),
+  // Location (008-post-locations/plan.md §1) — at most one per post, so
+  // three nullable columns rather than a join table. latitude/longitude
+  // are either both null or both set; locationLabel is always set
+  // whenever they are (auto-filled via reverse geocoding, editable by the
+  // author) — enforced at the Server Action boundary in
+  // lib/actions/posts.ts, not by a DB constraint.
+  latitude: doublePrecision("latitude"),
+  longitude: doublePrecision("longitude"),
+  locationLabel: text("location_label"),
 });
 
 export const photos = pgTable("photos", {

@@ -11,6 +11,7 @@ import Button from "@/components/Button";
 import FormError from "@/components/FormError";
 import SanitizedMarkdown, { type MarkdownPhoto } from "@/lib/sanitize";
 import { cn } from "@/lib/cn";
+import type { LocationValue } from "./LocationPicker";
 
 const initialState: SavePostState = {};
 
@@ -45,6 +46,7 @@ export default function EditPostForm({
   publishedAt,
   skipNotification,
   photos,
+  location,
 }: {
   ref?: Ref<EditPostFormHandle>;
   postId: string;
@@ -53,6 +55,7 @@ export default function EditPostForm({
   publishedAt: Date | null;
   skipNotification: boolean;
   photos: MarkdownPhoto[];
+  location: LocationValue | null;
 }) {
   const isPublished = publishedAt !== null;
   const boundSaveOrPublish = saveOrPublishPost.bind(null, postId);
@@ -215,6 +218,13 @@ export default function EditPostForm({
           className={fieldClass}
         />
       </label>
+      {location && (
+        <>
+          <input type="hidden" name="latitude" value={location.latitude} />
+          <input type="hidden" name="longitude" value={location.longitude} />
+          <input type="hidden" name="locationLabel" value={location.label} />
+        </>
+      )}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
           <span className="text-sm font-bold text-subtle">Body (Markdown)</span>

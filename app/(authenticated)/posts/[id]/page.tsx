@@ -60,6 +60,7 @@ export default async function PostPage({
               })
             : null
         }
+        locationLabel={post.locationLabel}
         postId={post.id}
         isAuthor={session.role === "author"}
         isPublished={isPublished}
