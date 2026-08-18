@@ -42,11 +42,12 @@ export default async function AdminPage({
     // history to find them.
     .orderBy(desc(sql`${posts.publishedAt} is null`), desc(posts.createdAt));
 
-  const { photoByPost: representativePhotoByPost } =
-    await getRepresentativePhotosByPost(allPosts.map((post) => post.id));
-  const commentCountByPost = await getCommentCountsByPost(
-    allPosts.map((post) => post.id),
-  );
+  const postIds = allPosts.map((post) => post.id);
+  const [{ photoByPost: representativePhotoByPost }, commentCountByPost] =
+    await Promise.all([
+      getRepresentativePhotosByPost(postIds),
+      getCommentCountsByPost(postIds),
+    ]);
 
   const publishedCount = allPosts.filter((p) => p.publishedAt !== null).length;
   const draftCount = allPosts.length - publishedCount;

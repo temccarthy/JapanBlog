@@ -148,10 +148,35 @@ export async function getTimelinePosts(
       )
     : and(eq(posts.kind, kind), isNotNull(posts.publishedAt));
 
-  const [{ count: totalCount }] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(posts)
-    .where(whereClause);
+  // A secondary sort key (id) makes paging deterministic even when two
+  // posts share the exact same publishedAt — without it, rows tied on
+  // the primary key could land on either side of a page boundary
+  // differently across two separate queries, duplicating or skipping a
+  // post as a reader pages through.
+  const orderBy = [
+    sort === "old" ? asc(posts.publishedAt) : desc(posts.publishedAt),
+    asc(posts.id),
+  ] as const;
+
+  const fetchRows = (forPage: number) =>
+    db
+      .select()
+      .from(posts)
+      .where(whereClause)
+      .orderBy(...orderBy)
+      .limit(TIMELINE_PAGE_SIZE)
+      .offset((forPage - 1) * TIMELINE_PAGE_SIZE);
+
+  // The count and the requested page's rows don't depend on each other, so
+  // fire both Neon HTTP round trips concurrently instead of back-to-back —
+  // this is on the critical path for every reader's page load (TTFB), not
+  // just an author-only screen. Only when requestedPage overshoots the
+  // real page count (a stale bookmarked link) do we pay a third round trip
+  // to refetch the clamped page — the common case stays at one round trip.
+  const [[{ count: totalCount }], optimisticRows] = await Promise.all([
+    db.select({ count: sql<number>`count(*)` }).from(posts).where(whereClause),
+    fetchRows(requestedPage),
+  ]);
 
   const totalPages = Math.max(
     1,
@@ -159,21 +184,7 @@ export async function getTimelinePosts(
   );
   const page = Math.min(requestedPage, totalPages);
 
-  const rows = await db
-    .select()
-    .from(posts)
-    .where(whereClause)
-    // A secondary sort key (id) makes paging deterministic even when two
-    // posts share the exact same publishedAt — without it, rows tied on
-    // the primary key could land on either side of a page boundary
-    // differently across two separate queries, duplicating or skipping a
-    // post as a reader pages through.
-    .orderBy(
-      sort === "old" ? asc(posts.publishedAt) : desc(posts.publishedAt),
-      asc(posts.id),
-    )
-    .limit(TIMELINE_PAGE_SIZE)
-    .offset((page - 1) * TIMELINE_PAGE_SIZE);
+  const rows = page === requestedPage ? optimisticRows : await fetchRows(page);
 
   // Snippets only matter for body-only matches — a title match is already
   // visible on the card, so there's nothing useful to excerpt.
