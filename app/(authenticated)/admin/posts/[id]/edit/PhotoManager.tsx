@@ -20,11 +20,18 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { reEncodePhoto } from "@/lib/re-encode-photo";
-import { insertPhoto, reorderPhotos, deletePhoto } from "@/lib/actions/photos";
+import {
+  insertPhoto,
+  reorderPhotos,
+  deletePhoto,
+  findPhotoByHash,
+  attachExistingPhoto,
+} from "@/lib/actions/photos";
 import { describeMutationError } from "@/lib/mutation-error";
 import PostImage from "@/components/PostImage";
 import FormError from "@/components/FormError";
 import { CloseIcon, LinkIcon } from "@/components/icons";
+import PhotoPicker from "./PhotoPicker";
 
 export interface Photo {
   id: string;
@@ -37,8 +44,21 @@ interface UploadJob {
   jobId: string;
   fileName: string;
   file: File;
-  status: "encoding" | "uploading" | "saving" | "error";
+  status: "hashing" | "encoding" | "uploading" | "saving" | "error";
   error?: string;
+}
+
+// SHA-256 of the raw, pre-re-encode file bytes — hashed before
+// reEncodePhoto runs, since canvas JPEG encoding isn't guaranteed
+// byte-identical across browsers/engines for the same source image, which
+// would make dedup unreliable if it hashed the encoded output instead
+// (010-galleries/plan.md §2).
+async function hashFile(file: File): Promise<string> {
+  const buffer = await file.arrayBuffer();
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 // Hoisted so useSensor's identity-based memoization isn't defeated by a
@@ -52,17 +72,22 @@ const POINTER_ACTIVATION_CONSTRAINT = { distance: 5 };
 // keep in sync via an effect.
 export default function PhotoManager({
   postId,
+  kind = "post",
   photos,
   setPhotos,
   onLinkPhoto,
 }: {
   postId: string;
+  kind?: "post" | "gallery";
   photos: Photo[];
   setPhotos: Dispatch<SetStateAction<Photo[]>>;
   // Reaches into EditPostForm's body textarea (a sibling, not an ancestor
   // of this component) to insert [selection](photo:N) — see
-  // EditPostClient, which owns the ref this ultimately calls.
-  onLinkPhoto: (photoIndex: number) => void;
+  // EditPostClient, which owns the ref this ultimately calls. Omitted
+  // entirely for a gallery, which has no long-form body to link photos
+  // into (010-galleries/plan.md §6) — the link button/helper text below
+  // just don't render without it.
+  onLinkPhoto?: (photoIndex: number) => void;
 }) {
   // reorder/delete/insert all update `photos` directly and immediately,
   // since we always know the resulting state ourselves. Deliberately NOT
@@ -94,8 +119,29 @@ export default function PhotoManager({
   // Each job runs independently — one photo failing (a rejected format,
   // a flaky network) never blocks the others, and never blocks publish.
   async function runJob(job: UploadJob) {
-    updateJob(job.jobId, { status: "encoding", error: undefined });
+    updateJob(job.jobId, { status: "hashing", error: undefined });
     try {
+      const hash = await hashFile(job.file);
+      const existing = await findPhotoByHash(hash);
+
+      if (existing) {
+        // A byte-identical file is already stored somewhere — attach to
+        // it instead of encoding/uploading a duplicate
+        // (010-galleries/plan.md §2). Still queued through the same
+        // mutation serialization as every other insert/reorder/delete.
+        updateJob(job.jobId, { status: "saving" });
+        const attachment = mutationQueueRef.current.then(() =>
+          attachExistingPhoto(postId, existing.id),
+        );
+        mutationQueueRef.current = attachment.catch(() => {});
+        const photo = await attachment;
+
+        setPhotos((prev) => [...prev, photo]);
+        setJobs((prev) => prev.filter((j) => j.jobId !== job.jobId));
+        return;
+      }
+
+      updateJob(job.jobId, { status: "encoding" });
       const { full, thumb } = await reEncodePhoto(job.file);
 
       updateJob(job.jobId, { status: "uploading" });
@@ -115,7 +161,7 @@ export default function PhotoManager({
       // across jobs, but the DB insert itself is serialized against every
       // other insert/reorder/delete so it can't race on position.
       const insertion = mutationQueueRef.current.then(() =>
-        insertPhoto(postId, fullResult.url, thumbResult.url),
+        insertPhoto(postId, fullResult.url, thumbResult.url, hash),
       );
       mutationQueueRef.current = insertion.catch(() => {});
       const photo = await insertion;
@@ -128,6 +174,18 @@ export default function PhotoManager({
         error: describeMutationError(error, "Upload failed."),
       });
     }
+  }
+
+  // Queued through the same mutationQueueRef as every other insert/
+  // reorder/delete, so a batch of picks from PhotoPicker can't race
+  // insertPhoto's own position math (010-galleries/plan.md §6).
+  function handleAttachExisting(photoId: string): Promise<void> {
+    const attachment = mutationQueueRef.current.then(async () => {
+      const photo = await attachExistingPhoto(postId, photoId);
+      setPhotos((prev) => [...prev, photo]);
+    });
+    mutationQueueRef.current = attachment.catch(() => {});
+    return attachment;
   }
 
   function handleFiles(fileList: FileList | null) {
@@ -192,7 +250,7 @@ export default function PhotoManager({
     setMutationError(null);
 
     mutationQueueRef.current = mutationQueueRef.current.then(() =>
-      deletePhoto(photoId).catch((error) => {
+      deletePhoto(postId, photoId).catch((error) => {
         // requireAuthor() inside deletePhoto redirects to /login on a stale
         // session via a thrown NEXT_REDIRECT error. describeMutationError
         // rethrows that so it reaches Next's own boundary and actually
@@ -236,14 +294,14 @@ export default function PhotoManager({
                 photo={photo}
                 number={index + 1}
                 onDelete={() => handleDelete(photo.id)}
-                onLink={() => onLinkPhoto(index)}
+                onLink={onLinkPhoto ? () => onLinkPhoto(index) : undefined}
               />
             ))}
           </div>
         </SortableContext>
       </DndContext>
 
-      {photos.length > 0 && (
+      {onLinkPhoto && photos.length > 0 && (
         <p className="text-xs text-subtle">
           Select text in the body above, then click{" "}
           <LinkIcon className="inline-block size-3 -mt-0.5" /> on a photo to
@@ -265,6 +323,8 @@ export default function PhotoManager({
           className="rounded-xl border-2 border-dashed border-line px-4 py-3 w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-tint file:text-brand-dark file:font-bold file:px-4 file:py-2"
         />
       </label>
+
+      {kind === "gallery" && <PhotoPicker onAttach={handleAttachExisting} />}
 
       {jobs.length > 0 && (
         <ul className="flex flex-col gap-2">
@@ -301,7 +361,7 @@ function SortablePhoto({
   photo: Photo;
   number: number;
   onDelete: () => void;
-  onLink: () => void;
+  onLink?: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: photo.id });
@@ -337,19 +397,21 @@ function SortablePhoto({
       >
         <CloseIcon className="size-3.5" />
       </button>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onLink();
-        }}
-        onPointerDown={(e) => e.stopPropagation()}
-        aria-label={`Insert link to photo ${number}`}
-        title={`Insert link to photo ${number}`}
-        className="absolute bottom-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-brand hover:text-brand-dark hover:bg-white transition-colors"
-      >
-        <LinkIcon className="size-3.5" />
-      </button>
+      {onLink && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onLink();
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+          aria-label={`Insert link to photo ${number}`}
+          title={`Insert link to photo ${number}`}
+          className="absolute bottom-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-brand hover:text-brand-dark hover:bg-white transition-colors"
+        >
+          <LinkIcon className="size-3.5" />
+        </button>
+      )}
     </div>
   );
 }

@@ -46,18 +46,50 @@ export const posts = pgTable("posts", {
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   locationLabel: text("location_label"),
+  // 'post' | 'gallery' (010-galleries/plan.md §1a) — a gallery is a `posts`
+  // row like any other, so comments/notifications/subscriptions keep
+  // working against it unmodified. Post-only fields (body, location) are
+  // simply unused/null for a gallery row rather than needing conditional
+  // columns — none of them required a schema change to accommodate this.
+  kind: text("kind").notNull().default("post"),
 });
 
+// A Photo is referenced by any number of posts/galleries via post_photos
+// below, and outlives any one of them being deleted (010-galleries/
+// plan.md §1b) — it used to be owned by a single post directly (a
+// `postId`/`position` pair on this table), until that ownership moved to
+// post_photos and scripts/backfill-photo-hashes.ts hashed every
+// pre-existing row.
 export const photos = pgTable("photos", {
   id: uuid("id").primaryKey().defaultRandom(),
-  postId: text("post_id")
-    .notNull()
-    .references(() => posts.id, { onDelete: "cascade" }),
   blobUrl: text("blob_url").notNull(),
   // Nullable: photos uploaded before this column existed have no
   // thumbnail and fall back to blobUrl at every read site — not worth a
   // backfill migration for a handful of old photos.
   thumbUrl: text("thumb_url"),
+  // SHA-256 of the originally-uploaded file's bytes, hex-encoded — lets
+  // insertPhoto silently reuse an existing blob instead of storing a
+  // byte-identical duplicate (010-galleries/plan.md §2).
+  contentHash: text("content_hash").notNull().unique(),
+});
+
+// The link between a post/gallery and a Photo it displays — shared by both
+// kinds (a gallery is itself a `posts` row) rather than a separate
+// gallery_photos table, since the join logic is identical either way
+// (010-galleries/plan.md §1b). Carries this post/gallery's own display
+// order for the photo, independent of any order the same photo has
+// elsewhere it's also referenced.
+export const postPhotos = pgTable("post_photos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  postId: text("post_id")
+    .notNull()
+    .references(() => posts.id, { onDelete: "cascade" }),
+  // No onDelete cascade — a Photo outliving any one post/gallery is the
+  // point. Orphan cleanup is reference-counted app code (lib/actions/
+  // photo-refs.ts's derefPhotos), not a DB-level cascade.
+  photoId: uuid("photo_id")
+    .notNull()
+    .references(() => photos.id),
   position: integer("position").notNull(),
 });
 

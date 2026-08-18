@@ -11,11 +11,13 @@ export default function Pagination({
   totalPages,
   sort,
   q,
+  basePath = "/",
 }: {
   page: number;
   totalPages: number;
   sort: "new" | "old";
   q: string | null;
+  basePath?: string;
 }) {
   if (totalPages <= 1) return null;
 
@@ -25,7 +27,7 @@ export default function Pagination({
     if (q) params.set("q", q);
     if (targetPage > 1) params.set("page", String(targetPage));
     const query = params.toString();
-    return query ? `/?${query}` : "/";
+    return query ? `${basePath}?${query}` : basePath;
   }
 
   return (

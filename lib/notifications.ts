@@ -11,17 +11,17 @@ import type { Comment } from "@/lib/group-comments";
 
 export type { UnreadThread, UnreadThreadItem } from "@/lib/unread-threads";
 
-// Called once per post, right after the atomic notifiedAt claim in
-// publishPost/saveOrPublishPost (003-subscriptions/plan.md §5) — never
-// called directly from anywhere else, since that claim is what guarantees
-// this only runs once per post.
-export async function notifyPostPublished(postId: string): Promise<void> {
-  const [post] = await db
-    .select({ title: posts.title, body: posts.body })
-    .from(posts)
-    .where(eq(posts.id, postId));
-  if (!post) return;
-
+// Shared by notifyPostPublished and notifyGalleryPublished
+// (010-galleries/plan.md §9) — everything about sending a publish
+// notification is identical between the two except the URL and the
+// excerpt/description text, both passed in by the caller.
+async function sendPublishNotifications(
+  id: string,
+  title: string,
+  excerpt: string,
+  url: string,
+  kind: "post" | "gallery",
+): Promise<void> {
   const recipients = await db
     .select({
       email: subscriptions.email,
@@ -36,29 +36,72 @@ export async function notifyPostPublished(postId: string): Promise<void> {
     );
   if (recipients.length === 0) return;
 
-  const { photoByPost } = await getRepresentativePhotosByPost([postId]);
-  const photo = photoByPost.get(postId);
+  const { photoByPost } = await getRepresentativePhotosByPost([id]);
+  const photo = photoByPost.get(id);
   const photoUrl = photo?.thumbUrl ?? photo?.blobUrl;
-  const excerpt = excerptFromMarkdown(post.body);
   const origin = await getRequestOrigin();
-  const postUrl = `${origin}/posts/${postId}`;
+  const noun = kind === "gallery" ? "gallery" : "post";
 
   await sendBatch(
     recipients.map((recipient) => {
       const manageUrl = `${origin}/subscriptions/manage?token=${recipient.managementToken}`;
       return {
         to: recipient.email,
-        subject: `${post.title} — a new post from Tim goes to Japan`,
+        subject: `${title} — a new ${noun} from Tim goes to Japan`,
         react: PostNotificationEmail({
-          postTitle: post.title,
+          postTitle: title,
           excerpt,
-          postUrl,
+          postUrl: url,
           manageUrl,
           photoUrl,
+          kind,
         }),
         manageUrl,
       };
     }),
+  );
+}
+
+// Called once per post, right after the atomic notifiedAt claim in
+// lib/actions/content.ts's publishContent/saveOrPublishContent
+// (003-subscriptions/plan.md §5) — never called directly from anywhere
+// else, since that claim is what guarantees this only runs once per post.
+export async function notifyPostPublished(postId: string): Promise<void> {
+  const [post] = await db
+    .select({ title: posts.title, body: posts.body })
+    .from(posts)
+    .where(eq(posts.id, postId));
+  if (!post) return;
+
+  const origin = await getRequestOrigin();
+  await sendPublishNotifications(
+    postId,
+    post.title,
+    excerptFromMarkdown(post.body),
+    `${origin}/posts/${postId}`,
+    "post",
+  );
+}
+
+// Same call-site guarantee as notifyPostPublished (the atomic notifiedAt
+// claim in content.ts), for a gallery. Uses the gallery's description
+// (stored in the same `body` column, plan §1a) as-is — it's already short
+// by construction (spec §7), so there's no excerptFromMarkdown-style
+// truncation to apply.
+export async function notifyGalleryPublished(galleryId: string): Promise<void> {
+  const [gallery] = await db
+    .select({ title: posts.title, body: posts.body })
+    .from(posts)
+    .where(eq(posts.id, galleryId));
+  if (!gallery) return;
+
+  const origin = await getRequestOrigin();
+  await sendPublishNotifications(
+    galleryId,
+    gallery.title,
+    gallery.body,
+    `${origin}/galleries/${galleryId}`,
+    "gallery",
   );
 }
 

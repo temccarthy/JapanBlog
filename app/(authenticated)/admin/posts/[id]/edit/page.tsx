@@ -22,6 +22,9 @@ export default async function EditPostPage({
     getPostPhotos(id),
   ]);
 
+  const kind = post.kind as "post" | "gallery";
+  const noun = kind === "gallery" ? "gallery" : "post";
+
   return (
     <main className="page-fade-in mx-auto max-w-lg md:max-w-3xl w-full px-4 md:px-6 py-8 md:py-12">
       {post.title === "" && <DraftCleanupWatcher postId={post.id} />}
@@ -34,19 +37,20 @@ export default async function EditPostPage({
       </Link>
       <div className="flex items-center justify-between gap-4 mb-6">
         <h1 className="text-2xl font-extrabold">
-          {post.title === "" ? "New post" : "Edit post"}
+          {post.title === "" ? `New ${noun}` : `Edit ${noun}`}
         </h1>
         {post.title !== "" && (
           <Link
-            href={`/posts/${post.id}`}
+            href={kind === "gallery" ? `/galleries/${post.id}` : `/posts/${post.id}`}
             className={buttonClasses({ variant: "ghost", size: "sm" })}
           >
-            View post
+            View {noun}
           </Link>
         )}
       </div>
       <EditPostClient
         postId={post.id}
+        kind={kind}
         title={post.title}
         body={post.body}
         publishedAt={post.publishedAt}
@@ -58,7 +62,7 @@ export default async function EditPostPage({
       />
 
       <div className="mt-8 pt-6 border-t border-line">
-        <DeletePostButton postId={post.id} />
+        <DeletePostButton postId={post.id} kind={kind} />
       </div>
     </main>
   );

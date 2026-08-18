@@ -15,9 +15,11 @@ const SEARCH_DEBOUNCE_MS = 300;
 export default function TimelineControls({
   sort,
   q,
+  placeholder = "Search posts…",
 }: {
   sort: "new" | "old";
   q: string | null;
+  placeholder?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -143,8 +145,8 @@ export default function TimelineControls({
           type="search"
           value={searchInput}
           onChange={(event) => handleSearchChange(event.target.value)}
-          placeholder="Search posts…"
-          aria-label="Search posts"
+          placeholder={placeholder}
+          aria-label={placeholder.replace(/…$/, "")}
           className="w-full pl-10 pr-4 py-2.5 rounded-full border border-line bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand"
         />
       </div>

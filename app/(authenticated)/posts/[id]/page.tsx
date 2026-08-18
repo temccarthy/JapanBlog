@@ -23,6 +23,13 @@ export default async function PostPage({
     getPostPhotos(id),
   ]);
 
+  // This id belongs to a gallery, not a post — canonical URL is
+  // /galleries/{id}, so this route 404s rather than rendering it under
+  // the wrong kind's page.
+  if (post.kind !== "post") {
+    notFound();
+  }
+
   const isPublished = post.publishedAt !== null;
   if (!isPublished && session.role !== "author") {
     notFound();

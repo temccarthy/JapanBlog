@@ -23,6 +23,7 @@ const LocationPicker = dynamic(() => import("./LocationPicker"), { ssr: false })
 // §3).
 export default function EditPostClient({
   postId,
+  kind = "post",
   title,
   body,
   publishedAt,
@@ -33,6 +34,7 @@ export default function EditPostClient({
   locationLabel,
 }: {
   postId: string;
+  kind?: "post" | "gallery";
   title: string;
   body: string;
   publishedAt: Date | null;
@@ -55,6 +57,7 @@ export default function EditPostClient({
       <EditPostForm
         ref={formRef}
         postId={postId}
+        kind={kind}
         title={title}
         body={body}
         publishedAt={publishedAt}
@@ -68,16 +71,26 @@ export default function EditPostClient({
         <PhotoManager
           key={postId}
           postId={postId}
+          kind={kind}
           photos={photos}
           setPhotos={setPhotos}
-          onLinkPhoto={(photoIndex) => formRef.current?.insertPhotoLink(photoIndex)}
+          onLinkPhoto={
+            // No long-form body to link photos into on a gallery
+            // (010-galleries/plan.md §6) — PhotoManager hides the
+            // link-icon affordance entirely when this is undefined.
+            kind === "gallery"
+              ? undefined
+              : (photoIndex) => formRef.current?.insertPhotoLink(photoIndex)
+          }
         />
       </div>
 
-      <div className="mt-8 pt-6 border-t border-line">
-        <h2 className="text-lg font-extrabold mb-4">Location</h2>
-        <LocationPicker value={location} onChange={setLocation} />
-      </div>
+      {kind === "post" && (
+        <div className="mt-8 pt-6 border-t border-line">
+          <h2 className="text-lg font-extrabold mb-4">Location</h2>
+          <LocationPicker value={location} onChange={setLocation} />
+        </div>
+      )}
     </>
   );
 }

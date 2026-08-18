@@ -117,12 +117,13 @@ export async function createComment(
   await db.delete(commentAttempts).where(lt(commentAttempts.createdAt, cutoff));
 
   const [post] = await db
-    .select({ title: posts.title, publishedAt: posts.publishedAt })
+    .select({ title: posts.title, publishedAt: posts.publishedAt, kind: posts.kind })
     .from(posts)
     .where(eq(posts.id, postId));
   if (!post || post.publishedAt === null) {
     return { error: "This post isn't available for comments." };
   }
+  const contentUrlPath = post.kind === "gallery" ? "galleries" : "posts";
 
   const result = sanitizeCommentInput(
     formData.get("authorName"),
@@ -166,10 +167,10 @@ export async function createComment(
     readAt: byAuthor ? new Date() : null,
   });
 
-  revalidatePath(`/posts/${postId}`);
+  revalidatePath(`/${contentUrlPath}/${postId}`);
 
-  // Best-effort side work, same reasoning as publishPost's notification
-  // call (lib/actions/posts.ts) — posting a comment must succeed
+  // Best-effort side work, same reasoning as publishContent's notification
+  // call (lib/actions/content.ts) — posting a comment must succeed
   // regardless of whether alerting the author does.
   try {
     const settings = await getOrCreateSettings();
@@ -182,7 +183,7 @@ export async function createComment(
           postTitle: post.title,
           commentAuthorName: result.value.authorName,
           commentBody: result.value.body,
-          commentUrl: `${origin}/posts/${postId}`,
+          commentUrl: `${origin}/${contentUrlPath}/${postId}`,
         }),
       });
     }
@@ -214,7 +215,12 @@ export async function deleteComment(commentId: string, postId: string) {
     await db.delete(comments).where(eq(comments.id, commentId));
   }
 
+  // Cheaper to revalidate both than to spend a query finding out whether
+  // this comment belongs to a post or a gallery — revalidatePath is a
+  // lightweight cache-tag invalidation, and the path that doesn't apply is
+  // just a no-op (same reasoning as content.ts's revalidateContentPaths).
   revalidatePath(`/posts/${postId}`);
+  revalidatePath(`/galleries/${postId}`);
   // A deleted comment can be the one currently sitting unread in the bell
   // (spec §8 success criteria: "Deleting a comment removes it from the
   // unread list if present") — revalidatePath above only refreshes this

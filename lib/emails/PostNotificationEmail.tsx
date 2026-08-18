@@ -22,6 +22,11 @@ export interface PostNotificationEmailProps {
   // its thumbnail on the timeline/admin list (lib/posts.ts's
   // getRepresentativePhotosByPost) — undefined for a post with no photos.
   photoUrl?: string;
+  // Shared by notifyPostPublished and notifyGalleryPublished
+  // (010-galleries/plan.md §9) — swaps the wording that differs between
+  // the two ("New post" vs "New gallery", etc.) without a second, nearly
+  // identical email template.
+  kind?: "post" | "gallery";
 }
 
 export default function PostNotificationEmail({
@@ -30,14 +35,16 @@ export default function PostNotificationEmail({
   postUrl,
   manageUrl,
   photoUrl,
+  kind = "post",
 }: PostNotificationEmailProps) {
+  const noun = kind === "gallery" ? "gallery" : "post";
   return (
     <Html>
       <Head />
-      <Preview>{postTitle} — a new post from Tim goes to Japan</Preview>
+      <Preview>{postTitle} — a new {noun} from Tim goes to Japan</Preview>
       <Body style={s.main}>
         <Container style={s.container}>
-          <Text style={s.eyebrow}>New post</Text>
+          <Text style={s.eyebrow}>New {noun}</Text>
           {photoUrl && (
             <Img
               src={photoUrl}
@@ -51,7 +58,7 @@ export default function PostNotificationEmail({
           <Text style={s.body}>{excerpt}</Text>
           <Section style={s.buttonSection}>
             <Link href={postUrl} style={s.button}>
-              Read the full post
+              {kind === "gallery" ? "View the gallery" : "Read the full post"}
             </Link>
           </Section>
           <Hr style={s.hr} />

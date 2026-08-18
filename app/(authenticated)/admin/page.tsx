@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { desc, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { publishPost } from "@/lib/actions/posts";
+import { publishGallery } from "@/lib/actions/galleries";
 import { getRepresentativePhotosByPost } from "@/lib/posts";
 import { getCommentCountsByPost } from "@/lib/comments";
 import { cn } from "@/lib/cn";
@@ -14,12 +15,27 @@ import { AdminPostRow, StopRowClick } from "@/components/AdminPostRow";
 import PostImage from "@/components/PostImage";
 import { FileIcon, ImageIcon, MailIcon } from "@/components/icons";
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ kind?: string }>;
+}) {
   await requireAuthor();
+
+  // Two tabs, one query each, backed by a ?kind= param rather than a
+  // client-side filter over one big fetch — the admin list is the same
+  // table either way (010-galleries/plan.md §7), just scoped to one kind
+  // at a time, and defaults to "post" since that's what an author opens
+  // this page for most often.
+  const kind = (await searchParams).kind === "gallery" ? "gallery" : "post";
+  const noun = kind === "gallery" ? "gallery" : "post";
+  const pluralNoun = kind === "gallery" ? "galleries" : "posts";
+  const publishAction = kind === "gallery" ? publishGallery : publishPost;
 
   const allPosts = await db
     .select()
     .from(posts)
+    .where(eq(posts.kind, kind))
     // Drafts first (publishedAt IS NULL sorts true-before-false under
     // DESC), newest-first within each group — an author mid-edit on a
     // handful of drafts shouldn't have to scroll past a long published
@@ -38,7 +54,9 @@ export default async function AdminPage() {
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
-        <h1 className="text-2xl font-extrabold">Posts</h1>
+        <h1 className="text-2xl font-extrabold">
+          {kind === "gallery" ? "Galleries" : "Posts"}
+        </h1>
         <div className="flex items-center gap-2">
           <Link
             href="/admin/subscriptions"
@@ -47,8 +65,29 @@ export default async function AdminPage() {
             <MailIcon className="size-4" />
             Subscriptions
           </Link>
-          <NewPostButton />
+          <NewPostButton kind={kind} />
         </div>
+      </div>
+
+      <div className="flex items-center gap-1 mb-5 rounded-lg border-2 border-line p-0.5 text-sm font-bold self-start w-fit">
+        <Link
+          href="/admin?kind=post"
+          className={cn(
+            "rounded-md px-3 py-1.5 transition-colors",
+            kind === "post" ? "bg-brand text-white" : "text-subtle hover:text-ink",
+          )}
+        >
+          Posts
+        </Link>
+        <Link
+          href="/admin?kind=gallery"
+          className={cn(
+            "rounded-md px-3 py-1.5 transition-colors",
+            kind === "gallery" ? "bg-brand text-white" : "text-subtle hover:text-ink",
+          )}
+        >
+          Galleries
+        </Link>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-6 sm:max-w-xs">
@@ -67,7 +106,7 @@ export default async function AdminPage() {
       </div>
 
       {allPosts.length === 0 && (
-        <p className="text-subtle">No posts yet.</p>
+        <p className="text-subtle">No {pluralNoun} yet.</p>
       )}
 
       <ul className="flex flex-col bg-white border border-line rounded-2xl overflow-hidden">
@@ -127,7 +166,7 @@ export default async function AdminPage() {
                   refuses server-side (WHERE title != ''), so this is a
                   display-layer convenience, not the actual guard. */}
               {!post.publishedAt && post.title !== "" && (
-                <form action={publishPost.bind(null, post.id)}>
+                <form action={publishAction.bind(null, post.id)}>
                   <Button type="submit" size="sm">
                     Publish
                   </Button>
@@ -139,14 +178,15 @@ export default async function AdminPage() {
                   renders it, just with a blank headline. */}
               {post.title !== "" && (
                 <Link
-                  href={`/posts/${post.id}`}
+                  href={kind === "gallery" ? `/galleries/${post.id}` : `/posts/${post.id}`}
                   className={buttonClasses({ variant: "ghost", size: "sm" })}
                 >
-                  View post
+                  View {noun}
                 </Link>
               )}
               <DeletePostButton
                 postId={post.id}
+                kind={kind}
                 label="Delete"
                 className="text-sm font-bold text-red-600 hover:text-red-700 transition-colors px-2"
               />

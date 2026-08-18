@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { photos, posts } from "@/lib/db/schema";
+import { photos, postPhotos, posts } from "@/lib/db/schema";
 import { buildSnippet, TIMELINE_PAGE_SIZE, type TimelineParams } from "@/lib/timeline";
 
 export { parseTimelineParams, TIMELINE_PAGE_SIZE } from "@/lib/timeline";
@@ -17,10 +17,16 @@ export async function getPostOrNotFound(id: string) {
 
 export async function getPostPhotos(postId: string) {
   return db
-    .select()
-    .from(photos)
-    .where(eq(photos.postId, postId))
-    .orderBy(asc(photos.position));
+    .select({
+      id: photos.id,
+      blobUrl: photos.blobUrl,
+      thumbUrl: photos.thumbUrl,
+      position: postPhotos.position,
+    })
+    .from(postPhotos)
+    .innerJoin(photos, eq(postPhotos.photoId, photos.id))
+    .where(eq(postPhotos.postId, postId))
+    .orderBy(asc(postPhotos.position));
 }
 
 // One query for every listed post's photos, ordered by position — the
@@ -31,10 +37,17 @@ export async function getPostPhotos(postId: string) {
 export async function getRepresentativePhotosByPost(postIds: string[]) {
   const allPhotos = postIds.length
     ? await db
-        .select()
-        .from(photos)
-        .where(inArray(photos.postId, postIds))
-        .orderBy(asc(photos.position))
+        .select({
+          postId: postPhotos.postId,
+          id: photos.id,
+          blobUrl: photos.blobUrl,
+          thumbUrl: photos.thumbUrl,
+          position: postPhotos.position,
+        })
+        .from(postPhotos)
+        .innerJoin(photos, eq(postPhotos.photoId, photos.id))
+        .where(inArray(postPhotos.postId, postIds))
+        .orderBy(asc(postPhotos.position))
     : [];
 
   const photoByPost = new Map<string, (typeof allPhotos)[number]>();
@@ -49,16 +62,72 @@ export async function getRepresentativePhotosByPost(postIds: string[]) {
   return { photoByPost, countByPost };
 }
 
+// Backs the gallery editor's "pull from an existing post" photo picker
+// (010-galleries/plan.md §6) — every post (published or draft, per spec
+// §4's scenario), each with its full photo list, one batched query rather
+// than an N+1 per post. Filtered to kind='post': the picker pulls photos
+// in from a post, not from another gallery (spec §2).
+export async function getPostsWithPhotosForPicker() {
+  const rows = await db
+    .select({
+      postId: posts.id,
+      postTitle: posts.title,
+      postPublishedAt: posts.publishedAt,
+      postCreatedAt: posts.createdAt,
+      photoId: photos.id,
+      blobUrl: photos.blobUrl,
+      thumbUrl: photos.thumbUrl,
+    })
+    .from(postPhotos)
+    .innerJoin(photos, eq(postPhotos.photoId, photos.id))
+    .innerJoin(posts, eq(postPhotos.postId, posts.id))
+    .where(eq(posts.kind, "post"))
+    .orderBy(desc(posts.createdAt), asc(postPhotos.position));
+
+  const postsById = new Map<
+    string,
+    {
+      id: string;
+      title: string;
+      publishedAt: Date | null;
+      createdAt: Date;
+      photos: { id: string; blobUrl: string; thumbUrl: string | null }[];
+    }
+  >();
+  for (const row of rows) {
+    let entry = postsById.get(row.postId);
+    if (!entry) {
+      entry = {
+        id: row.postId,
+        title: row.postTitle,
+        publishedAt: row.postPublishedAt,
+        createdAt: row.postCreatedAt,
+        photos: [],
+      };
+      postsById.set(row.postId, entry);
+    }
+    entry.photos.push({ id: row.photoId, blobUrl: row.blobUrl, thumbUrl: row.thumbUrl });
+  }
+
+  return [...postsById.values()];
+}
+
 export type TimelinePost = typeof posts.$inferSelect & {
   searchSnippet?: string;
 };
 
-// Owns the query-building for the timeline: filtering (publish state +
-// optional keyword search over title/body), sorting, and paging, plus the
-// count() needed to clamp an out-of-range `page` and render "Page X of Y".
-// A stale bookmarked page link should still land somewhere useful rather
-// than erroring or rendering empty.
-export async function getTimelinePosts(params: TimelineParams): Promise<{
+// Owns the query-building for the timeline: filtering (publish state,
+// kind, + optional keyword search over title/body), sorting, and paging,
+// plus the count() needed to clamp an out-of-range `page` and render
+// "Page X of Y". A stale bookmarked page link should still land somewhere
+// useful rather than erroring or rendering empty. Shared by the home
+// timeline (kind: "post") and the galleries list (kind: "gallery",
+// 010-galleries) — same search/sort/paging behavior either way, just
+// scoped to one kind at a time.
+export async function getTimelinePosts(
+  params: TimelineParams,
+  kind: "post" | "gallery" = "post",
+): Promise<{
   posts: TimelinePost[];
   page: number;
   totalPages: number;
@@ -73,10 +142,11 @@ export async function getTimelinePosts(params: TimelineParams): Promise<{
 
   const whereClause = likeQuery
     ? and(
+        eq(posts.kind, kind),
         isNotNull(posts.publishedAt),
         or(ilike(posts.title, likeQuery), ilike(posts.body, likeQuery)),
       )
-    : isNotNull(posts.publishedAt);
+    : and(eq(posts.kind, kind), isNotNull(posts.publishedAt));
 
   const [{ count: totalCount }] = await db
     .select({ count: sql<number>`count(*)` })

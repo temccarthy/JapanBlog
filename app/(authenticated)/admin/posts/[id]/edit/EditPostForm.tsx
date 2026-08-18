@@ -6,6 +6,7 @@ import {
   saveOrPublishPost,
   type SavePostState,
 } from "@/lib/actions/posts";
+import { saveOrPublishGallery } from "@/lib/actions/galleries";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 import Button from "@/components/Button";
 import FormError from "@/components/FormError";
@@ -41,6 +42,7 @@ function normalizeNewlines(value: string) {
 export default function EditPostForm({
   ref,
   postId,
+  kind = "post",
   title,
   body,
   publishedAt,
@@ -50,6 +52,7 @@ export default function EditPostForm({
 }: {
   ref?: Ref<EditPostFormHandle>;
   postId: string;
+  kind?: "post" | "gallery";
   title: string;
   body: string;
   publishedAt: Date | null;
@@ -58,7 +61,9 @@ export default function EditPostForm({
   location: LocationValue | null;
 }) {
   const isPublished = publishedAt !== null;
-  const boundSaveOrPublish = saveOrPublishPost.bind(null, postId);
+  const boundSaveOrPublish = (
+    kind === "gallery" ? saveOrPublishGallery : saveOrPublishPost
+  ).bind(null, postId);
 
   const [state, formAction, pending] = useActionState(
     boundSaveOrPublish,
@@ -227,7 +232,9 @@ export default function EditPostForm({
       )}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-bold text-subtle">Body (Markdown)</span>
+          <span className="text-sm font-bold text-subtle">
+            {kind === "gallery" ? "Description (Markdown)" : "Body (Markdown)"}
+          </span>
           <div className="flex rounded-lg border-2 border-line p-0.5 text-xs font-bold">
             <button
               type="button"

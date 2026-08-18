@@ -1,0 +1,88 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import GalleryPhotoGrid from "./GalleryPhotoGrid";
+import { buttonClasses } from "@/components/Button";
+import { PencilIcon } from "@/components/icons";
+import Comments from "@/components/Comments";
+import type { Comment } from "@/lib/group-comments";
+import ShareButton from "../../posts/[id]/ShareButton";
+
+// A gallery's default viewing experience, deliberately not PostContent's
+// hero-carousel-with-overlaid-title layout — title/date/description come
+// first as plain text, then every photo fills in below as a responsive
+// grid (GalleryPhotoGrid), reflecting that a gallery IS its photos rather
+// than long-form writing with photos attached.
+export default function GalleryContent({
+  photos,
+  title,
+  publishedAtLabel,
+  galleryId,
+  isAuthor,
+  isPublished,
+  comments,
+  children,
+}: {
+  photos: { id: string; blobUrl: string }[];
+  title: string;
+  publishedAtLabel: string | null;
+  galleryId: string;
+  isAuthor: boolean;
+  isPublished: boolean;
+  comments: Comment[];
+  children: ReactNode;
+}) {
+  return (
+    <div className="px-4 md:px-6 pb-10">
+      <div className="max-w-2xl mx-auto pt-4 md:pt-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <div className="flex flex-col gap-0.5">
+            <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
+              {title}
+            </h1>
+            {publishedAtLabel && (
+              <p className="text-sm text-subtle">{publishedAtLabel}</p>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <ShareButton />
+            {isAuthor && (
+              <Link
+                href={`/admin/posts/${galleryId}/edit`}
+                className={buttonClasses({ variant: "ghost" })}
+                aria-label="Edit"
+              >
+                <PencilIcon className="size-[18px]" />
+                <span className="hidden sm:inline">Edit</span>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {children}
+      </div>
+
+      <div className="max-w-6xl mx-auto mt-6">
+        <GalleryPhotoGrid photos={photos} />
+      </div>
+
+      <div className="max-w-2xl mx-auto">
+        <Comments
+          postId={galleryId}
+          comments={comments}
+          isAuthor={isAuthor}
+          isPublished={isPublished}
+        />
+
+        {!isAuthor && (
+          <p className="mt-8 text-center text-sm text-subtle">
+            Don&apos;t want to miss a gallery?{" "}
+            <Link href="/subscriptions" className="font-semibold text-brand hover:text-brand-dark">
+              Subscribe
+            </Link>{" "}
+            to get new galleries by email.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

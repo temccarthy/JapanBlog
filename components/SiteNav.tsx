@@ -13,6 +13,7 @@ import {
   CloseIcon,
   MailIcon,
   MapPinIcon,
+  ImageIcon,
 } from "@/components/icons";
 import NotificationBell from "@/components/NotificationBell";
 import type { UnreadThread } from "@/lib/notifications";
@@ -26,6 +27,7 @@ type NavItem = {
 function useNavItems(isAuthor: boolean): NavItem[] {
   const items: NavItem[] = [
     { href: "/", label: "Home", icon: HomeIcon },
+    { href: "/galleries", label: "Galleries", icon: ImageIcon },
     { href: "/map", label: "Map", icon: MapPinIcon },
     { href: "/subscriptions", label: "Subscribe", icon: MailIcon },
     { href: "/about", label: "About", icon: UserIcon },

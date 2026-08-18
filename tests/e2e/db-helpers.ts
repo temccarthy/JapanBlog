@@ -21,8 +21,12 @@ if (!url) {
 export const testDb = drizzle(neon(url), { schema });
 
 export async function resetDb() {
-  await testDb.delete(schema.photos);
+  // posts first — cascades away post_photos rows, which is required before
+  // photos itself can be cleared (photos has no cascade from post_photos,
+  // deliberately, since a photo can outlive any one post/gallery —
+  // 010-galleries/plan.md §1b).
   await testDb.delete(schema.posts);
+  await testDb.delete(schema.photos);
   // None of these are FK-linked to posts, so post deletion doesn't cascade
   // them away — each needs its own explicit clear.
   await testDb.delete(schema.commentAttempts);
@@ -58,6 +62,45 @@ export async function createTestPost(overrides: {
     })
     .returning();
   return post;
+}
+
+// Inserts a photo + its post_photos link directly, bypassing the real
+// upload pipeline (Vercel Blob) — this test environment has no Blob
+// credentials, same as it has no real Resend credentials for email.
+// blobUrl is a fake but domain-valid (next.config.ts's remotePatterns)
+// URL — the image itself 404s, which is fine for tests that only check
+// DOM structure (title, selection state), not that the pixels load.
+export async function createTestPhoto(overrides: { postId: string; position?: number }) {
+  const [photo] = await testDb
+    .insert(schema.photos)
+    .values({
+      blobUrl: `https://e2e-fixture.public.blob.vercel-storage.com/${Date.now()}.jpg`,
+      contentHash: `e2e-fixture-${Date.now()}-${Math.random()}`,
+    })
+    .returning();
+  await testDb.insert(schema.postPhotos).values({
+    postId: overrides.postId,
+    photoId: photo.id,
+    position: overrides.position ?? 0,
+  });
+  return photo;
+}
+
+export async function createTestGallery(overrides: {
+  title: string;
+  body?: string;
+  published?: boolean;
+}) {
+  const [gallery] = await testDb
+    .insert(schema.posts)
+    .values({
+      title: overrides.title,
+      body: overrides.body ?? "",
+      kind: "gallery",
+      publishedAt: overrides.published === false ? null : new Date(),
+    })
+    .returning();
+  return gallery;
 }
 
 // Inserts directly rather than through subscribe() — bypasses the

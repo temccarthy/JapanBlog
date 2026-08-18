@@ -1,6 +1,7 @@
 "use client";
 
 import { deletePost } from "@/lib/actions/posts";
+import { deleteGallery } from "@/lib/actions/galleries";
 
 // data-skip-unsaved-guard: this is a genuinely destructive action, not a
 // "leave the page" one — it gets its own confirm, worded for what it
@@ -9,25 +10,30 @@ import { deletePost } from "@/lib/actions/posts";
 // whenever the title/body happen to be mid-edit).
 export default function DeletePostButton({
   postId,
-  label = "Delete post",
+  kind = "post",
+  label,
   className = "font-bold text-red-600 hover:text-red-700 transition-colors",
 }: {
   postId: string;
+  kind?: "post" | "gallery";
   label?: string;
   className?: string;
 }) {
+  const noun = kind === "gallery" ? "gallery" : "post";
+  const action = kind === "gallery" ? deleteGallery : deletePost;
+
   return (
     <form
-      action={deletePost.bind(null, postId)}
+      action={action.bind(null, postId)}
       data-skip-unsaved-guard
       onSubmit={(e) => {
-        if (!window.confirm("Delete this post? This can't be undone.")) {
+        if (!window.confirm(`Delete this ${noun}? This can't be undone.`)) {
           e.preventDefault();
         }
       }}
     >
       <button type="submit" className={className}>
-        {label}
+        {label ?? `Delete ${noun}`}
       </button>
     </form>
   );

@@ -1,0 +1,152 @@
+"use client";
+
+import { useState } from "react";
+import { fetchPostsForPicker } from "@/lib/actions/photos";
+import { describeMutationError } from "@/lib/mutation-error";
+import { cn } from "@/lib/cn";
+import PostImage from "@/components/PostImage";
+import Button from "@/components/Button";
+import FormError from "@/components/FormError";
+
+interface PickerPost {
+  id: string;
+  title: string;
+  publishedAt: Date | null;
+  createdAt: Date;
+  photos: { id: string; blobUrl: string; thumbUrl: string | null }[];
+}
+
+// The gallery editor's "pull from an existing post" picker
+// (010-galleries/plan.md §6) — a thumbnail grid grouped by post rather
+// than a bare title+date list, since picking photos is a visual-recall
+// task on a photo-focused site (resolving spec.md §9's open question in
+// favor of thumbnails).
+export default function PhotoPicker({
+  onAttach,
+}: {
+  // Provided by PhotoManager, which queues this through its own
+  // mutationQueueRef so an attach here can't race a concurrent upload's
+  // position math.
+  onAttach: (photoId: string) => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [posts, setPosts] = useState<PickerPost[] | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [attaching, setAttaching] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function handleOpen() {
+    setOpen(true);
+    if (posts !== null) return;
+    setLoading(true);
+    fetchPostsForPicker()
+      .then(setPosts)
+      .catch((err) => setError(describeMutationError(err, "Couldn't load posts.")))
+      .finally(() => setLoading(false));
+  }
+
+  function toggle(photoId: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(photoId)) {
+        next.delete(photoId);
+      } else {
+        next.add(photoId);
+      }
+      return next;
+    });
+  }
+
+  async function handleAdd() {
+    setAttaching(true);
+    setError(null);
+    try {
+      await Promise.all([...selected].map((photoId) => onAttach(photoId)));
+      setSelected(new Set());
+      setOpen(false);
+    } catch (err) {
+      setError(describeMutationError(err, "Couldn't add the selected photos."));
+    } finally {
+      setAttaching(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={handleOpen}
+        className="text-sm font-bold text-brand hover:text-brand-dark transition-colors self-start"
+      >
+        Pull from an existing post
+      </button>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border-2 border-line p-3 flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-bold text-subtle">Pull from an existing post</span>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="text-sm font-bold text-subtle hover:text-ink transition-colors"
+        >
+          Close
+        </button>
+      </div>
+
+      {loading && <p className="text-sm text-subtle">Loading…</p>}
+      {!loading && posts?.length === 0 && (
+        <p className="text-sm text-subtle">No posts with photos yet.</p>
+      )}
+
+      <div className="flex flex-col gap-4 max-h-96 overflow-y-auto">
+        {posts?.map((post) => (
+          <div key={post.id} className="flex flex-col gap-1.5">
+            <p className="text-sm font-bold truncate">
+              {post.title === "" ? "Untitled draft" : post.title}
+              <span className="ml-2 font-normal text-subtle">
+                {(post.publishedAt ?? post.createdAt).toLocaleDateString()}
+              </span>
+            </p>
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+              {post.photos.map((photo) => (
+                <button
+                  key={photo.id}
+                  type="button"
+                  onClick={() => toggle(photo.id)}
+                  aria-pressed={selected.has(photo.id)}
+                  className={cn(
+                    "relative aspect-square rounded-lg overflow-hidden border-2 transition-colors",
+                    selected.has(photo.id) ? "border-brand" : "border-transparent",
+                  )}
+                >
+                  <PostImage src={photo.thumbUrl ?? photo.blobUrl} sizes="80px" />
+                  {selected.has(photo.id) && (
+                    <span className="absolute inset-0 bg-brand/30" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <FormError message={error ?? undefined} />
+
+      <Button
+        type="button"
+        size="sm"
+        disabled={selected.size === 0 || attaching}
+        onClick={handleAdd}
+        className="self-start"
+      >
+        {attaching
+          ? "Adding…"
+          : `Add ${selected.size || ""} photo${selected.size === 1 ? "" : "s"}`.trim()}
+      </Button>
+    </div>
+  );
+}

@@ -118,7 +118,11 @@ Entities, above) is what makes that possible.
   the shared model.
 - **Gallery Photo** — the link between a Gallery and a Photo: carries the
   gallery's own display order for that photo, independent of any order the
-  same photo has in whatever post it also appears in.
+  same photo has in whatever post it also appears in. Implemented as one
+  join table shared with posts (see plan.md §1b) rather than a
+  gallery-specific one — a Gallery is itself a `posts` row (via `kind`),
+  so a single post/gallery-agnostic join table already covers both without
+  parallel code paths.
 
 ## 8. Success Criteria
 <!-- How you'd know it worked. Concrete and checkable. -->
@@ -132,19 +136,3 @@ Entities, above) is what makes that possible.
 - Re-uploading a photo that's already stored somewhere on the site never
   creates a second copy of it, without the author having to notice or do
   anything about it.
-
-## 9. Open Questions
-<!-- Anything genuinely undecided. -->
-- A bare `kind` discriminator on `posts` risks scope creep in the other
-  direction — post-only fields (location, reminders) that don't make sense
-  for a gallery. Worth a look in plan.md at whether any of those need to be
-  made conditionally-required/nullable rather than just silently unused for
-  galleries.
-- The photo-picker UI (browsing an existing post's photos to pull into a
-  gallery) is a simple list by post title — is title + date enough to find
-  the right post at the current post count, or does it need thumbnails to
-  browse by content?
-- Migrating existing `photos` rows from post-owned (cascade-delete) to
-  shared-by-reference (kept alive as long as anything points at it) touches
-  every post's existing photos, not just new galleries — needs a careful
-  migration plan, not just a schema change for new rows.
