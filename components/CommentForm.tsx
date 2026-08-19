@@ -16,12 +16,14 @@ export default function CommentForm({
   autoFocus,
   submitLabel = "Post comment",
   onPosted,
+  isAuthor,
 }: {
   postId: string;
   parentId?: string;
   autoFocus?: boolean;
   submitLabel?: string;
   onPosted?: () => void;
+  isAuthor?: boolean;
 }) {
   const createCommentForPost = createComment.bind(null, postId);
   const [state, formAction, pending] = useActionState(createCommentForPost, initialState);
@@ -61,6 +63,7 @@ export default function CommentForm({
           required
           autoFocus={autoFocus}
           maxLength={80}
+          defaultValue={isAuthor ? "Tim" : undefined}
           className="rounded-xl border-2 border-line px-4 py-2 outline-none"
         />
       </label>

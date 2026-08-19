@@ -233,6 +233,7 @@ export default function Comments({
                     autoFocus
                     submitLabel="Post reply"
                     onPosted={() => setReplyingToId(null)}
+                    isAuthor={isAuthor}
                   />
                 </div>
               )}
@@ -261,6 +262,7 @@ export default function Comments({
                               autoFocus
                               submitLabel="Post reply"
                               onPosted={() => setReplyingToId(null)}
+                              isAuthor={isAuthor}
                             />
                           </div>
                         )}
@@ -274,7 +276,7 @@ export default function Comments({
         })}
       </ul>
 
-      {isPublished && <CommentForm postId={postId} />}
+      {isPublished && <CommentForm postId={postId} isAuthor={isAuthor} />}
     </section>
   );
 }

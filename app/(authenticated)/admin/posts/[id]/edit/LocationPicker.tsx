@@ -12,6 +12,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "@/lib/maplibre-worker-config";
 import { cn } from "@/lib/cn";
 import { CloseIcon, SearchIcon } from "@/components/icons";
+import type { ParsedLocation } from "@/lib/location";
 
 // OpenFreeMap's hosted "liberty" style — free, unlimited, no signup/API
 // key (008-post-locations/plan.md §2).
@@ -46,9 +47,11 @@ interface SearchResult {
 export default function LocationPicker({
   value,
   onChange,
+  savedLocations,
 }: {
   value: LocationValue | null;
   onChange: (location: LocationValue | null) => void;
+  savedLocations: ParsedLocation[];
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -68,9 +71,16 @@ export default function LocationPicker({
   // react-hooks/refs rule.
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChange);
+  // savedLocations never actually changes after mount (it's fetched once,
+  // server-side, per page load) — a ref here isn't for freshness, it's
+  // just so the mount-once effect below can read it without adding it to
+  // that effect's dep array (which would otherwise force it to run on
+  // every render).
+  const savedLocationsRef = useRef(savedLocations);
   useEffect(() => {
     valueRef.current = value;
     onChangeRef.current = onChange;
+    savedLocationsRef.current = savedLocations;
   });
 
   // Guards a slow reverse-geocode response landing after a newer pin
@@ -184,6 +194,27 @@ export default function LocationPicker({
       map.on("click", (e) => {
         placePin(e.lngLat.lat, e.lngLat.lng);
       });
+
+      // A blue, non-draggable pin per previously-used location — clicking
+      // one is the same "reuse a previous location" action as the select
+      // below, just directly on the map instead of via a place name.
+      // These markers are children of containerRef's own DOM subtree, so
+      // they're torn down for free with the rest of the map on unmount —
+      // nothing extra to clean up in this effect's own cleanup below.
+      for (const saved of savedLocationsRef.current) {
+        const savedMarker = new Marker({ draggable: false, color: "#2563eb" })
+          .setLngLat([saved.longitude, saved.latitude])
+          .addTo(map);
+        const el = savedMarker.getElement();
+        el.style.cursor = "pointer";
+        el.title = saved.locationLabel;
+        el.setAttribute("role", "button");
+        el.setAttribute("aria-label", `Use location: ${saved.locationLabel}`);
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          pickSavedLocation(saved);
+        });
+      }
     }
 
     init();
@@ -233,6 +264,14 @@ export default function LocationPicker({
     setSearchInput("");
   }
 
+  // Reuses a place already pinned exactly on some other post, instead of
+  // making the author re-place the pin by hand — same placePin path (and
+  // "keep an existing label" rule) as picking a search result.
+  function pickSavedLocation(saved: ParsedLocation) {
+    mapRef.current?.flyTo({ center: [saved.longitude, saved.latitude], zoom: PIN_ZOOM });
+    placePinRef.current?.(saved.latitude, saved.longitude, saved.locationLabel);
+  }
+
   function removeLocation() {
     markerRef.current?.remove();
     markerRef.current = null;
@@ -277,6 +316,31 @@ export default function LocationPicker({
           </ul>
         )}
       </div>
+
+      {savedLocations.length > 0 && (
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-bold text-subtle">
+            Or reuse a previous location
+          </span>
+          <select
+            value=""
+            onChange={(e) => {
+              const saved = savedLocations[Number(e.target.value)];
+              if (saved) pickSavedLocation(saved);
+            }}
+            className="w-full rounded-xl border-2 border-line px-3 py-2.5 text-sm outline-none focus:border-brand bg-white"
+          >
+            <option value="" disabled>
+              Choose a previous location…
+            </option>
+            {savedLocations.map((saved, i) => (
+              <option key={i} value={i}>
+                {saved.locationLabel}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div
         ref={containerRef}

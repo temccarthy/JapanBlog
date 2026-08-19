@@ -56,7 +56,12 @@ const EXTERNAL_LINK_ICON_SVG =
   '<line x1="10" y1="14" x2="21" y2="3"/>' +
   "</svg>";
 
-function buildPopupContent(post: PointProps, lat: number, lng: number): HTMLElement {
+// Takes every post at this exact map point, not just one — two or more
+// posts sharing identical coordinates cluster forever (no amount of
+// zooming pulls them apart, since supercluster can only ever separate
+// points that don't sit on the same pixel), so a single pin's popup has
+// to be able to list all of them rather than assume there's just one.
+function buildPopupContent(posts: PointProps[], lat: number, lng: number): HTMLElement {
   const wrapper = document.createElement("div");
   wrapper.className = "flex flex-col gap-2 p-1 min-w-[10rem]";
 
@@ -64,17 +69,19 @@ function buildPopupContent(post: PointProps, lat: number, lng: number): HTMLElem
   // line below it) — the trailing icon is the visual affordance that it's
   // a link. textContent for the title itself (post titles are trusted,
   // author-only, but this avoids any HTML-injection surface regardless).
-  const postLink = document.createElement("a");
-  postLink.href = `/posts/${encodeURIComponent(post.id)}`;
-  postLink.className = "font-bold text-sm text-ink hover:text-brand-dark flex items-center gap-1";
-  const titleText = document.createElement("span");
-  titleText.textContent = post.title;
-  postLink.appendChild(titleText);
-  const icon = document.createElement("span");
-  icon.className = "text-subtle shrink-0";
-  icon.innerHTML = EXTERNAL_LINK_ICON_SVG;
-  postLink.appendChild(icon);
-  wrapper.appendChild(postLink);
+  for (const post of posts) {
+    const postLink = document.createElement("a");
+    postLink.href = `/posts/${encodeURIComponent(post.id)}`;
+    postLink.className = "font-bold text-sm text-ink hover:text-brand-dark flex items-center gap-1";
+    const titleText = document.createElement("span");
+    titleText.textContent = post.title;
+    postLink.appendChild(titleText);
+    const icon = document.createElement("span");
+    icon.className = "text-subtle shrink-0";
+    icon.innerHTML = EXTERNAL_LINK_ICON_SVG;
+    postLink.appendChild(icon);
+    wrapper.appendChild(postLink);
+  }
 
   const mapsLink = document.createElement("a");
   mapsLink.href = `https://www.google.com/maps?q=${lat},${lng}`;
@@ -128,7 +135,7 @@ export default function MapView({
       map.addControl(new NavigationControl({ showCompass: false }), "top-right");
       mapRef.current = map;
 
-      function openPopupFor(point: PointProps, lat: number, lng: number) {
+      function openPopupFor(points: PointProps[], lat: number, lng: number) {
         popupRef.current?.remove();
         // closeOnClick: false — the default (true) has the popup
         // self-close via the map's own click detection, which also fires
@@ -136,7 +143,7 @@ export default function MapView({
         // the map's container), closing it instantly.
         const popup = new Popup({ offset: 24, closeButton: true, closeOnClick: false })
           .setLngLat([lng, lat])
-          .setDOMContent(buildPopupContent(point, lat, lng))
+          .setDOMContent(buildPopupContent(points, lat, lng))
           .addTo(map);
         popupRef.current = popup;
       }
@@ -160,18 +167,34 @@ export default function MapView({
 
           if ("cluster" in feature.properties && feature.properties.cluster) {
             const { cluster_id: clusterId, point_count: pointCount } = feature.properties;
+            // Uncapped: supercluster hands back maxZoom+1 when a cluster
+            // still won't split by maxZoom — e.g. two posts sharing the
+            // exact same coordinates, which no amount of zooming can ever
+            // pull apart. That's the signal to list every post here
+            // instead of trying (and failing) to zoom further.
+            const rawExpansionZoom = index.getClusterExpansionZoom(clusterId);
+            const staysClustered = rawExpansionZoom > 17;
             const el = document.createElement("button");
             el.type = "button";
-            el.setAttribute("aria-label", `${pointCount} posts here — click to zoom in`);
+            el.setAttribute(
+              "aria-label",
+              staysClustered
+                ? `${pointCount} posts here — click to see all`
+                : `${pointCount} posts here — click to zoom in`,
+            );
             el.className =
               "flex items-center justify-center rounded-full bg-brand text-white font-bold text-sm shadow-md size-9 border-2 border-white cursor-pointer";
             el.textContent = String(pointCount);
             el.addEventListener("click", () => {
-              const expansionZoom = Math.min(
-                index.getClusterExpansionZoom(clusterId),
-                17,
-              );
-              map.easeTo({ center: [lng, lat], zoom: expansionZoom });
+              map.easeTo({ center: [lng, lat], zoom: Math.min(rawExpansionZoom, 17) });
+              if (staysClustered) {
+                const leaves = index.getLeaves(clusterId, Infinity);
+                openPopupFor(
+                  leaves.map((leaf) => leaf.properties),
+                  lat,
+                  lng,
+                );
+              }
             });
             markersRef.current.push(
               new Marker({ element: el }).setLngLat([lng, lat]).addTo(map),
@@ -186,7 +209,7 @@ export default function MapView({
               // zoomed in past SINGLE_PIN_ZOOM should hold that framing,
               // not pull back out.
               map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), SINGLE_PIN_ZOOM) });
-              openPopupFor(point, lat, lng);
+              openPopupFor([point], lat, lng);
             });
             markersRef.current.push(marker);
           }
@@ -224,7 +247,11 @@ export default function MapView({
       renderMarkers();
       map.on("moveend", renderMarkers);
       if (openPost) {
-        openPopupFor({ id: openPost.id, title: openPost.title }, openPost.latitude, openPost.longitude);
+        openPopupFor(
+          [{ id: openPost.id, title: openPost.title }],
+          openPost.latitude,
+          openPost.longitude,
+        );
       }
     }
 

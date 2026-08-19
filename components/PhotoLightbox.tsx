@@ -316,14 +316,27 @@ export default function PhotoLightbox({
         </>
       )}
 
+      {/* Top-left corner on desktop, where a mouse-driven UI expects a close
+          control — a small icon button is fine there since it's reached by
+          pointer, not a thumb stretch. */}
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="hidden md:flex absolute left-4 top-4 size-11 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white items-center justify-center"
+      >
+        <CloseIcon className="size-5" />
+      </button>
+
       {/* Bottom, not a top corner, and labeled, not just an icon: a
           reachable-by-thumb, self-explanatory close button beats a small X
           a reader has to notice and stretch for — the goal is a reader
           unfamiliar with photo viewers still finds their way out
           immediately. safe-area-inset-bottom keeps it clear of iOS's home
-          indicator. */}
+          indicator. Desktop gets its own top-left icon button above instead
+          (mouse-driven UI expects the corner, not a thumb-reachable bar). */}
       <div
-        className="shrink-0 px-4 pt-3 flex justify-center"
+        className="md:hidden shrink-0 px-4 pt-3 flex justify-center"
         style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
       >
         <button

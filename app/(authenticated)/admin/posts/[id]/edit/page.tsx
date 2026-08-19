@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAuthor } from "@/lib/require-author";
-import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
+import { getPostOrNotFound, getPostPhotos, getSavedLocations } from "@/lib/posts";
 import { buttonClasses } from "@/components/Button";
 import DraftCleanupWatcher from "@/components/DraftCleanupWatcher";
 import DeletePostButton from "@/components/DeletePostButton";
@@ -15,11 +15,13 @@ export default async function EditPostPage({
   await requireAuthor();
   const { id } = await params;
 
-  // getPostPhotos doesn't depend on the post row, only on `id` from
-  // params — safe to run alongside the post lookup instead of after it.
-  const [post, postPhotos] = await Promise.all([
+  // Neither getPostPhotos nor getSavedLocations depends on the post row,
+  // only on `id` from params — safe to run alongside the post lookup
+  // instead of after it.
+  const [post, postPhotos, savedLocations] = await Promise.all([
     getPostOrNotFound(id),
     getPostPhotos(id),
+    getSavedLocations(id),
   ]);
 
   const kind = post.kind as "post" | "gallery";
@@ -59,6 +61,7 @@ export default async function EditPostPage({
         latitude={post.latitude}
         longitude={post.longitude}
         locationLabel={post.locationLabel}
+        savedLocations={savedLocations}
       />
 
       <div className="mt-8 pt-6 border-t border-line">

@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { photos, postPhotos, posts } from "@/lib/db/schema";
 import { buildSnippet, TIMELINE_PAGE_SIZE, type TimelineParams } from "@/lib/timeline";
+import type { ParsedLocation } from "@/lib/location";
 
 export { parseTimelineParams, TIMELINE_PAGE_SIZE } from "@/lib/timeline";
 export type { TimelineParams, TimelineSort } from "@/lib/timeline";
@@ -13,6 +14,45 @@ export async function getPostOrNotFound(id: string) {
     notFound();
   }
   return post;
+}
+
+// Backs LocationPicker's "use a previous location" shortcut — lets the
+// author reuse a place they've already pinned exactly, instead of
+// re-placing the pin by hand every time (e.g. their home base, a
+// recurring restaurant). Ordered most-recently-touched first, deduped by
+// exact coordinates (location fields are all-or-nothing per
+// lib/location.ts, so latitude non-null implies longitude/locationLabel
+// are too — the `as` casts below just narrow past Drizzle's nullable
+// column types). excludePostId keeps the post being edited from
+// suggesting its own current location back to itself.
+export async function getSavedLocations(excludePostId?: string): Promise<ParsedLocation[]> {
+  const rows = await db
+    .select({
+      latitude: posts.latitude,
+      longitude: posts.longitude,
+      locationLabel: posts.locationLabel,
+    })
+    .from(posts)
+    .where(
+      excludePostId
+        ? and(isNotNull(posts.latitude), ne(posts.id, excludePostId))
+        : isNotNull(posts.latitude),
+    )
+    .orderBy(desc(posts.updatedAt));
+
+  const seen = new Set<string>();
+  const result: ParsedLocation[] = [];
+  for (const row of rows) {
+    const key = `${row.latitude},${row.longitude}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push({
+      latitude: row.latitude as number,
+      longitude: row.longitude as number,
+      locationLabel: row.locationLabel as string,
+    });
+  }
+  return result;
 }
 
 export async function getPostPhotos(postId: string) {

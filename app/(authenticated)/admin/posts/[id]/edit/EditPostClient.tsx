@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import EditPostForm, { type EditPostFormHandle } from "./EditPostForm";
 import PhotoManager, { type Photo } from "./PhotoManager";
 import { type LocationValue } from "./LocationPicker";
+import type { ParsedLocation } from "@/lib/location";
 
 // ssr: false — maplibre-gl (used inside LocationPicker) touches `window`
 // at module load, and this is the only way to keep it off the server
@@ -32,6 +33,7 @@ export default function EditPostClient({
   latitude,
   longitude,
   locationLabel,
+  savedLocations,
 }: {
   postId: string;
   kind?: "post" | "gallery";
@@ -43,6 +45,7 @@ export default function EditPostClient({
   latitude: number | null;
   longitude: number | null;
   locationLabel: string | null;
+  savedLocations: ParsedLocation[];
 }) {
   const [photos, setPhotos] = useState(initialPhotos);
   const [location, setLocation] = useState<LocationValue | null>(
@@ -88,7 +91,11 @@ export default function EditPostClient({
       {kind === "post" && (
         <div className="mt-8 pt-6 border-t border-line">
           <h2 className="text-lg font-extrabold mb-4">Location</h2>
-          <LocationPicker value={location} onChange={setLocation} />
+          <LocationPicker
+            value={location}
+            onChange={setLocation}
+            savedLocations={savedLocations}
+          />
         </div>
       )}
     </>
