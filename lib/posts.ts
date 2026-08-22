@@ -55,6 +55,16 @@ export async function getSavedLocations(excludePostId?: string): Promise<ParsedL
   return result;
 }
 
+// Backs the admin page's "Total photos" stat — every distinct uploaded
+// blob site-wide (photos.contentHash is unique, so this is a dedup'd
+// count, not a count of postPhotos attachments — the same photo reused
+// across multiple posts still counts once), independent of the admin
+// page's post/gallery tab filter since photos aren't scoped to one kind.
+export async function getTotalPhotoCount(): Promise<number> {
+  const [row] = await db.select({ count: sql<number>`count(*)` }).from(photos);
+  return row?.count ?? 0;
+}
+
 export async function getPostPhotos(postId: string) {
   return db
     .select({

@@ -5,7 +5,7 @@ import { posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { publishPost } from "@/lib/actions/posts";
 import { publishGallery } from "@/lib/actions/galleries";
-import { getRepresentativePhotosByPost } from "@/lib/posts";
+import { getRepresentativePhotosByPost, getTotalPhotoCount } from "@/lib/posts";
 import { getCommentCountsByPost } from "@/lib/comments";
 import { cn } from "@/lib/cn";
 import Button, { buttonClasses } from "@/components/Button";
@@ -43,10 +43,14 @@ export default async function AdminPage({
     .orderBy(desc(sql`${posts.publishedAt} is null`), desc(posts.createdAt));
 
   const postIds = allPosts.map((post) => post.id);
-  const [{ photoByPost: representativePhotoByPost }, commentCountByPost] =
+  const [{ photoByPost: representativePhotoByPost }, commentCountByPost, totalPhotoCount] =
     await Promise.all([
       getRepresentativePhotosByPost(postIds),
       getCommentCountsByPost(postIds),
+      // Site-wide, not scoped to the post/gallery tab below — a photo
+      // isn't "a post's photo" or "a gallery's photo" any more than the
+      // other way around.
+      getTotalPhotoCount(),
     ]);
 
   const publishedCount = allPosts.filter((p) => p.publishedAt !== null).length;
@@ -91,7 +95,7 @@ export default async function AdminPage({
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 mb-6 sm:max-w-xs">
+      <div className="grid grid-cols-3 gap-3 mb-6 sm:max-w-sm">
         <div className="bg-brand-tint rounded-2xl p-3.5">
           <p className="font-mono text-2xl font-extrabold text-brand-dark tabular-nums">
             {publishedCount}
@@ -103,6 +107,12 @@ export default async function AdminPage({
             {draftCount}
           </p>
           <p className="text-xs font-bold text-subtle mt-0.5">Drafts</p>
+        </div>
+        <div className="bg-brand-tint rounded-2xl p-3.5">
+          <p className="font-mono text-2xl font-extrabold text-brand-dark tabular-nums">
+            {totalPhotoCount}
+          </p>
+          <p className="text-xs font-bold text-subtle mt-0.5">Photos</p>
         </div>
       </div>
 

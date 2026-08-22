@@ -1,6 +1,14 @@
 "use client";
 
-import { useActionState, useImperativeHandle, useRef, useState, type Ref } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import { flushSync } from "react-dom";
 import {
   saveOrPublishPost,
@@ -26,6 +34,15 @@ export interface EditPostFormHandle {
 
 const fieldClass =
   "rounded-xl border-2 border-line px-4 py-3 w-full outline-none focus:border-brand";
+
+// Losing typed progress to a surprise redirect (mobile Safari can evict
+// the (deliberately non-persistent, see lib/session.ts) session cookie
+// under memory pressure while the tab's backgrounded, which sends the
+// very next Save/Publish click straight to /login and unmounts this whole
+// form) is worse than the cost of a periodic background save, so this
+// polls for unsaved changes and saves them on the same interval
+// regardless of whether the author happens to pause typing.
+const AUTOSAVE_INTERVAL_MS = 10_000;
 
 // A <textarea>'s value (and what a real form submission serializes it as)
 // is always LF-only — the HTML spec normalizes CRLF/CR out of it. Doing
@@ -115,7 +132,42 @@ export default function EditPostForm({
 
   useUnsavedChangesGuard(dirty);
 
+  const formRef = useRef<HTMLFormElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Refs, not `dirty`/`titleValue`/`pending` directly — the interval
+  // below is set up once (empty dep array) so it isn't torn down and
+  // recreated every keystroke; reading through a ref at fire time always
+  // sees the latest values instead of whatever they were on mount. Same
+  // pattern as LocationPicker.tsx's valueRef/onChangeRef.
+  const dirtyRef = useRef(dirty);
+  const titleValueRef = useRef(titleValue);
+  const pendingRef = useRef(pending);
+  useEffect(() => {
+    dirtyRef.current = dirty;
+    titleValueRef.current = titleValue;
+    pendingRef.current = pending;
+  });
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // No title yet means nothing autosave-able (the server rejects an
+      // empty title outright), and skipping while a save/publish is
+      // already in flight avoids stacking a second submission on top of
+      // one still in progress.
+      if (!dirtyRef.current || titleValueRef.current.trim() === "" || pendingRef.current) {
+        return;
+      }
+      const form = formRef.current;
+      if (!form) return;
+      const formData = new FormData(form);
+      formData.set("intent", "save");
+      startTransition(() => {
+        formAction(formData);
+      });
+    }, AUTOSAVE_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [formAction]);
 
   // A one-shot undo for the last photo-link insertion, deliberately NOT
   // built on the textarea's native undo stack (document.execCommand
@@ -207,6 +259,7 @@ export default function EditPostForm({
     // share one error/pending state. data-skip-unsaved-guard: submitting
     // this exact form is how "unsaved changes" get saved, not lost.
     <form
+      ref={formRef}
       action={formAction}
       data-skip-unsaved-guard
       className="flex flex-col gap-4"
@@ -283,7 +336,17 @@ export default function EditPostForm({
             }
           }}
           rows={16}
-          className={cn(`${fieldClass} font-mono text-sm`, tab !== "write" && "hidden")}
+          // text-base, not text-sm, below md: iOS Safari auto-zooms the
+          // whole page on focusing any input/textarea with a computed
+          // font-size under 16px, which text-sm's 14px triggers — jarring
+          // mid-type on a phone. 16px is the threshold, so text-base (also
+          // this codebase's default body size) is the smallest safe size;
+          // desktop keeps the more compact monospace text-sm since there's
+          // no zoom behavior to guard against there.
+          className={cn(
+            `${fieldClass} font-mono text-base md:text-sm`,
+            tab !== "write" && "hidden",
+          )}
         />
         {pendingUndo && (
           <div className="flex items-center gap-2 text-sm text-brand-dark bg-brand-tint rounded-lg px-3 py-2">
@@ -361,6 +424,18 @@ export default function EditPostForm({
           >
             {pending && pendingIntent === "publish" ? "Publishing…" : "Publish"}
           </Button>
+        )}
+        {/* Distinct from the button labels above (which only reflect a
+            click on that specific button) — this reflects the background
+            autosave interval, so the author has some indication their
+            typing is being captured even if they never touch Save. */}
+        {pending && pendingIntent === null ? (
+          <span className="text-xs text-subtle font-semibold">Saving…</span>
+        ) : (
+          !dirty &&
+          titleValue.trim() !== "" && (
+            <span className="text-xs text-subtle font-semibold">All changes saved</span>
+          )
         )}
       </div>
     </form>
