@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { ImageIcon } from "@/components/icons";
@@ -33,7 +34,10 @@ export interface MarkdownPhoto {
 
 /**
  * Renders author-written Markdown as sanitized HTML at render time, never
- * storage time (plan.md §5). `rehype-raw` parses HTML embedded in the
+ * storage time (plan.md §5). `remark-gfm` adds the GitHub-flavored
+ * extensions react-markdown doesn't parse by default — `~~strikethrough~~`,
+ * tables, autolinked URLs, task lists — which otherwise render as literal
+ * text. `rehype-raw` parses HTML embedded in the
  * Markdown source into the tree; without it react-markdown already escapes
  * literal HTML as text, which would make rehype-sanitize's allowlist a
  * no-op. `rehype-sanitize`'s schema then strips `<script>` and all
@@ -71,6 +75,7 @@ export default function SanitizedMarkdown({
   return (
     <div className="markdown-body">
       <Markdown
+        remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, schema]]}
         urlTransform={urlTransform}
         components={components}
