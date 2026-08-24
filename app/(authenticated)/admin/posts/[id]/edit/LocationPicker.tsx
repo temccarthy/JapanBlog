@@ -288,7 +288,10 @@ export default function LocationPicker({
           onChange={(e) => setSearchInput(e.target.value)}
           onFocus={() => searchResults.length > 0 && setSearchOpen(true)}
           placeholder="Search for a place, or click the map…"
-          className="w-full rounded-xl border-2 border-line pl-9 pr-9 py-2.5 text-sm outline-none focus:border-brand"
+          // text-base, not text-sm, below md — iOS Safari auto-zooms the
+          // page when focusing an input under 16px (same reasoning as
+          // EditPostForm.tsx's body textarea).
+          className="w-full rounded-xl border-2 border-line pl-9 pr-9 py-2.5 text-base md:text-sm outline-none focus:border-brand"
         />
         {searchInput && (
           <button
@@ -328,7 +331,7 @@ export default function LocationPicker({
               const saved = savedLocations[Number(e.target.value)];
               if (saved) pickSavedLocation(saved);
             }}
-            className="w-full rounded-xl border-2 border-line px-3 py-2.5 text-sm outline-none focus:border-brand bg-white"
+            className="w-full rounded-xl border-2 border-line px-3 py-2.5 text-base md:text-sm outline-none focus:border-brand bg-white"
           >
             <option value="" disabled>
               Choose a previous location…
@@ -355,7 +358,7 @@ export default function LocationPicker({
               type="text"
               value={value.label}
               onChange={(e) => onChange({ ...value, label: e.target.value })}
-              className="flex-1 rounded-xl border-2 border-line px-3 py-2 text-sm outline-none focus:border-brand"
+              className="flex-1 rounded-xl border-2 border-line px-3 py-2 text-base md:text-sm outline-none focus:border-brand"
             />
             <button
               type="button"

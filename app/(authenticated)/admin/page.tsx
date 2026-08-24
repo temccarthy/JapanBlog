@@ -13,7 +13,7 @@ import NewPostButton from "@/components/NewPostButton";
 import DeletePostButton from "@/components/DeletePostButton";
 import { AdminPostRow, StopRowClick } from "@/components/AdminPostRow";
 import PostImage from "@/components/PostImage";
-import { FileIcon, ImageIcon, MailIcon } from "@/components/icons";
+import { FileIcon, ImageIcon, MailIcon, MapPinIcon } from "@/components/icons";
 
 export default async function AdminPage({
   searchParams,
@@ -166,6 +166,15 @@ export default async function AdminPage({
                   <p className="text-sm text-subtle">
                     {commentCountByPost.get(post.id)}{" "}
                     {commentCountByPost.get(post.id) === 1 ? "comment" : "comments"}
+                  </p>
+                )}
+                {/* A gallery's locationLabel is always null (008-post-
+                    locations/plan.md §1 — locations are a post-only
+                    concept), so this only ever renders on the post tab. */}
+                {post.locationLabel && (
+                  <p className="text-sm text-subtle flex items-center gap-1 min-w-0">
+                    <MapPinIcon className="size-3.5 shrink-0" />
+                    <span className="truncate">{post.locationLabel}</span>
                   </p>
                 )}
               </div>

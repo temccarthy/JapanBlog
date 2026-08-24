@@ -61,7 +61,11 @@ export default function CommentForm({
           type="text"
           name="authorName"
           required
-          autoFocus={autoFocus}
+          // The author's name is already prefilled below — autofocusing
+          // it would land the cursor somewhere they have nothing left to
+          // type. Only a non-author (whose name field is actually blank)
+          // benefits from starting there.
+          autoFocus={autoFocus && !isAuthor}
           maxLength={80}
           defaultValue={isAuthor ? "Tim" : undefined}
           className="rounded-xl border-2 border-line px-4 py-2 outline-none"
@@ -74,6 +78,7 @@ export default function CommentForm({
           required
           maxLength={2000}
           rows={3}
+          autoFocus={autoFocus && isAuthor}
           className="rounded-xl border-2 border-line px-4 py-2 outline-none resize-y"
         />
       </label>

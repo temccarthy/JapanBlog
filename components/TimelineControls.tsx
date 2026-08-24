@@ -147,7 +147,9 @@ export default function TimelineControls({
           onChange={(event) => handleSearchChange(event.target.value)}
           placeholder={placeholder}
           aria-label={placeholder.replace(/…$/, "")}
-          className="w-full pl-10 pr-4 py-2.5 rounded-full border border-line bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+          // text-base, not text-sm, below md — iOS Safari auto-zooms the
+          // page when focusing an input under 16px.
+          className="w-full pl-10 pr-4 py-2.5 rounded-full border border-line bg-white text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-brand"
         />
       </div>
 
