@@ -162,12 +162,6 @@ export default async function AdminPage({
                     ? `Published ${post.publishedAt.toLocaleString()}`
                     : "Draft"}
                 </p>
-                {!!commentCountByPost.get(post.id) && (
-                  <p className="text-sm text-subtle">
-                    {commentCountByPost.get(post.id)}{" "}
-                    {commentCountByPost.get(post.id) === 1 ? "comment" : "comments"}
-                  </p>
-                )}
                 {/* A gallery's locationLabel is always null (008-post-
                     locations/plan.md §1 — locations are a post-only
                     concept), so this only ever renders on the post tab. */}
@@ -175,6 +169,12 @@ export default async function AdminPage({
                   <p className="text-sm text-subtle flex items-center gap-1 min-w-0">
                     <MapPinIcon className="size-3.5 shrink-0" />
                     <span className="truncate">{post.locationLabel}</span>
+                  </p>
+                )}
+                {!!commentCountByPost.get(post.id) && (
+                  <p className="text-sm text-subtle">
+                    {commentCountByPost.get(post.id)}{" "}
+                    {commentCountByPost.get(post.id) === 1 ? "comment" : "comments"}
                   </p>
                 )}
               </div>
