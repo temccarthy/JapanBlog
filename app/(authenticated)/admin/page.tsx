@@ -193,15 +193,26 @@ export default async function AdminPage({
                 </form>
               )}
               {/* Gated on a title existing for the same reason Publish is
-                  above — an empty draft has nothing to preview, and
-                  posts/[id]/page.tsx's own author-preview path still
-                  renders it, just with a blank headline. */}
+                  above — an empty draft has nothing to preview or edit
+                  beyond what the row's own click-to-edit already offers.
+                  Unpublished: "Edit" (there's nothing published to view
+                  yet, and this is the one explicit way in besides
+                  clicking the row itself). Published: "View", to the
+                  actual public page. Same word count either way ("Edit
+                  {noun}"/"View {noun}") so the button never changes width
+                  between rows. */}
               {post.title !== "" && (
                 <Link
-                  href={kind === "gallery" ? `/galleries/${post.id}` : `/posts/${post.id}`}
+                  href={
+                    post.publishedAt
+                      ? kind === "gallery"
+                        ? `/galleries/${post.id}`
+                        : `/posts/${post.id}`
+                      : `/admin/posts/${post.id}/edit`
+                  }
                   className={buttonClasses({ variant: "ghost", size: "sm" })}
                 >
-                  View {noun}
+                  {post.publishedAt ? "View" : "Edit"} {noun}
                 </Link>
               )}
               <DeletePostButton
