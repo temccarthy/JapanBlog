@@ -222,6 +222,17 @@ export default function PhotoLightbox({
           const isActive = i === index;
           return (
             <div
+              // key={photos[i].id}: SwipeableStage's 3 slide positions are
+              // fixed divs that just get called with a different `i` as
+              // `index` changes — without a key tied to the photo's own
+              // identity, React reuses the same <Image> DOM node across a
+              // swipe (same position, same element shape) and merely
+              // patches its `src`, which can leave that Image's internal
+              // load/placeholder state stuck mid-transition from whatever
+              // photo was there before (visible as the previous photo
+              // staying on screen, still "loading", after swiping past
+              // it). The key forces a clean remount per photo instead.
+              key={photos[i].id}
               // select-none: without it, a mouse drag here selects the
               // surrounding page text/elements (the browser's default
               // click-drag text-selection gesture) instead of just panning

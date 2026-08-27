@@ -86,8 +86,19 @@ export default function PhotoCarousel({
               // button on every slide would give screen readers/tab order
               // three identically-labeled "View photo fullscreen" buttons,
               // two of which silently do nothing when activated.
+              //
+              // key={photos[i].id}: SwipeableStage's 3 slide positions are
+              // fixed divs that just get called with a different `i` as
+              // `index` changes — without a key tied to the photo's own
+              // identity, React reuses the same <Image> DOM node across a
+              // swipe (same position, same element shape) and merely
+              // patches its `src`, which can leave that Image's internal
+              // load/placeholder state stuck mid-transition from the
+              // previous photo if it swaps before that photo finished
+              // loading. The key forces a clean remount per photo instead.
               return i === index ? (
                 <button
+                  key={photos[i].id}
                   type="button"
                   onClick={() => setLightboxOpen(true)}
                   aria-label="View photo fullscreen"
@@ -96,7 +107,9 @@ export default function PhotoCarousel({
                   {image}
                 </button>
               ) : (
-                <div className="relative size-full">{image}</div>
+                <div key={photos[i].id} className="relative size-full">
+                  {image}
+                </div>
               );
             }}
           />
