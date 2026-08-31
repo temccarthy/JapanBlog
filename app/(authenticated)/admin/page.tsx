@@ -39,8 +39,15 @@ export default async function AdminPage({
     // Drafts first (publishedAt IS NULL sorts true-before-false under
     // DESC), newest-first within each group — an author mid-edit on a
     // handful of drafts shouldn't have to scroll past a long published
-    // history to find them.
-    .orderBy(desc(sql`${posts.publishedAt} is null`), desc(posts.createdAt));
+    // history to find them. Published posts sort by publishedAt (not
+    // createdAt) to match the public timeline's own order (lib/posts.ts) —
+    // a post drafted long ago but published today should show up where it
+    // actually landed on the site, not buried under its draft-era date.
+    .orderBy(
+      desc(sql`${posts.publishedAt} is null`),
+      desc(posts.publishedAt),
+      desc(posts.createdAt),
+    );
 
   const postIds = allPosts.map((post) => post.id);
   const [{ photoByPost: representativePhotoByPost }, commentCountByPost, totalPhotoCount] =
