@@ -109,6 +109,15 @@ export default function PhotoManager({
   // Always kept resolved (errors are caught inside each .then callback) so
   // one failure never poisons every mutation queued after it.
   const mutationQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  // A second, independent chain: encoding/uploading run fully in parallel
+  // across jobs (a slow file shouldn't block a fast one from encoding), but
+  // whichever job finishes prep first should NOT necessarily be the first
+  // to claim a position — a batch of files must land in the order they
+  // were picked, not the order their encode+upload happened to finish.
+  // Each job awaits `myTurn` (the previous job's turn) before it's allowed
+  // to chain onto mutationQueueRef, so DB inserts fire in selection order
+  // even though the work leading up to them doesn't.
+  const insertTurnRef = useRef<Promise<void>>(Promise.resolve());
 
   function updateJob(jobId: string, patch: Partial<UploadJob>) {
     setJobs((prev) =>
@@ -118,8 +127,23 @@ export default function PhotoManager({
 
   // Each job runs independently — one photo failing (a rejected format,
   // a flaky network) never blocks the others, and never blocks publish.
-  async function runJob(job: UploadJob) {
+  // `myTurn` resolves once the previous job in the same selection has
+  // claimed its spot in the insert queue (not once it's fully saved) —
+  // see insertTurnRef above.
+  async function runJob(job: UploadJob, myTurn: Promise<void> = Promise.resolve()) {
     updateJob(job.jobId, { status: "hashing", error: undefined });
+    let turnClaimed = false;
+    const claimTurn = () => {
+      if (turnClaimed) return;
+      turnClaimed = true;
+      resolveTurn();
+    };
+    let resolveTurn!: () => void;
+    const turnClaimedPromise = new Promise<void>((resolve) => {
+      resolveTurn = resolve;
+    });
+    insertTurnRef.current = turnClaimedPromise;
+
     try {
       const hash = await hashFile(job.file);
       const existing = await findPhotoByHash(hash);
@@ -130,10 +154,12 @@ export default function PhotoManager({
         // (010-galleries/plan.md §2). Still queued through the same
         // mutation serialization as every other insert/reorder/delete.
         updateJob(job.jobId, { status: "saving" });
+        await myTurn;
         const attachment = mutationQueueRef.current.then(() =>
           attachExistingPhoto(postId, existing.id),
         );
         mutationQueueRef.current = attachment.catch(() => {});
+        claimTurn();
         const photo = await attachment;
 
         setPhotos((prev) => [...prev, photo]);
@@ -157,18 +183,26 @@ export default function PhotoManager({
       ]);
 
       updateJob(job.jobId, { status: "saving" });
-      // Queued (not called directly): encoding/uploading stay parallel
-      // across jobs, but the DB insert itself is serialized against every
-      // other insert/reorder/delete so it can't race on position.
+      // Waits for its turn, then queues: encoding/uploading stay parallel
+      // across jobs, but the DB insert itself is both order-gated (by
+      // myTurn, against the rest of this selection) and serialized (by
+      // mutationQueueRef, against every other insert/reorder/delete) so it
+      // can't race on position or land out of pick order.
+      await myTurn;
       const insertion = mutationQueueRef.current.then(() =>
         insertPhoto(postId, fullResult.url, thumbResult.url, hash),
       );
       mutationQueueRef.current = insertion.catch(() => {});
+      claimTurn();
       const photo = await insertion;
 
       setPhotos((prev) => [...prev, photo]);
       setJobs((prev) => prev.filter((j) => j.jobId !== job.jobId));
     } catch (error) {
+      // A job that fails before claiming its turn must still claim it —
+      // otherwise a rejected/flaky file would permanently stall every
+      // later job in the same selection.
+      claimTurn();
       updateJob(job.jobId, {
         status: "error",
         error: describeMutationError(error, "Upload failed."),
@@ -197,7 +231,14 @@ export default function PhotoManager({
       status: "encoding",
     }));
     setJobs((prev) => [...prev, ...newJobs]);
-    for (const job of newJobs) void runJob(job);
+    // Each job is handed the previous job's turn-claim promise (chained off
+    // the shared ref) so this batch's DB inserts land in the order these
+    // files were picked, regardless of which one finishes encoding/
+    // uploading first.
+    for (const job of newJobs) {
+      const myTurn = insertTurnRef.current;
+      void runJob(job, myTurn);
+    }
   }
 
   const sensors = useSensors(
