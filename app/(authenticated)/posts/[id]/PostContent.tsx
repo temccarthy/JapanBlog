@@ -214,7 +214,7 @@ export default function PostContent({
 
         <div className="hidden lg:flex lg:flex-col lg:gap-2 lg:pt-1">
           {publishedAtLabel && (
-            <p className="text-sm text-subtle whitespace-nowrap mb-1">{publishedAtLabel}</p>
+            <p className="text-sm text-subtle whitespace-nowrap text-center mb-1">{publishedAtLabel}</p>
           )}
           <ShareButton fullWidth />
           {isAuthor && (
