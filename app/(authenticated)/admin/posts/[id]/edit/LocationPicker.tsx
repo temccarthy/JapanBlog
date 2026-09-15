@@ -459,7 +459,9 @@ export default function LocationPicker({
 
       <div
         ref={containerRef}
-        className="h-52 md:h-80 w-full rounded-xl border-2 border-line overflow-hidden"
+        // clip-path, not just overflow-hidden — see MapView.tsx's copy of
+        // this comment. 0.75rem matches rounded-xl.
+        className="h-52 md:h-80 w-full rounded-xl border-2 border-line overflow-hidden [clip-path:inset(0_round_0.75rem)]"
       />
       {selectedIndex !== null && (
         <p className="text-xs text-subtle">

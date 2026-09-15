@@ -1,15 +1,24 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import PhotoCarousel, { type PhotoCarouselHandle } from "@/components/PhotoCarousel";
 import PhotoLinkBridge from "@/components/PhotoLinkBridge";
 import { buttonClasses } from "@/components/Button";
-import { MapPinIcon, PencilIcon } from "@/components/icons";
+import { ChevronRightIcon, MapPinIcon, PencilIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import Comments from "@/components/Comments";
 import type { Comment } from "@/lib/group-comments";
+import type { ParsedLocation } from "@/lib/location";
 import ShareButton from "./ShareButton";
+
+// ssr: false — maplibre-gl touches `window` at module load (see
+// PostLocationMiniMap.tsx's own comment), and this is the only way to
+// keep it off the server render from this Client Component.
+const PostLocationMiniMap = dynamic(() => import("@/components/PostLocationMiniMap"), {
+  ssr: false,
+});
 
 // Owns the one thing the carousel and the post body both need to share: a
 // way for a `[caption](photo:N)` link inside the body to open the SAME
@@ -29,7 +38,7 @@ export default function PostContent({
   seed,
   title,
   publishedAtLabel,
-  locationLabels,
+  locations,
   postId,
   isAuthor,
   isPublished,
@@ -42,8 +51,9 @@ export default function PostContent({
   publishedAtLabel: string | null;
   // Every one of the post's locations, in display order — unlike the
   // timeline/admin list (which show only the primary), a post's own page
-  // shows all of them, each linking to its own pin on the map.
-  locationLabels: string[];
+  // shows all of them, each linking to its own pin on the map, plus a
+  // mini preview map of all of them together (lg+ only).
+  locations: ParsedLocation[];
   postId: string;
   isAuthor: boolean;
   isPublished: boolean;
@@ -51,6 +61,10 @@ export default function PostContent({
   children: ReactNode;
 }) {
   const carouselRef = useRef<PhotoCarouselHandle>(null);
+  const [locationsOpen, setLocationsOpen] = useState(false);
+  const locationLabels = locations.map((loc) => loc.locationLabel);
+  const hasLocations = locations.length > 0;
+  const hasMultipleLocations = locations.length > 1;
 
   return (
     <>
@@ -67,71 +81,153 @@ export default function PostContent({
         />
       </div>
 
-      <div className="px-4 md:px-6 pb-10 max-w-2xl mx-auto">
-        {/* Never wraps the button group below the date/location column —
-            on a narrow phone, a multi-location post would otherwise push
-            Share (and Edit) down under the text. Instead the button group
-            itself goes vertical (below) when there are two of them, which
-            keeps its footprint narrow enough to stay beside the text. */}
-        <div className="mb-4 flex items-start justify-between gap-2">
-          <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-            {publishedAtLabel && (
-              <p className="text-sm text-subtle">{publishedAtLabel}</p>
-            )}
-            {locationLabels.map((label, i) => (
-              <Link
-                key={i}
-                href={`/map?post=${postId}&loc=${i}`}
-                className="flex items-center gap-1 text-sm text-subtle hover:text-brand-dark"
-              >
-                <MapPinIcon className="size-3.5 shrink-0" />
-                <span className="break-words">{label}</span>
+      <div className="px-4 md:px-6 pb-10 lg:grid lg:grid-cols-[12rem_1fr_12rem] lg:gap-6">
+        {/* Real side columns at lg+, not an inline row above the body —
+            locations (if any) on the left, the date and Share/Edit on
+            the right, both aligned with the top of the body in the
+            middle column, which stays exactly the max-w-2xl column it's
+            always been. Below lg, all of this collapses back into the
+            single header row above the body instead (its own render
+            further down) — kept as a second, mobile-only copy rather
+            than trying to reflow one set of elements across two very
+            differently shaped layouts. */}
+        <aside className="hidden lg:flex lg:flex-col lg:gap-3 lg:pt-1">
+          {hasLocations && (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-xs font-bold text-subtle uppercase tracking-wide">
+                {hasMultipleLocations ? "Locations" : "Location"}
+              </p>
+              {locationLabels.map((label, i) => (
+                <Link
+                  key={i}
+                  href={`/map?post=${postId}&loc=${i}`}
+                  className="flex items-center gap-1 text-sm text-subtle hover:text-brand-dark"
+                >
+                  <MapPinIcon className="size-3.5 shrink-0" />
+                  <span className="break-words">{label}</span>
+                </Link>
+              ))}
+              {/* Centered on, and pinning, every one of this post's
+                  locations together — a reader gets a sense of place
+                  without leaving the article. Non-interactive (see the
+                  component itself), so the Link below is what makes it
+                  clickable through to the real map. */}
+              <Link href={`/map?post=${postId}`} className="block">
+                <PostLocationMiniMap locations={locations} />
               </Link>
-            ))}
+            </div>
+          )}
+        </aside>
+
+        <div className="max-w-2xl mx-auto lg:mx-0 lg:w-full">
+          {/* Mobile/tablet only (below lg) — date, location info, and
+              Share/Edit all together in one row above the body, since
+              there's no side column to put them in yet. */}
+          <div className="lg:hidden mb-4 flex items-start justify-between gap-2">
+            <div className="relative min-w-0 flex-1">
+              <div className="flex flex-col gap-0.5">
+                {publishedAtLabel && (
+                  <p className="text-sm text-subtle">{publishedAtLabel}</p>
+                )}
+                {!hasMultipleLocations &&
+                  locationLabels.map((label, i) => (
+                    <Link
+                      key={i}
+                      href={`/map?post=${postId}&loc=${i}`}
+                      className="flex items-center gap-1 text-sm text-subtle hover:text-brand-dark"
+                    >
+                      <MapPinIcon className="size-3.5 shrink-0" />
+                      <span className="break-words">{label}</span>
+                    </Link>
+                  ))}
+                {hasMultipleLocations && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setLocationsOpen((open) => !open)}
+                      aria-expanded={locationsOpen}
+                      className="flex items-center gap-1 text-sm text-subtle hover:text-brand-dark"
+                    >
+                      <MapPinIcon className="size-3.5 shrink-0" />
+                      Multiple locations
+                      <ChevronRightIcon
+                        className={cn(
+                          "size-3.5 shrink-0 transition-transform",
+                          locationsOpen && "rotate-90",
+                        )}
+                      />
+                    </button>
+                    {locationsOpen && (
+                      <ul className="absolute top-full left-0 z-10 mt-1 min-w-[12rem] max-w-[80vw] rounded-xl border-2 border-line bg-white shadow-md overflow-hidden">
+                        {locationLabels.map((label, i) => (
+                          <li key={i}>
+                            <Link
+                              href={`/map?post=${postId}&loc=${i}`}
+                              className="flex items-center gap-1.5 px-3 py-2 text-sm text-subtle hover:bg-hover hover:text-brand-dark"
+                            >
+                              <MapPinIcon className="size-3.5 shrink-0" />
+                              <span className="truncate">{label}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <ShareButton />
+              {isAuthor && (
+                <Link
+                  href={`/admin/posts/${postId}/edit`}
+                  className={buttonClasses({ variant: "ghost" })}
+                  aria-label="Edit"
+                >
+                  <PencilIcon className="size-[18px]" />
+                  <span className="hidden sm:inline">Edit</span>
+                </Link>
+              )}
+            </div>
           </div>
-          <div
-            className={cn(
-              "flex gap-2 shrink-0",
-              // Two buttons (author view): stack them vertically below
-              // the sm breakpoint so the group stays one button wide
-              // instead of pushing itself below the text; a single
-              // button (reader view) never needs to.
-              isAuthor ? "flex-col items-end sm:flex-row sm:items-center" : "items-center",
-            )}
-          >
-            <ShareButton />
-            {isAuthor && (
-              <Link
-                href={`/admin/posts/${postId}/edit`}
-                className={buttonClasses({ variant: "ghost" })}
-                aria-label="Edit"
-              >
-                <PencilIcon className="size-[18px]" />
-                <span className="hidden sm:inline">Edit</span>
-              </Link>
-            )}
-          </div>
+          <PhotoLinkBridge onPhotoLinkClick={(index) => carouselRef.current?.open(index)}>
+            {children}
+          </PhotoLinkBridge>
+
+          <Comments
+            postId={postId}
+            comments={comments}
+            isAuthor={isAuthor}
+            isPublished={isPublished}
+          />
+
+          {!isAuthor && (
+            <p className="mt-8 text-center text-sm text-subtle">
+              Don&apos;t want to miss a post?{" "}
+              <Link href="/subscriptions" className="font-semibold text-brand hover:text-brand-dark">
+                Subscribe
+              </Link>{" "}
+              to get new posts by email.
+            </p>
+          )}
         </div>
-        <PhotoLinkBridge onPhotoLinkClick={(index) => carouselRef.current?.open(index)}>
-          {children}
-        </PhotoLinkBridge>
 
-        <Comments
-          postId={postId}
-          comments={comments}
-          isAuthor={isAuthor}
-          isPublished={isPublished}
-        />
-
-        {!isAuthor && (
-          <p className="mt-8 text-center text-sm text-subtle">
-            Don&apos;t want to miss a post?{" "}
-            <Link href="/subscriptions" className="font-semibold text-brand hover:text-brand-dark">
-              Subscribe
-            </Link>{" "}
-            to get new posts by email.
-          </p>
-        )}
+        <div className="hidden lg:flex lg:flex-col lg:gap-2 lg:pt-1">
+          {publishedAtLabel && (
+            <p className="text-sm text-subtle whitespace-nowrap mb-1">{publishedAtLabel}</p>
+          )}
+          <ShareButton fullWidth />
+          {isAuthor && (
+            <Link
+              href={`/admin/posts/${postId}/edit`}
+              className={buttonClasses({ variant: "ghost", fullWidth: true })}
+              aria-label="Edit"
+            >
+              <PencilIcon className="size-[18px]" />
+              <span>Edit</span>
+            </Link>
+          )}
+        </div>
       </div>
     </>
   );

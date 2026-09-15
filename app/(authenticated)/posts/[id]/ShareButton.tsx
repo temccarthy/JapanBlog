@@ -7,7 +7,7 @@ import { ShareIcon } from "@/components/icons";
 
 const TOAST_DURATION_MS = 2500;
 
-export default function ShareButton() {
+export default function ShareButton({ fullWidth }: { fullWidth?: boolean } = {}) {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,7 +27,13 @@ export default function ShareButton() {
 
   return (
     <>
-      <Button type="button" variant="ghost" onClick={handleClick} aria-label="Share">
+      <Button
+        type="button"
+        variant="ghost"
+        fullWidth={fullWidth}
+        onClick={handleClick}
+        aria-label="Share"
+      >
         <ShareIcon className="size-[18px]" />
         <span className="hidden sm:inline">Share</span>
       </Button>

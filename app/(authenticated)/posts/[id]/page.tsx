@@ -68,7 +68,7 @@ export default async function PostPage({
               })
             : null
         }
-        locationLabels={locations.map((loc) => loc.locationLabel)}
+        locations={locations}
         postId={post.id}
         isAuthor={session.role === "author"}
         isPublished={isPublished}

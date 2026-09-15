@@ -324,7 +324,12 @@ export default function MapView({
   return (
     <div
       ref={containerRef}
-      className="h-[70vh] min-h-[24rem] w-full rounded-2xl border-2 border-line overflow-hidden"
+      // clip-path, not just overflow-hidden: MapLibre's WebGL canvas
+      // doesn't reliably respect a rounded-corner overflow-hidden clip in
+      // every browser — its square corners peek out past the
+      // border-radius at the bottom edges otherwise. clip-path clips a
+      // composited canvas correctly regardless. 1rem matches rounded-2xl.
+      className="h-[70vh] min-h-[24rem] w-full rounded-2xl border-2 border-line overflow-hidden [clip-path:inset(0_round_1rem)]"
     />
   );
 }
