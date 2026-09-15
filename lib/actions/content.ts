@@ -3,11 +3,11 @@
 import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { db } from "@/lib/db";
+import { db, rawSql } from "@/lib/db";
 import { postPhotos, posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { notifyPostPublished, notifyGalleryPublished } from "@/lib/notifications";
-import { parseLocationFields } from "@/lib/location";
+import { parseLocationList } from "@/lib/location";
 import { derefPhotos } from "@/lib/actions/photo-refs";
 
 // Shared core behind lib/actions/posts.ts and lib/actions/galleries.ts —
@@ -203,9 +203,9 @@ export interface SaveContentState {
 //
 // Location fields need no kind branch: a gallery's edit form simply never
 // renders LocationPicker or emits latitude/longitude/locationLabel hidden
-// fields, so parseLocationFields sees them absent and resolves to
-// `location: null` the same way it already does for any post with no
-// location set — the exact same code path either way.
+// fields, so parseLocationList sees empty arrays and resolves to
+// `locations: []` the same way it already does for any post with no
+// locations attached — the exact same code path either way.
 export async function saveOrPublishContent(
   kind: ContentKind,
   id: string,
@@ -224,15 +224,15 @@ export async function saveOrPublishContent(
   }
   const trimmedTitle = title.trim();
 
-  const locationResult = parseLocationFields({
-    latitude: formData.get("latitude"),
-    longitude: formData.get("longitude"),
-    locationLabel: formData.get("locationLabel"),
+  const locationResult = parseLocationList({
+    latitudes: formData.getAll("latitude"),
+    longitudes: formData.getAll("longitude"),
+    locationLabels: formData.getAll("locationLabel"),
   });
   if (!locationResult.ok) {
     return { error: locationResult.error };
   }
-  const location = locationResult.location;
+  const { locations } = locationResult;
 
   const updated = await db
     .update(posts)
@@ -240,9 +240,6 @@ export async function saveOrPublishContent(
       title: trimmedTitle,
       body,
       skipNotification,
-      latitude: location?.latitude ?? null,
-      longitude: location?.longitude ?? null,
-      locationLabel: location?.locationLabel ?? null,
       // COALESCE: see publishContent — republishing (stale tab, double
       // click) must not reset an already-set publishedAt.
       ...(publish
@@ -264,6 +261,21 @@ export async function saveOrPublishContent(
         "This draft no longer exists — it looks like it was cleaned up as empty. Start a new post to keep this content.",
     };
   }
+
+  // Replace-all rather than diffing: the form submits the complete,
+  // ordered list every time, so there's no partial-update case to guard
+  // against (011-multiple-post-locations/plan.md §4). Runs as one
+  // transaction so the post is never briefly location-less mid-save.
+  await rawSql.transaction([
+    rawSql`DELETE FROM post_locations WHERE post_id = ${id}`,
+    ...locations.map(
+      (location, index) =>
+        rawSql`
+          INSERT INTO post_locations (post_id, latitude, longitude, location_label, position)
+          VALUES (${id}, ${location.latitude}, ${location.longitude}, ${location.locationLabel}, ${index})
+        `,
+    ),
+  ]);
 
   revalidateContentPaths(id, kind);
 

@@ -37,21 +37,32 @@ export const posts = pgTable("posts", {
   // notification, exactly once, even under a concurrent double-click
   // (003-subscriptions/plan.md §5).
   notifiedAt: timestamp("notified_at", { withTimezone: true }),
-  // Location (008-post-locations/plan.md §1) — at most one per post, so
-  // three nullable columns rather than a join table. latitude/longitude
-  // are either both null or both set; locationLabel is always set
-  // whenever they are (auto-filled via reverse geocoding, editable by the
-  // author) — enforced at the Server Action boundary in
-  // lib/actions/posts.ts, not by a DB constraint.
-  latitude: doublePrecision("latitude"),
-  longitude: doublePrecision("longitude"),
-  locationLabel: text("location_label"),
   // 'post' | 'gallery' (010-galleries/plan.md §1a) — a gallery is a `posts`
   // row like any other, so comments/notifications/subscriptions keep
   // working against it unmodified. Post-only fields (body, location) are
   // simply unused/null for a gallery row rather than needing conditional
   // columns — none of them required a schema change to accommodate this.
   kind: text("kind").notNull().default("post"),
+});
+
+// A Location (011-multiple-post-locations/plan.md §1) — a post has zero or
+// more, ordered by `position`; `position = 0` is the post's primary, shown
+// everywhere a location label is rendered as text (008-post-locations's
+// single-location display, unchanged). Unlike 008's now-removed columns on
+// `posts`, every field here is notNull: as its own row, a location either
+// exists (coordinate + label together) or doesn't, so the all-or-nothing
+// invariant is carried by the schema itself rather than only enforced at
+// the Server Action boundary. `onDelete: "cascade"` because a location has
+// no life of its own outside its post, same as post_photos/comments.
+export const postLocations = pgTable("post_locations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  postId: text("post_id")
+    .notNull()
+    .references(() => posts.id, { onDelete: "cascade" }),
+  latitude: doublePrecision("latitude").notNull(),
+  longitude: doublePrecision("longitude").notNull(),
+  locationLabel: text("location_label").notNull(),
+  position: integer("position").notNull(),
 });
 
 // A Photo is referenced by any number of posts/galleries via post_photos

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import {
+  getPrimaryLocationsByPost,
   getRepresentativePhotosByPost,
   getTimelinePosts,
   parseTimelineParams,
@@ -39,8 +40,14 @@ export default async function TimelinePage({
   const { posts: publishedPosts, page, totalPages, totalCount } =
     await getTimelinePosts(parsedParams);
 
-  const { photoByPost: representativePhotoByPost, countByPost: photoCountByPost } =
-    await getRepresentativePhotosByPost(publishedPosts.map((post) => post.id));
+  const postIds = publishedPosts.map((post) => post.id);
+  const [
+    { photoByPost: representativePhotoByPost, countByPost: photoCountByPost },
+    primaryLocationByPost,
+  ] = await Promise.all([
+    getRepresentativePhotosByPost(postIds),
+    getPrimaryLocationsByPost(postIds),
+  ]);
 
   const [featured, ...rest] = publishedPosts;
 
@@ -79,10 +86,10 @@ export default async function TimelinePage({
                 {featured.publishedAt.toLocaleDateString()}
               </p>
             )}
-            {featured.locationLabel && (
+            {primaryLocationByPost.get(featured.id) && (
               <p className="flex items-center gap-1 text-sm font-semibold opacity-90 mb-1">
                 <MapPinIcon className="size-3.5 shrink-0" />
-                {featured.locationLabel}
+                {primaryLocationByPost.get(featured.id)!.locationLabel}
               </p>
             )}
             <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
@@ -126,10 +133,12 @@ export default async function TimelinePage({
                     <p className="text-sm text-subtle">
                       {post.publishedAt?.toLocaleDateString()}
                     </p>
-                    {post.locationLabel && (
+                    {primaryLocationByPost.get(post.id) && (
                       <p className="flex items-center gap-1 text-sm text-subtle truncate">
                         <MapPinIcon className="size-3.5 shrink-0" />
-                        <span className="truncate">{post.locationLabel}</span>
+                        <span className="truncate">
+                          {primaryLocationByPost.get(post.id)!.locationLabel}
+                        </span>
                       </p>
                     )}
                     {post.searchSnippet && parsedParams.q && (

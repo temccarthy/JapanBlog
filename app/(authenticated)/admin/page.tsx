@@ -5,7 +5,11 @@ import { posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { publishPost } from "@/lib/actions/posts";
 import { publishGallery } from "@/lib/actions/galleries";
-import { getRepresentativePhotosByPost, getTotalPhotoCount } from "@/lib/posts";
+import {
+  getPrimaryLocationsByPost,
+  getRepresentativePhotosByPost,
+  getTotalPhotoCount,
+} from "@/lib/posts";
 import { getCommentCountsByPost } from "@/lib/comments";
 import { cn } from "@/lib/cn";
 import Button, { buttonClasses } from "@/components/Button";
@@ -50,15 +54,20 @@ export default async function AdminPage({
     );
 
   const postIds = allPosts.map((post) => post.id);
-  const [{ photoByPost: representativePhotoByPost }, commentCountByPost, totalPhotoCount] =
-    await Promise.all([
-      getRepresentativePhotosByPost(postIds),
-      getCommentCountsByPost(postIds),
-      // Site-wide, not scoped to the post/gallery tab below — a photo
-      // isn't "a post's photo" or "a gallery's photo" any more than the
-      // other way around.
-      getTotalPhotoCount(),
-    ]);
+  const [
+    { photoByPost: representativePhotoByPost },
+    commentCountByPost,
+    totalPhotoCount,
+    primaryLocationByPost,
+  ] = await Promise.all([
+    getRepresentativePhotosByPost(postIds),
+    getCommentCountsByPost(postIds),
+    // Site-wide, not scoped to the post/gallery tab below — a photo
+    // isn't "a post's photo" or "a gallery's photo" any more than the
+    // other way around.
+    getTotalPhotoCount(),
+    getPrimaryLocationsByPost(postIds),
+  ]);
 
   const publishedCount = allPosts.filter((p) => p.publishedAt !== null).length;
   const draftCount = allPosts.length - publishedCount;
@@ -169,13 +178,15 @@ export default async function AdminPage({
                     ? `Published ${post.publishedAt.toLocaleString()}`
                     : "Draft"}
                 </p>
-                {/* A gallery's locationLabel is always null (008-post-
-                    locations/plan.md §1 — locations are a post-only
-                    concept), so this only ever renders on the post tab. */}
-                {post.locationLabel && (
+                {/* A gallery never has a location (008-post-locations/
+                    plan.md §1 — locations are a post-only concept), so
+                    this only ever renders on the post tab. */}
+                {primaryLocationByPost.get(post.id) && (
                   <p className="text-sm text-subtle flex items-center gap-1 min-w-0">
                     <MapPinIcon className="size-3.5 shrink-0" />
-                    <span className="truncate">{post.locationLabel}</span>
+                    <span className="truncate">
+                      {primaryLocationByPost.get(post.id)!.locationLabel}
+                    </span>
                   </p>
                 )}
                 {!!commentCountByPost.get(post.id) && (

@@ -1,69 +1,92 @@
 import { describe, expect, it } from "vitest";
-import { parseLocationFields } from "@/lib/location";
+import { parseLocationList } from "@/lib/location";
 
-describe("parseLocationFields", () => {
-  it("returns null location when all three fields are absent", () => {
-    const result = parseLocationFields({ latitude: null, longitude: null, locationLabel: null });
-    expect(result).toEqual({ ok: true, location: null });
+describe("parseLocationList", () => {
+  it("returns an empty list when all three arrays are empty", () => {
+    const result = parseLocationList({ latitudes: [], longitudes: [], locationLabels: [] });
+    expect(result).toEqual({ ok: true, locations: [] });
   });
 
-  it("accepts a valid, complete triple", () => {
-    const result = parseLocationFields({
-      latitude: "32.9",
-      longitude: "130.3",
-      locationLabel: "Nagasaki, Japan",
+  it("accepts a single valid, complete entry", () => {
+    const result = parseLocationList({
+      latitudes: ["32.9"],
+      longitudes: ["130.3"],
+      locationLabels: ["Nagasaki, Japan"],
     });
     expect(result).toEqual({
       ok: true,
-      location: { latitude: 32.9, longitude: 130.3, locationLabel: "Nagasaki, Japan" },
+      locations: [{ latitude: 32.9, longitude: 130.3, locationLabel: "Nagasaki, Japan" }],
     });
   });
 
-  it("trims the label", () => {
-    const result = parseLocationFields({
-      latitude: "32.9",
-      longitude: "130.3",
-      locationLabel: "  Nagasaki, Japan  ",
+  it("accepts several entries and preserves submitted order", () => {
+    const result = parseLocationList({
+      latitudes: ["32.9", "35.0"],
+      longitudes: ["130.3", "139.0"],
+      locationLabels: ["Nagasaki, Japan", "Tokyo, Japan"],
     });
-    expect(result.ok && result.location?.locationLabel).toBe("Nagasaki, Japan");
+    expect(result).toEqual({
+      ok: true,
+      locations: [
+        { latitude: 32.9, longitude: 130.3, locationLabel: "Nagasaki, Japan" },
+        { latitude: 35.0, longitude: 139.0, locationLabel: "Tokyo, Japan" },
+      ],
+    });
   });
 
-  it("rejects a partial triple (label missing)", () => {
-    const result = parseLocationFields({ latitude: "32.9", longitude: "130.3", locationLabel: null });
+  it("trims each label", () => {
+    const result = parseLocationList({
+      latitudes: ["32.9"],
+      longitudes: ["130.3"],
+      locationLabels: ["  Nagasaki, Japan  "],
+    });
+    expect(result.ok && result.locations[0]?.locationLabel).toBe("Nagasaki, Japan");
+  });
+
+  it("rejects mismatched array lengths", () => {
+    const result = parseLocationList({
+      latitudes: ["32.9", "35.0"],
+      longitudes: ["130.3"],
+      locationLabels: ["Nagasaki, Japan", "Tokyo, Japan"],
+    });
     expect(result.ok).toBe(false);
   });
 
-  it("rejects a partial triple (coordinates missing)", () => {
-    const result = parseLocationFields({
-      latitude: null,
-      longitude: null,
-      locationLabel: "Nagasaki, Japan",
+  it("rejects when one entry among several is invalid", () => {
+    const result = parseLocationList({
+      latitudes: ["32.9", "91"],
+      longitudes: ["130.3", "139.0"],
+      locationLabels: ["Nagasaki, Japan", "Bad"],
     });
     expect(result.ok).toBe(false);
   });
 
   it("rejects a whitespace-only label", () => {
-    const result = parseLocationFields({ latitude: "32.9", longitude: "130.3", locationLabel: "   " });
+    const result = parseLocationList({
+      latitudes: ["32.9"],
+      longitudes: ["130.3"],
+      locationLabels: ["   "],
+    });
     expect(result.ok).toBe(false);
   });
 
   it("rejects out-of-range latitude", () => {
-    const result = parseLocationFields({ latitude: "91", longitude: "130.3", locationLabel: "X" });
+    const result = parseLocationList({ latitudes: ["91"], longitudes: ["130.3"], locationLabels: ["X"] });
     expect(result.ok).toBe(false);
   });
 
   it("rejects out-of-range longitude", () => {
-    const result = parseLocationFields({ latitude: "32.9", longitude: "-181", locationLabel: "X" });
+    const result = parseLocationList({ latitudes: ["32.9"], longitudes: ["-181"], locationLabels: ["X"] });
     expect(result.ok).toBe(false);
   });
 
   it("rejects non-numeric coordinates", () => {
-    const result = parseLocationFields({ latitude: "abc", longitude: "130.3", locationLabel: "X" });
+    const result = parseLocationList({ latitudes: ["abc"], longitudes: ["130.3"], locationLabels: ["X"] });
     expect(result.ok).toBe(false);
   });
 
   it("accepts boundary values", () => {
-    const result = parseLocationFields({ latitude: "-90", longitude: "180", locationLabel: "X" });
+    const result = parseLocationList({ latitudes: ["-90"], longitudes: ["180"], locationLabels: ["X"] });
     expect(result.ok).toBe(true);
   });
 });

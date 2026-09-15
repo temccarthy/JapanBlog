@@ -33,16 +33,21 @@ const SINGLE_PIN_ZOOM = 12;
 const FIT_BOUNDS_PADDING = 56;
 const CLUSTER_RADIUS = 60;
 
+// One entry per location, not per post (011-multiple-post-locations/
+// plan.md §5) — a post with three locations contributes three of these.
 export interface MapPost {
-  id: string;
-  title: string;
+  postId: string;
+  postTitle: string;
   latitude: number;
   longitude: number;
+  locationLabel: string;
+  position: number;
 }
 
 interface PointProps {
-  id: string;
-  title: string;
+  postId: string;
+  postTitle: string;
+  locationLabel: string;
 }
 
 // Feather-style "external link" glyph (box + outward arrow) — a static,
@@ -67,20 +72,45 @@ function buildPopupContent(posts: PointProps[], lat: number, lng: number): HTMLE
 
   // The title itself is the link to the post (not a separate "Open post"
   // line below it) — the trailing icon is the visual affordance that it's
-  // a link. textContent for the title itself (post titles are trusted,
-  // author-only, but this avoids any HTML-injection surface regardless).
+  // a link. textContent for the title/label (both are trusted, author-
+  // only, but this avoids any HTML-injection surface regardless). Two
+  // locations of the *same* post pinned at the identical point list that
+  // post twice — correct, needs no special handling. All the post-title
+  // links go first, then the location label(s) after all of them (under
+  // the last title, not the first) — a label already shown once in this
+  // exact popup isn't repeated for every other entry that happens to
+  // share it (e.g. several posts all pinned at the same restaurant),
+  // since it's the same information every time.
   for (const post of posts) {
     const postLink = document.createElement("a");
-    postLink.href = `/posts/${encodeURIComponent(post.id)}`;
+    postLink.href = `/posts/${encodeURIComponent(post.postId)}`;
     postLink.className = "font-bold text-sm text-ink hover:text-brand-dark flex items-center gap-1";
     const titleText = document.createElement("span");
-    titleText.textContent = post.title;
+    titleText.textContent = post.postTitle;
     postLink.appendChild(titleText);
     const icon = document.createElement("span");
     icon.className = "text-subtle shrink-0";
     icon.innerHTML = EXTERNAL_LINK_ICON_SVG;
     postLink.appendChild(icon);
     wrapper.appendChild(postLink);
+  }
+
+  const seenLabels = new Set<string>();
+  for (const post of posts) {
+    if (seenLabels.has(post.locationLabel)) continue;
+    seenLabels.add(post.locationLabel);
+
+    // truncate (Tailwind's overflow:hidden + text-overflow:ellipsis +
+    // white-space:nowrap) against the popup's own min-w/max-w, so a long
+    // label like "Emukae Junior High School, Emukae, Nagasaki" ellipsizes
+    // on one line instead of widening or wrapping the popup (spec §5) —
+    // the full string is still available via the title attribute on
+    // hover.
+    const label = document.createElement("p");
+    label.className = "text-subtle text-xs truncate max-w-[16rem]";
+    label.textContent = post.locationLabel;
+    label.title = post.locationLabel;
+    wrapper.appendChild(label);
   }
 
   const mapsLink = document.createElement("a");
@@ -97,11 +127,14 @@ function buildPopupContent(posts: PointProps[], lat: number, lng: number): HTMLE
 export default function MapView({
   posts,
   openPostId,
+  openLocationPosition = 0,
 }: {
   posts: MapPost[];
-  // Deep-linked from a post's own page ("/map?post=ID") — opens straight
-  // to that post's popup instead of the usual fit-all-pins view.
+  // Deep-linked from a post's own page ("/map?post=ID&loc=N") — opens
+  // straight to that post's Nth location's popup instead of the usual
+  // fit-all-pins view.
   openPostId?: string;
+  openLocationPosition?: number;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -121,7 +154,11 @@ export default function MapView({
       index.load(
         posts.map((post) => ({
           type: "Feature",
-          properties: { id: post.id, title: post.title },
+          properties: {
+            postId: post.postId,
+            postTitle: post.postTitle,
+            locationLabel: post.locationLabel,
+          },
           geometry: { type: "Point", coordinates: [post.longitude, post.latitude] },
         })),
       );
@@ -203,7 +240,7 @@ export default function MapView({
             const point = feature.properties as PointProps;
             const marker = new Marker({ color: "#dc2626" }).setLngLat([lng, lat]).addTo(map);
             marker.getElement().style.cursor = "pointer";
-            marker.getElement().setAttribute("aria-label", point.title);
+            marker.getElement().setAttribute("aria-label", point.postTitle);
             marker.getElement().addEventListener("click", () => {
               // Never zooms OUT — clicking a pin the reader already
               // zoomed in past SINGLE_PIN_ZOOM should hold that framing,
@@ -221,7 +258,16 @@ export default function MapView({
       // — only deliberately NOT gated behind the "load" event, which can
       // be slow or, on a degraded/blocked connection to the tile/sprite
       // host, may not fire at all even though the base map still paints.
-      const openPost = openPostId ? posts.find((p) => p.id === openPostId) : undefined;
+      // Resolves to a specific location by position, not just "first
+      // match in the list" (which would depend on query ordering nothing
+      // guarantees) — defaults to the primary (position 0), but a post
+      // page's per-location link passes the exact one clicked. Falls back
+      // to the primary if that exact position doesn't exist (a stale
+      // link to a location since removed).
+      const openPost =
+        (openPostId &&
+          posts.find((p) => p.postId === openPostId && p.position === openLocationPosition)) ||
+        (openPostId ? posts.find((p) => p.postId === openPostId && p.position === 0) : undefined);
       if (openPost) {
         // Deep-linked from the post page — center tight on that one post
         // regardless of how many others exist, and open its popup
@@ -248,7 +294,13 @@ export default function MapView({
       map.on("moveend", renderMarkers);
       if (openPost) {
         openPopupFor(
-          [{ id: openPost.id, title: openPost.title }],
+          [
+            {
+              postId: openPost.postId,
+              postTitle: openPost.postTitle,
+              locationLabel: openPost.locationLabel,
+            },
+          ],
           openPost.latitude,
           openPost.longitude,
         );

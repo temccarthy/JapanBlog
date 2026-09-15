@@ -18,10 +18,10 @@ const LocationPicker = dynamic(() => import("./LocationPicker"), { ssr: false })
 // none of this state itself, just the upload/reorder/delete mutations
 // against it — so the body editor's markdown preview always reads exactly
 // what PhotoManager last wrote, with no separate mirrored copy to drift.
-// Location works the same way: LocationPicker owns the map/marker, but
-// the actual value lives here so EditPostForm can submit it as hidden
-// fields on the same save/publish submission (008-post-locations/plan.md
-// §3).
+// Locations work the same way: LocationPicker owns the map/markers, but
+// the actual list lives here so EditPostForm can submit it as hidden
+// fields on the same save/publish submission (011-multiple-post-locations/
+// plan.md §3-4).
 export default function EditPostClient({
   postId,
   kind = "post",
@@ -30,9 +30,7 @@ export default function EditPostClient({
   publishedAt,
   skipNotification,
   photos: initialPhotos,
-  latitude,
-  longitude,
-  locationLabel,
+  locations: initialLocations,
   savedLocations,
 }: {
   postId: string;
@@ -42,16 +40,16 @@ export default function EditPostClient({
   publishedAt: Date | null;
   skipNotification: boolean;
   photos: Photo[];
-  latitude: number | null;
-  longitude: number | null;
-  locationLabel: string | null;
+  locations: ParsedLocation[];
   savedLocations: ParsedLocation[];
 }) {
   const [photos, setPhotos] = useState(initialPhotos);
-  const [location, setLocation] = useState<LocationValue | null>(
-    latitude !== null && longitude !== null && locationLabel !== null
-      ? { latitude, longitude, label: locationLabel }
-      : null,
+  const [locations, setLocations] = useState<LocationValue[]>(() =>
+    initialLocations.map((loc) => ({
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+      label: loc.locationLabel,
+    })),
   );
   const formRef = useRef<EditPostFormHandle>(null);
 
@@ -66,7 +64,7 @@ export default function EditPostClient({
         publishedAt={publishedAt}
         skipNotification={skipNotification}
         photos={photos}
-        location={location}
+        locations={locations}
       />
 
       <div className="mt-8 pt-6 border-t border-line">
@@ -92,8 +90,8 @@ export default function EditPostClient({
         <div className="mt-8 pt-6 border-t border-line">
           <h2 className="text-lg font-extrabold mb-4">Location</h2>
           <LocationPicker
-            value={location}
-            onChange={setLocation}
+            value={locations}
+            onChange={setLocations}
             savedLocations={savedLocations}
           />
         </div>

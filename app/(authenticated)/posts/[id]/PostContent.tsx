@@ -6,6 +6,7 @@ import PhotoCarousel, { type PhotoCarouselHandle } from "@/components/PhotoCarou
 import PhotoLinkBridge from "@/components/PhotoLinkBridge";
 import { buttonClasses } from "@/components/Button";
 import { MapPinIcon, PencilIcon } from "@/components/icons";
+import { cn } from "@/lib/cn";
 import Comments from "@/components/Comments";
 import type { Comment } from "@/lib/group-comments";
 import ShareButton from "./ShareButton";
@@ -28,7 +29,7 @@ export default function PostContent({
   seed,
   title,
   publishedAtLabel,
-  locationLabel,
+  locationLabels,
   postId,
   isAuthor,
   isPublished,
@@ -39,7 +40,10 @@ export default function PostContent({
   seed: string;
   title: string;
   publishedAtLabel: string | null;
-  locationLabel: string | null;
+  // Every one of the post's locations, in display order — unlike the
+  // timeline/admin list (which show only the primary), a post's own page
+  // shows all of them, each linking to its own pin on the map.
+  locationLabels: string[];
   postId: string;
   isAuthor: boolean;
   isPublished: boolean;
@@ -64,28 +68,37 @@ export default function PostContent({
       </div>
 
       <div className="px-4 md:px-6 pb-10 max-w-2xl mx-auto">
-        {/* Plain flex-wrap, not a breakpoint (sm: or @container alike) —
-            any fixed cutoff wraps or doesn't based on viewport/container
-            size, not on whether the date/location text actually fits next
-            to the buttons, which varies with their length. flex-wrap lets
-            the browser's layout engine wrap only when the content
-            genuinely doesn't fit on one line. */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <div className="flex flex-col gap-0.5">
+        {/* Never wraps the button group below the date/location column —
+            on a narrow phone, a multi-location post would otherwise push
+            Share (and Edit) down under the text. Instead the button group
+            itself goes vertical (below) when there are two of them, which
+            keeps its footprint narrow enough to stay beside the text. */}
+        <div className="mb-4 flex items-start justify-between gap-2">
+          <div className="flex flex-col gap-0.5 min-w-0 flex-1">
             {publishedAtLabel && (
               <p className="text-sm text-subtle">{publishedAtLabel}</p>
             )}
-            {locationLabel && (
+            {locationLabels.map((label, i) => (
               <Link
-                href={`/map?post=${postId}`}
+                key={i}
+                href={`/map?post=${postId}&loc=${i}`}
                 className="flex items-center gap-1 text-sm text-subtle hover:text-brand-dark"
               >
-                <MapPinIcon className="size-3.5" />
-                {locationLabel}
+                <MapPinIcon className="size-3.5 shrink-0" />
+                <span className="break-words">{label}</span>
               </Link>
-            )}
+            ))}
           </div>
-          <div className="flex items-center gap-2">
+          <div
+            className={cn(
+              "flex gap-2 shrink-0",
+              // Two buttons (author view): stack them vertically below
+              // the sm breakpoint so the group stays one button wide
+              // instead of pushing itself below the text; a single
+              // button (reader view) never needs to.
+              isAuthor ? "flex-col items-end sm:flex-row sm:items-center" : "items-center",
+            )}
+          >
             <ShareButton />
             {isAuthor && (
               <Link

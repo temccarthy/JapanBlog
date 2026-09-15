@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   startTransition,
   useActionState,
   useEffect,
@@ -65,7 +66,7 @@ export default function EditPostForm({
   publishedAt,
   skipNotification,
   photos,
-  location,
+  locations,
 }: {
   ref?: Ref<EditPostFormHandle>;
   postId: string;
@@ -75,7 +76,7 @@ export default function EditPostForm({
   publishedAt: Date | null;
   skipNotification: boolean;
   photos: MarkdownPhoto[];
-  location: LocationValue | null;
+  locations: LocationValue[];
 }) {
   const isPublished = publishedAt !== null;
   const boundSaveOrPublish = (
@@ -276,13 +277,13 @@ export default function EditPostForm({
           className={fieldClass}
         />
       </label>
-      {location && (
-        <>
-          <input type="hidden" name="latitude" value={location.latitude} />
-          <input type="hidden" name="longitude" value={location.longitude} />
-          <input type="hidden" name="locationLabel" value={location.label} />
-        </>
-      )}
+      {locations.map((loc, i) => (
+        <Fragment key={i}>
+          <input type="hidden" name="latitude" value={loc.latitude} />
+          <input type="hidden" name="longitude" value={loc.longitude} />
+          <input type="hidden" name="locationLabel" value={loc.label} />
+        </Fragment>
+      ))}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
           <span className="text-sm font-bold text-subtle">

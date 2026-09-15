@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { photos, postPhotos, posts } from "@/lib/db/schema";
+import { photos, postLocations, postPhotos, posts } from "@/lib/db/schema";
 import { buildSnippet, TIMELINE_PAGE_SIZE, type TimelineParams } from "@/lib/timeline";
 import type { ParsedLocation } from "@/lib/location";
 
@@ -19,25 +19,23 @@ export async function getPostOrNotFound(id: string) {
 // Backs LocationPicker's "use a previous location" shortcut — lets the
 // author reuse a place they've already pinned exactly, instead of
 // re-placing the pin by hand every time (e.g. their home base, a
-// recurring restaurant). Ordered most-recently-touched first, deduped by
-// exact coordinates (location fields are all-or-nothing per
-// lib/location.ts, so latitude non-null implies longitude/locationLabel
-// are too — the `as` casts below just narrow past Drizzle's nullable
-// column types). excludePostId keeps the post being edited from
-// suggesting its own current location back to itself.
+// recurring restaurant). Every location ever pinned on any post, primary
+// or secondary (011-multiple-post-locations/spec.md §5), deduped by exact
+// coordinates, ordered by the owning post's most-recently-touched first —
+// a location row has no timestamp of its own, "most recently touched" is
+// a property of the post, so this joins back to posts for updatedAt.
+// excludePostId keeps the post being edited from suggesting its own
+// current locations back to itself.
 export async function getSavedLocations(excludePostId?: string): Promise<ParsedLocation[]> {
   const rows = await db
     .select({
-      latitude: posts.latitude,
-      longitude: posts.longitude,
-      locationLabel: posts.locationLabel,
+      latitude: postLocations.latitude,
+      longitude: postLocations.longitude,
+      locationLabel: postLocations.locationLabel,
     })
-    .from(posts)
-    .where(
-      excludePostId
-        ? and(isNotNull(posts.latitude), ne(posts.id, excludePostId))
-        : isNotNull(posts.latitude),
-    )
+    .from(postLocations)
+    .innerJoin(posts, eq(postLocations.postId, posts.id))
+    .where(excludePostId ? ne(postLocations.postId, excludePostId) : undefined)
     .orderBy(desc(posts.updatedAt));
 
   const seen = new Set<string>();
@@ -47,9 +45,55 @@ export async function getSavedLocations(excludePostId?: string): Promise<ParsedL
     if (seen.has(key)) continue;
     seen.add(key);
     result.push({
-      latitude: row.latitude as number,
-      longitude: row.longitude as number,
-      locationLabel: row.locationLabel as string,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      locationLabel: row.locationLabel,
+    });
+  }
+  return result;
+}
+
+// The full ordered list of one post's locations — backs the editor
+// (LocationPicker's initial value) and, via the map page, the pin list.
+// Ordered by position, so [0] is the primary (011-multiple-post-locations/
+// plan.md §2).
+export async function getPostLocations(postId: string): Promise<ParsedLocation[]> {
+  return db
+    .select({
+      latitude: postLocations.latitude,
+      longitude: postLocations.longitude,
+      locationLabel: postLocations.locationLabel,
+    })
+    .from(postLocations)
+    .where(eq(postLocations.postId, postId))
+    .orderBy(asc(postLocations.position));
+}
+
+// The primary (position = 0) location for a whole list of posts at once —
+// backs the timeline, the admin list, and any other place that renders
+// only the one text label a post shows (spec §5). Batched the same way as
+// getRepresentativePhotosByPost: one query, a Map keyed by postId, no N+1.
+export async function getPrimaryLocationsByPost(
+  postIds: string[],
+): Promise<Map<string, ParsedLocation>> {
+  const rows = postIds.length
+    ? await db
+        .select({
+          postId: postLocations.postId,
+          latitude: postLocations.latitude,
+          longitude: postLocations.longitude,
+          locationLabel: postLocations.locationLabel,
+        })
+        .from(postLocations)
+        .where(and(inArray(postLocations.postId, postIds), eq(postLocations.position, 0)))
+    : [];
+
+  const result = new Map<string, ParsedLocation>();
+  for (const row of rows) {
+    result.set(row.postId, {
+      latitude: row.latitude,
+      longitude: row.longitude,
+      locationLabel: row.locationLabel,
     });
   }
   return result;

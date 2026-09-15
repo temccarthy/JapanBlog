@@ -1,6 +1,7 @@
 "use client";
 
 import { useImperativeHandle, useRef, useState, type Ref, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { cn } from "@/lib/cn";
 
 // A finger drag ignores both of these entirely and follows the touch 1:1
@@ -110,8 +111,37 @@ export default function SwipeableStage({
 
   useImperativeHandle(ref, () => ({
     slideTo(delta: -1 | 1) {
-      if (!navEnabled || dragging || settling) return;
-      commit(delta, "nav");
+      if (!navEnabled || dragging) return;
+      if (settling) {
+        // A click while the previous slide is still animating cuts that
+        // animation short instead of queuing behind it or letting it
+        // smoothly re-target mid-flight — the previous step's index
+        // change is applied instantly (no transition), synchronously via
+        // flushSync so the DOM actually settles at that recentered,
+        // non-transitioning frame before the new transition below starts
+        // from it. Without flushSync, React would batch both updates
+        // into a single render and the browser would animate straight
+        // from wherever the interrupted transition currently sat to the
+        // new target — the opposite of "skip it."
+        const interruptedDelta = pendingDelta.current;
+        pendingDelta.current = 0;
+        flushSync(() => {
+          setSettling(false);
+          setDragPx(0);
+          if (interruptedDelta !== 0) {
+            onIndexChange((index + interruptedDelta + count) % count);
+          }
+        });
+      }
+      // Starts fresh from a centered, non-transitioning baseline (either
+      // the ordinary at-rest state, or the one flushSync just forced
+      // above) — always animating a full stage-width, so no need for
+      // commit()'s target-vs-dragPx no-op check here.
+      const width = stageRef.current?.clientWidth ?? 0;
+      pendingDelta.current = delta;
+      setSettleKind("nav");
+      setSettling(true);
+      setDragPx(-delta * width);
     },
   }));
 
