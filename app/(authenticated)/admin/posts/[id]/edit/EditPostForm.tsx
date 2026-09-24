@@ -19,13 +19,13 @@ import { saveOrPublishGallery } from "@/lib/actions/galleries";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 import Button from "@/components/Button";
 import FormError from "@/components/FormError";
-import SanitizedMarkdown, { type MarkdownPhoto } from "@/lib/sanitize";
+import SanitizedMarkdown, { type MarkdownMedia } from "@/lib/sanitize";
 import { cn } from "@/lib/cn";
 import type { LocationValue } from "./LocationPicker";
 
 const initialState: SavePostState = {};
 
-// Exposed to EditPostClient so PhotoManager's per-photo "insert link"
+// Exposed to EditPostClient so MediaManager's per-item "insert link"
 // button (which lives in a sibling component, not this one) can reach
 // into the body textarea without lifting its value all the way up —
 // EditPostForm stays the sole owner of bodyValue/tab state.
@@ -65,7 +65,7 @@ export default function EditPostForm({
   body,
   publishedAt,
   skipNotification,
-  photos,
+  media,
   locations,
 }: {
   ref?: Ref<EditPostFormHandle>;
@@ -75,7 +75,7 @@ export default function EditPostForm({
   body: string;
   publishedAt: Date | null;
   skipNotification: boolean;
-  photos: MarkdownPhoto[];
+  media: MarkdownMedia[];
   locations: LocationValue[];
 }) {
   const isPublished = publishedAt !== null;
@@ -370,7 +370,7 @@ export default function EditPostForm({
             {bodyValue.trim() === "" ? (
               <p className="text-subtle text-sm">Nothing to preview yet.</p>
             ) : (
-              <SanitizedMarkdown body={bodyValue} photos={photos} />
+              <SanitizedMarkdown body={bodyValue} media={media} />
             )}
           </div>
         )}

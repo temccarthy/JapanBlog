@@ -3,7 +3,7 @@ import { heicTo, isHeic } from "heic-to";
 const MAX_DIMENSION = 2000;
 const JPEG_QUALITY = 0.85;
 
-// Covers the largest thumbnail-sized spot in the UI (PhotoManager's grid
+// Covers the largest thumbnail-sized spot in the UI (MediaManager's grid
 // tiles, ~200px logical) at up to 3x DPR, with headroom to spare for the
 // smaller ones (68px timeline rows, 36px admin rows).
 const THUMB_MAX_DIMENSION = 640;

@@ -221,3 +221,29 @@ export function MapPinIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function PlayIcon(props: IconProps) {
+  return (
+    <Icon {...props} fill="currentColor" stroke="none">
+      <path d="M7 4.5v15l13-7.5Z" />
+    </Icon>
+  );
+}
+
+export function VolumeOffIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 9.5v5h4l6 4.5v-14L8 9.5Z" />
+      <path d="M16 9.5l5 5M21 9.5l-5 5" />
+    </Icon>
+  );
+}
+
+export function VolumeOnIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 9.5v5h4l6 4.5v-14L8 9.5Z" />
+      <path d="M16.5 9a5 5 0 0 1 0 6M19.5 6.5a9 9 0 0 1 0 11" />
+    </Icon>
+  );
+}

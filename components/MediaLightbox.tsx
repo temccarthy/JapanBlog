@@ -3,21 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import SwipeableStage, { type SwipeableStageHandle } from "@/components/SwipeableStage";
+import VideoSlide, { type VideoSlideHandle } from "@/components/VideoSlide";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
+  VolumeOffIcon,
 } from "@/components/icons";
 import { cn } from "@/lib/cn";
+import { hasUnmutedThisVisit } from "@/lib/video-sound";
+import type { MediaItem } from "@/lib/media";
 
 const ZOOM_SCALE = 2.5;
 
-export default function PhotoLightbox({
-  photos,
+export default function MediaLightbox({
+  media,
   initialIndex,
   onClose,
 }: {
-  photos: { id: string; blobUrl: string }[];
+  media: MediaItem[];
   initialIndex: number;
   onClose: () => void;
 }) {
@@ -67,6 +71,14 @@ export default function PhotoLightbox({
   // never go unconsumed and leak forward the way a touch-based one could.
   const justPannedRef = useRef(false);
   const stageRef = useRef<SwipeableStageHandle>(null);
+  const videoSlideRef = useRef<VideoSlideHandle>(null);
+
+  const activeItem = media[index];
+  const isActiveVideo = activeItem?.type === "video";
+  // Only meaningful for a video slide — hides the unmute control once this
+  // visit already has sound on (rememberUnmuted persists it, so a later
+  // fullscreen video starts unmuted with nothing to press).
+  const [unmuted, setUnmuted] = useState(() => hasUnmutedThisVisit());
 
   function clampPan(x: number, y: number, rect: DOMRect) {
     const maxX = ((ZOOM_SCALE - 1) * rect.width) / 2;
@@ -126,7 +138,7 @@ export default function PhotoLightbox({
     setIsPanning(false);
   }
 
-  const canNavigate = photos.length > 1;
+  const canNavigate = media.length > 1;
 
   // Keyboard/button nav (unlike touch-swipe, which dragEnabled already
   // blocks while zoomed) stays reachable even when zoomed in — so without
@@ -167,18 +179,23 @@ export default function PhotoLightbox({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
+      // While a video is active, left/right are YouTube's own seek
+      // shortcuts (handled by the iframe itself when it has focus) — the
+      // lightbox must not also treat them as slide navigation, or every
+      // seek attempt would instead jump to the next/previous item.
+      if (isActiveVideo) return;
       if (e.key === "ArrowLeft") navigate(-1);
       if (e.key === "ArrowRight") navigate(1);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // navigate reads `zoomed` — re-subscribing whenever it changes keeps
-    // this listener's closure current instead of forever seeing the
-    // mount-time (always-false) value, which would silently make Escape
-    // still work but ArrowLeft/Right never reset a zoomed photo before
-    // sliding.
+    // navigate reads `zoomed`, and this listener reads isActiveVideo —
+    // re-subscribing whenever either changes keeps the closure current
+    // instead of forever seeing mount-time values, which would silently
+    // make Escape still work but ArrowLeft/Right never reset a zoomed
+    // photo before sliding, or never respect an active video.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zoomed]);
+  }, [zoomed, isActiveVideo]);
 
   function toggleZoom(e: React.MouseEvent<HTMLDivElement>) {
     if (justPannedRef.current) {
@@ -201,7 +218,7 @@ export default function PhotoLightbox({
       {canNavigate && (
         <div className="flex items-center justify-center px-4 py-3 shrink-0">
           <p className="text-white/80 text-sm font-semibold tabular-nums">
-            {index + 1} / {photos.length}
+            {index + 1} / {media.length}
           </p>
         </div>
       )}
@@ -209,17 +226,37 @@ export default function PhotoLightbox({
       <SwipeableStage
         className="relative flex-1"
         index={index}
-        count={photos.length}
+        count={media.length}
         onIndexChange={(i) => {
           setZoomed(false);
           setPan({ x: 0, y: 0 });
           setIndex(i);
+          setUnmuted(hasUnmutedThisVisit());
         }}
         navEnabled={canNavigate}
+        // Zoom/pan is photo-only — a video slide's own dragEnabled stays
+        // on regardless of `zoomed` (which a video slide never sets).
         dragEnabled={canNavigate && !zoomed}
         ref={stageRef}
         renderSlide={(i) => {
+          const item = media[i];
           const isActive = i === index;
+
+          if (item.type === "video") {
+            return (
+              <div key={item.id} className="relative size-full">
+                <VideoSlide
+                  ref={isActive ? videoSlideRef : undefined}
+                  youtubeId={item.youtubeId}
+                  seed={item.id}
+                  active={isActive}
+                  allowSound
+                  interactive
+                />
+              </div>
+            );
+          }
+
           return (
             <div
               // key={photos[i].id}: SwipeableStage's 3 slide positions are
@@ -232,7 +269,7 @@ export default function PhotoLightbox({
               // photo was there before (visible as the previous photo
               // staying on screen, still "loading", after swiping past
               // it). The key forces a clean remount per photo instead.
-              key={photos[i].id}
+              key={item.id}
               // select-none: without it, a mouse drag here selects the
               // surrounding page text/elements (the browser's default
               // click-drag text-selection gesture) instead of just panning
@@ -281,7 +318,7 @@ export default function PhotoLightbox({
                 }}
               >
                 <Image
-                  src={photos[i].blobUrl}
+                  src={item.blobUrl}
                   alt=""
                   fill
                   sizes="100vw"
@@ -300,6 +337,24 @@ export default function PhotoLightbox({
         }}
       />
 
+      {isActiveVideo && !unmuted && (
+        // Ours rather than the embed's own mute toggle — spec §5 asks for
+        // a clearly visible, touch-sized control, and the embed's own is a
+        // small desktop-shaped affordance. Same visual language as the
+        // close button below.
+        <button
+          type="button"
+          onClick={() => {
+            videoSlideRef.current?.unmute();
+            setUnmuted(true);
+          }}
+          aria-label="Turn on sound"
+          className="absolute right-2 md:right-4 top-4 size-11 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center"
+        >
+          <VolumeOffIcon className="size-5" />
+        </button>
+      )}
+
       {canNavigate && (
         <>
           <button
@@ -308,7 +363,7 @@ export default function PhotoLightbox({
               e.stopPropagation();
               navigate(-1);
             }}
-            aria-label="Previous photo"
+            aria-label="Previous"
             className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 size-11 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center"
           >
             <ChevronLeftIcon className="size-5" />
@@ -319,7 +374,7 @@ export default function PhotoLightbox({
               e.stopPropagation();
               navigate(1);
             }}
-            aria-label="Next photo"
+            aria-label="Next"
             className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 size-11 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center"
           >
             <ChevronRightIcon className="size-5" />

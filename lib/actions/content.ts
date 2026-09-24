@@ -4,11 +4,11 @@ import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, rawSql } from "@/lib/db";
-import { postPhotos, posts } from "@/lib/db/schema";
+import { postMedia, posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { notifyPostPublished, notifyGalleryPublished } from "@/lib/notifications";
 import { parseLocationList } from "@/lib/location";
-import { derefPhotos } from "@/lib/actions/photo-refs";
+import { derefPhotos, derefVideos } from "@/lib/actions/media-refs";
 
 // Shared core behind lib/actions/posts.ts and lib/actions/galleries.ts —
 // a Gallery is a `posts` row like any other (kind: "gallery"), and every
@@ -81,12 +81,12 @@ async function isStillEmptyDraft(id: string): Promise<boolean> {
     .where(eq(posts.id, id));
   if (!row || row.title !== "") return false;
 
-  const [anyPhoto] = await db
-    .select({ id: postPhotos.id })
-    .from(postPhotos)
-    .where(eq(postPhotos.postId, id))
+  const [anyMedia] = await db
+    .select({ id: postMedia.id })
+    .from(postMedia)
+    .where(eq(postMedia.postId, id))
     .limit(1);
-  return !anyPhoto;
+  return !anyMedia;
 }
 
 // Fire-and-forget cleanup called when the author leaves a draft's edit
@@ -94,8 +94,9 @@ async function isStillEmptyDraft(id: string): Promise<boolean> {
 // rather than trusting anything the client claims, since title only ever
 // transitions "" -> non-empty (Save/Publish both require a non-empty
 // title), never back, so title === "" here means Save was never once
-// successfully clicked. A draft with any photo is kept regardless of
-// title, since a photo is real, deliberately-added content. Kind-agnostic
+// successfully clicked. A draft with any media (photo or pasted video) is
+// kept regardless of title, since either is real, deliberately-added
+// content (012-video-support/plan.md §3). Kind-agnostic
 // by construction — nothing about "empty" differs between a post and a
 // gallery draft.
 //
@@ -293,17 +294,23 @@ export async function saveOrPublishContent(
 export async function deleteContent(kind: ContentKind, id: string) {
   await requireAuthor();
 
-  const referencedPhotos = await db
-    .select({ photoId: postPhotos.photoId })
-    .from(postPhotos)
-    .where(eq(postPhotos.postId, id));
+  const referencedMedia = await db
+    .select({ photoId: postMedia.photoId, videoId: postMedia.videoId })
+    .from(postMedia)
+    .where(eq(postMedia.postId, id));
 
-  // Row delete cascades to its post_photos rows (schema FK) — the
-  // underlying Photo rows/blobs are only actually removed if nothing else
-  // still references them (derefPhotos, 010-galleries/plan.md §4), since
-  // the same photo can be shared by other posts/galleries.
+  // Row delete cascades to its post_media rows (schema FK) — the
+  // underlying Photo/Video rows (and Photo blobs) are only actually
+  // removed if nothing else still references them (derefPhotos/
+  // derefVideos, 010-galleries/plan.md §4, 012-video-support/plan.md §3),
+  // since the same photo/video can be shared by other posts/galleries.
   await db.delete(posts).where(eq(posts.id, id));
-  await derefPhotos(referencedPhotos.map((p) => p.photoId));
+  await derefPhotos(
+    referencedMedia.flatMap((m) => (m.photoId ? [m.photoId] : [])),
+  );
+  await derefVideos(
+    referencedMedia.flatMap((m) => (m.videoId ? [m.videoId] : [])),
+  );
 
   revalidatePath("/admin");
   revalidatePath(listPath(kind));

@@ -1,9 +1,10 @@
 import { and, asc, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { photos, postLocations, postPhotos, posts } from "@/lib/db/schema";
+import { photos, postLocations, postMedia, posts, videos } from "@/lib/db/schema";
 import { buildSnippet, TIMELINE_PAGE_SIZE, type TimelineParams } from "@/lib/timeline";
 import type { ParsedLocation } from "@/lib/location";
+import type { MediaItem } from "@/lib/media";
 
 export { parseTimelineParams, TIMELINE_PAGE_SIZE } from "@/lib/timeline";
 export type { TimelineParams, TimelineSort } from "@/lib/timeline";
@@ -72,7 +73,7 @@ export async function getPostLocations(postId: string): Promise<ParsedLocation[]
 // The primary (position = 0) location for a whole list of posts at once —
 // backs the timeline, the admin list, and any other place that renders
 // only the one text label a post shows (spec §5). Batched the same way as
-// getRepresentativePhotosByPost: one query, a Map keyed by postId, no N+1.
+// getRepresentativeMediaByPost: one query, a Map keyed by postId, no N+1.
 export async function getPrimaryLocationsByPost(
   postIds: string[],
 ): Promise<Map<string, ParsedLocation>> {
@@ -101,7 +102,7 @@ export async function getPrimaryLocationsByPost(
 
 // Backs the admin page's "Total photos" stat — every distinct uploaded
 // blob site-wide (photos.contentHash is unique, so this is a dedup'd
-// count, not a count of postPhotos attachments — the same photo reused
+// count, not a count of postMedia attachments — the same photo reused
 // across multiple posts still counts once), independent of the admin
 // page's post/gallery tab filter since photos aren't scoped to one kind.
 export async function getTotalPhotoCount(): Promise<number> {
@@ -109,58 +110,111 @@ export async function getTotalPhotoCount(): Promise<number> {
   return row?.count ?? 0;
 }
 
-export async function getPostPhotos(postId: string) {
-  return db
-    .select({
-      id: photos.id,
-      blobUrl: photos.blobUrl,
-      thumbUrl: photos.thumbUrl,
-      position: postPhotos.position,
-    })
-    .from(postPhotos)
-    .innerJoin(photos, eq(postPhotos.photoId, photos.id))
-    .where(eq(postPhotos.postId, postId))
-    .orderBy(asc(postPhotos.position));
+// A row satisfying neither branch (both FKs null, or somehow both set)
+// would mean lib/actions/media.ts's exactly-one-of invariant broke — loudly
+// dropping it here, rather than silently rendering nothing, surfaces that
+// as a bug instead of a mysteriously-missing media item
+// (012-video-support/plan.md §1, §2).
+function toMediaItem(row: {
+  id: string;
+  photoId: string | null;
+  photoBlobUrl: string | null;
+  photoThumbUrl: string | null;
+  videoId: string | null;
+  videoYoutubeId: string | null;
+  position: number;
+}): MediaItem | null {
+  if (row.photoId && row.photoBlobUrl) {
+    return {
+      type: "photo",
+      id: row.id,
+      photoId: row.photoId,
+      blobUrl: row.photoBlobUrl,
+      thumbUrl: row.photoThumbUrl,
+      position: row.position,
+    };
+  }
+  if (row.videoId && row.videoYoutubeId) {
+    return {
+      type: "video",
+      id: row.id,
+      videoId: row.videoId,
+      youtubeId: row.videoYoutubeId,
+      position: row.position,
+    };
+  }
+  console.error("post_media row satisfies neither photo nor video branch:", row.id);
+  return null;
 }
 
-// One query for every listed post's photos, ordered by position — the
+export async function getPostMedia(postId: string): Promise<MediaItem[]> {
+  const rows = await db
+    .select({
+      id: postMedia.id,
+      photoId: photos.id,
+      photoBlobUrl: photos.blobUrl,
+      photoThumbUrl: photos.thumbUrl,
+      videoId: videos.id,
+      videoYoutubeId: videos.youtubeId,
+      position: postMedia.position,
+    })
+    .from(postMedia)
+    .leftJoin(photos, eq(postMedia.photoId, photos.id))
+    .leftJoin(videos, eq(postMedia.videoId, videos.id))
+    .where(eq(postMedia.postId, postId))
+    .orderBy(asc(postMedia.position));
+
+  return rows.map(toMediaItem).filter((item) => item !== null);
+}
+
+// One query for every listed post's media, ordered by position — the
 // first occurrence per postId encountered below is the lowest-position
-// one, so photoByPost gives each post its "cover" photo without an N+1
-// query per post. Shared by the timeline and admin list, which both
-// render a representative thumbnail per post.
-export async function getRepresentativePhotosByPost(postIds: string[]) {
-  const allPhotos = postIds.length
+// one, so mediaByPost gives each post its "cover" item (photo or video)
+// without an N+1 query per post. Shared by the timeline and admin list,
+// which both render a representative thumbnail per post.
+export async function getRepresentativeMediaByPost(postIds: string[]): Promise<{
+  mediaByPost: Map<string, MediaItem>;
+  countByPost: Map<string, number>;
+}> {
+  const rows = postIds.length
     ? await db
         .select({
-          postId: postPhotos.postId,
-          id: photos.id,
-          blobUrl: photos.blobUrl,
-          thumbUrl: photos.thumbUrl,
-          position: postPhotos.position,
+          postId: postMedia.postId,
+          id: postMedia.id,
+          photoId: photos.id,
+          photoBlobUrl: photos.blobUrl,
+          photoThumbUrl: photos.thumbUrl,
+          videoId: videos.id,
+          videoYoutubeId: videos.youtubeId,
+          position: postMedia.position,
         })
-        .from(postPhotos)
-        .innerJoin(photos, eq(postPhotos.photoId, photos.id))
-        .where(inArray(postPhotos.postId, postIds))
-        .orderBy(asc(postPhotos.position))
+        .from(postMedia)
+        .leftJoin(photos, eq(postMedia.photoId, photos.id))
+        .leftJoin(videos, eq(postMedia.videoId, videos.id))
+        .where(inArray(postMedia.postId, postIds))
+        .orderBy(asc(postMedia.position))
     : [];
 
-  const photoByPost = new Map<string, (typeof allPhotos)[number]>();
+  const mediaByPost = new Map<string, MediaItem>();
   const countByPost = new Map<string, number>();
-  for (const photo of allPhotos) {
-    if (!photoByPost.has(photo.postId)) {
-      photoByPost.set(photo.postId, photo);
-    }
-    countByPost.set(photo.postId, (countByPost.get(photo.postId) ?? 0) + 1);
+  for (const row of rows) {
+    countByPost.set(row.postId, (countByPost.get(row.postId) ?? 0) + 1);
+    if (mediaByPost.has(row.postId)) continue;
+    const item = toMediaItem(row);
+    if (item) mediaByPost.set(row.postId, item);
   }
 
-  return { photoByPost, countByPost };
+  return { mediaByPost, countByPost };
 }
 
 // Backs the gallery editor's "pull from an existing post" photo picker
 // (010-galleries/plan.md §6) — every post (published or draft, per spec
 // §4's scenario), each with its full photo list, one batched query rather
 // than an N+1 per post. Filtered to kind='post': the picker pulls photos
-// in from a post, not from another gallery (spec §2).
+// in from a post, not from another gallery (spec §2). Photo-only,
+// deliberately: pulling a video in from another post isn't in
+// 012-video-support/spec.md §5, and pasting the link again costs the
+// author nothing (012-video-support/plan.md §8).
 export async function getPostsWithPhotosForPicker() {
   const rows = await db
     .select({
@@ -172,11 +226,11 @@ export async function getPostsWithPhotosForPicker() {
       blobUrl: photos.blobUrl,
       thumbUrl: photos.thumbUrl,
     })
-    .from(postPhotos)
-    .innerJoin(photos, eq(postPhotos.photoId, photos.id))
-    .innerJoin(posts, eq(postPhotos.postId, posts.id))
+    .from(postMedia)
+    .innerJoin(photos, eq(postMedia.photoId, photos.id))
+    .innerJoin(posts, eq(postMedia.postId, posts.id))
     .where(eq(posts.kind, "post"))
-    .orderBy(desc(posts.createdAt), asc(postPhotos.position));
+    .orderBy(desc(posts.createdAt), asc(postMedia.position));
 
   const postsById = new Map<
     string,

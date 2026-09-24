@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { ImageIcon } from "@/components/icons";
+import type { MediaItem } from "@/lib/media";
 
 // Extends the default allowlist so `[caption](photo:2)` links (see
 // PhotoLink below) survive sanitization — rehype-sanitize otherwise
@@ -27,9 +28,21 @@ function urlTransform(url: string) {
   return PHOTO_URL_PATTERN.test(url) ? url : defaultUrlTransform(url);
 }
 
-export interface MarkdownPhoto {
-  id: string;
-  blobUrl: string;
+// A link written as [caption](photo:N) resolves against the merged
+// photo+video media list — the scheme keeps its `photo:` name for
+// backwards compatibility with every post body already written
+// (012-video-support/plan.md §4); N just now indexes into a list that can
+// contain either.
+export type MarkdownMedia = MediaItem;
+
+// The proxied route, not youtubeStillUrl's direct i.ytimg.com URL: this
+// hover preview renders on a reader-facing post page too (via
+// PhotoLinkBridge), and the <Image> tag below is always in the DOM (CSS-
+// only show/hide, see the comment further down) — a direct YouTube URL
+// here would contact YouTube on page load regardless of hover, breaking
+// spec §8's "no request to YouTube without swiping to it."
+function stillUrl(item: MarkdownMedia): string {
+  return item.type === "photo" ? item.blobUrl : `/api/video-still/${item.youtubeId}`;
 }
 
 /**
@@ -57,15 +70,15 @@ export interface MarkdownPhoto {
  */
 export default function SanitizedMarkdown({
   body,
-  photos,
+  media,
 }: {
   body: string;
-  photos?: MarkdownPhoto[];
+  media?: MarkdownMedia[];
 }) {
-  const components: Components | undefined = photos
+  const components: Components | undefined = media
     ? {
         a: ({ href, children }) => (
-          <PhotoLink href={href} photos={photos}>
+          <PhotoLink href={href} media={media}>
             {children}
           </PhotoLink>
         ),
@@ -91,25 +104,25 @@ const PHOTO_LINK_PATTERN = /^photo:(\d+)$/;
 function PhotoLink({
   href,
   children,
-  photos,
+  media,
 }: {
   href?: string;
   children?: React.ReactNode;
-  photos: MarkdownPhoto[];
+  media: MarkdownMedia[];
 }) {
   const match = href?.match(PHOTO_LINK_PATTERN);
   const index = match ? Number(match[1]) - 1 : -1;
-  const photo = index >= 0 ? photos[index] : undefined;
+  const item = index >= 0 ? media[index] : undefined;
 
-  if (match && !photo) {
+  if (match && !item) {
     // Looks like a photo reference (photo:N) but N doesn't resolve —
-    // typo'd, or written before that many photos were uploaded, or a
+    // typo'd, or written before that many photos/videos were added, or a
     // reorder since shifted the numbers. Flagged visibly rather than
     // silently rendered as a normal (broken, non-navigating) link, so the
     // author notices it instead of readers hitting a dead link.
     return (
       <span
-        title={`No photo number ${index + 1} (only ${photos.length} photo${photos.length === 1 ? "" : "s"} here)`}
+        title={`No photo number ${index + 1} (only ${media.length} item${media.length === 1 ? "" : "s"} here)`}
         className="text-red-600 underline decoration-dashed decoration-red-600/60 underline-offset-2"
       >
         {children}
@@ -117,7 +130,7 @@ function PhotoLink({
     );
   }
 
-  if (!photo) {
+  if (!item) {
     return <a href={href}>{children}</a>;
   }
 
@@ -172,7 +185,7 @@ function PhotoLink({
           (group-hover/group-focus-within), so this needs no client JS. */}
       <span className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden -translate-x-1/2 group-hover:block group-focus-within:block">
         <Image
-          src={photo.blobUrl}
+          src={stillUrl(item)}
           alt=""
           width={128}
           height={96}

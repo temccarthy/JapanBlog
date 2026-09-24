@@ -3,8 +3,9 @@
 import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import EditPostForm, { type EditPostFormHandle } from "./EditPostForm";
-import PhotoManager, { type Photo } from "./PhotoManager";
+import MediaManager from "./MediaManager";
 import { type LocationValue } from "./LocationPicker";
+import type { MediaItem } from "@/lib/media";
 import type { ParsedLocation } from "@/lib/location";
 
 // ssr: false — maplibre-gl (used inside LocationPicker) touches `window`
@@ -13,11 +14,11 @@ import type { ParsedLocation } from "@/lib/location";
 // comment on why it's a static, not runtime-dynamic, import internally).
 const LocationPicker = dynamic(() => import("./LocationPicker"), { ssr: false });
 
-// Holds the one thing EditPostForm and PhotoManager both need: the current
-// photo list. PhotoManager is a fully controlled component here — it owns
+// Holds the one thing EditPostForm and MediaManager both need: the current
+// media list. MediaManager is a fully controlled component here — it owns
 // none of this state itself, just the upload/reorder/delete mutations
 // against it — so the body editor's markdown preview always reads exactly
-// what PhotoManager last wrote, with no separate mirrored copy to drift.
+// what MediaManager last wrote, with no separate mirrored copy to drift.
 // Locations work the same way: LocationPicker owns the map/markers, but
 // the actual list lives here so EditPostForm can submit it as hidden
 // fields on the same save/publish submission (011-multiple-post-locations/
@@ -29,7 +30,7 @@ export default function EditPostClient({
   body,
   publishedAt,
   skipNotification,
-  photos: initialPhotos,
+  media: initialMedia,
   locations: initialLocations,
   savedLocations,
 }: {
@@ -39,11 +40,11 @@ export default function EditPostClient({
   body: string;
   publishedAt: Date | null;
   skipNotification: boolean;
-  photos: Photo[];
+  media: MediaItem[];
   locations: ParsedLocation[];
   savedLocations: ParsedLocation[];
 }) {
-  const [photos, setPhotos] = useState(initialPhotos);
+  const [media, setMedia] = useState(initialMedia);
   const [locations, setLocations] = useState<LocationValue[]>(() =>
     initialLocations.map((loc) => ({
       latitude: loc.latitude,
@@ -63,25 +64,25 @@ export default function EditPostClient({
         body={body}
         publishedAt={publishedAt}
         skipNotification={skipNotification}
-        photos={photos}
+        media={media}
         locations={locations}
       />
 
       <div className="mt-8 pt-6 border-t border-line">
-        <h2 className="text-lg font-extrabold mb-4">Photos</h2>
-        <PhotoManager
+        <h2 className="text-lg font-extrabold mb-4">Photos &amp; Videos</h2>
+        <MediaManager
           key={postId}
           postId={postId}
           kind={kind}
-          photos={photos}
-          setPhotos={setPhotos}
+          media={media}
+          setMedia={setMedia}
           onLinkPhoto={
             // No long-form body to link photos into on a gallery
-            // (010-galleries/plan.md §6) — PhotoManager hides the
+            // (010-galleries/plan.md §6) — MediaManager hides the
             // link-icon affordance entirely when this is undefined.
             kind === "gallery"
               ? undefined
-              : (photoIndex) => formRef.current?.insertPhotoLink(photoIndex)
+              : (mediaIndex) => formRef.current?.insertPhotoLink(mediaIndex)
           }
         />
       </div>

@@ -28,7 +28,7 @@ export interface SwipeableStageHandle {
 }
 
 // A 3-slide window (previous/current/next) that a finger can drag around
-// in real time, shared by PhotoCarousel and PhotoLightbox so the drag
+// in real time, shared by MediaCarousel and MediaLightbox so the drag
 // tracking and settle animation can't quietly drift apart between the
 // two. Only `renderSlide` differs per caller — everything about how a
 // swipe feels lives here.
@@ -91,7 +91,7 @@ export default function SwipeableStage({
 
   function handleTransitionEnd(e: React.TransitionEvent<HTMLDivElement>) {
     // transitionend bubbles — a descendant with its own CSS transition on
-    // *any* property (e.g. PhotoLightbox's pinch-zoom scale, which
+    // *any* property (e.g. MediaLightbox's pinch-zoom scale, which
     // transitions `transform` on a div nested inside a slide) fires one
     // that bubbles up through this div too. Without this guard, zooming
     // while a slide is still settling from a nav/drag gets misread as that

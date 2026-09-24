@@ -21,8 +21,8 @@ if (!url) {
 export const testDb = drizzle(neon(url), { schema });
 
 export async function resetDb() {
-  // posts first — cascades away post_photos rows, which is required before
-  // photos itself can be cleared (photos has no cascade from post_photos,
+  // posts first — cascades away post_media rows, which is required before
+  // photos itself can be cleared (photos has no cascade from post_media,
   // deliberately, since a photo can outlive any one post/gallery —
   // 010-galleries/plan.md §1b).
   await testDb.delete(schema.posts);
@@ -64,7 +64,7 @@ export async function createTestPost(overrides: {
   return post;
 }
 
-// Inserts a photo + its post_photos link directly, bypassing the real
+// Inserts a photo + its post_media link directly, bypassing the real
 // upload pipeline (Vercel Blob) — this test environment has no Blob
 // credentials, same as it has no real Resend credentials for email.
 // blobUrl is a fake but domain-valid (next.config.ts's remotePatterns)
@@ -78,7 +78,7 @@ export async function createTestPhoto(overrides: { postId: string; position?: nu
       contentHash: `e2e-fixture-${Date.now()}-${Math.random()}`,
     })
     .returning();
-  await testDb.insert(schema.postPhotos).values({
+  await testDb.insert(schema.postMedia).values({
     postId: overrides.postId,
     photoId: photo.id,
     position: overrides.position ?? 0,

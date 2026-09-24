@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { getPostOrNotFound, getPostPhotos } from "@/lib/posts";
+import { getPostMedia, getPostOrNotFound } from "@/lib/posts";
 import { getPostComments } from "@/lib/comments";
 import { publishGallery } from "@/lib/actions/galleries";
 import Button from "@/components/Button";
@@ -17,10 +17,10 @@ export default async function GalleryPage({
   // Independently re-verifies role here (not just proxy.ts's blanket
   // any-session guard) — an unpublished gallery must 404 for a reader and
   // preview for the author, same as posts/[id]/page.tsx.
-  const [session, gallery, galleryPhotos] = await Promise.all([
+  const [session, gallery, galleryMedia] = await Promise.all([
     getSession(),
     getPostOrNotFound(id),
-    getPostPhotos(id),
+    getPostMedia(id),
   ]);
 
   // This id belongs to a post, not a gallery — canonical URL is
@@ -56,7 +56,7 @@ export default async function GalleryPage({
       )}
 
       <GalleryContent
-        photos={galleryPhotos}
+        media={galleryMedia}
         title={gallery.title}
         publishedAtLabel={
           gallery.publishedAt
@@ -71,7 +71,7 @@ export default async function GalleryPage({
         isPublished={isPublished}
         comments={galleryComments}
       >
-        <SanitizedMarkdown body={gallery.body} photos={galleryPhotos} />
+        <SanitizedMarkdown body={gallery.body} media={galleryMedia} />
       </GalleryContent>
     </main>
   );

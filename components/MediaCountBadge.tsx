@@ -9,7 +9,10 @@ const iconSizeClasses = {
   sm: "size-2.5",
 };
 
-export default function PhotoCountBadge({
+// Kept the ImageIcon deliberately (not swapped per media type) — this
+// counts everything in a post's media list as one number, not a per-type
+// breakdown (012-video-support/spec.md §5, plan.md §6).
+export default function MediaCountBadge({
   count,
   size = "md",
 }: {

@@ -3,8 +3,9 @@
 import { useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import PhotoCarousel, { type PhotoCarouselHandle } from "@/components/PhotoCarousel";
+import MediaCarousel, { type MediaCarouselHandle } from "@/components/MediaCarousel";
 import PhotoLinkBridge from "@/components/PhotoLinkBridge";
+import type { MediaItem } from "@/lib/media";
 import { buttonClasses } from "@/components/Button";
 import { ChevronRightIcon, MapPinIcon, PencilIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
@@ -34,7 +35,7 @@ const PostLocationMiniMap = dynamic(() => import("@/components/PostLocationMiniM
 // ever crossing the server/client boundary — only the safe, already-
 // sanitized output does.
 export default function PostContent({
-  photos,
+  media,
   seed,
   title,
   publishedAtLabel,
@@ -45,7 +46,7 @@ export default function PostContent({
   comments,
   children,
 }: {
-  photos: { id: string; blobUrl: string }[];
+  media: MediaItem[];
   seed: string;
   title: string;
   publishedAtLabel: string | null;
@@ -60,7 +61,7 @@ export default function PostContent({
   comments: Comment[];
   children: ReactNode;
 }) {
-  const carouselRef = useRef<PhotoCarouselHandle>(null);
+  const carouselRef = useRef<MediaCarouselHandle>(null);
   const [locationsOpen, setLocationsOpen] = useState(false);
   const locationLabels = locations.map((loc) => loc.locationLabel);
   const hasLocations = locations.length > 0;
@@ -69,9 +70,9 @@ export default function PostContent({
   return (
     <>
       <div className="p-4 md:p-6">
-        <PhotoCarousel
+        <MediaCarousel
           ref={carouselRef}
-          photos={photos}
+          media={media}
           seed={seed}
           overlay={
             <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">

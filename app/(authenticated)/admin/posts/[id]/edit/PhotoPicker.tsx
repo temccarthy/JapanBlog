@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { fetchPostsForPicker } from "@/lib/actions/photos";
+import { fetchPostsForPicker } from "@/lib/actions/media";
 import { describeMutationError } from "@/lib/mutation-error";
 import { cn } from "@/lib/cn";
 import PostImage from "@/components/PostImage";
@@ -24,7 +24,7 @@ interface PickerPost {
 export default function PhotoPicker({
   onAttach,
 }: {
-  // Provided by PhotoManager, which queues this through its own
+  // Provided by MediaManager, which queues this through its own
   // mutationQueueRef so an attach here can't race a concurrent upload's
   // position math.
   onAttach: (photoId: string) => Promise<void>;

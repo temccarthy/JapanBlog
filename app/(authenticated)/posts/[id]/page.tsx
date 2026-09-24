@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { getPostLocations, getPostOrNotFound, getPostPhotos } from "@/lib/posts";
+import { getPostLocations, getPostMedia, getPostOrNotFound } from "@/lib/posts";
 import { getPostComments } from "@/lib/comments";
 import { publishPost } from "@/lib/actions/posts";
 import Button from "@/components/Button";
@@ -17,10 +17,10 @@ export default async function PostPage({
   // Independently re-verifies role here (not just proxy.ts's blanket
   // any-session guard) — an unpublished post must 404 for a reader and
   // preview for the author, on this exact route.
-  const [session, post, postPhotos, locations] = await Promise.all([
+  const [session, post, postMedia, locations] = await Promise.all([
     getSession(),
     getPostOrNotFound(id),
-    getPostPhotos(id),
+    getPostMedia(id),
     getPostLocations(id),
   ]);
 
@@ -57,7 +57,7 @@ export default async function PostPage({
       )}
 
       <PostContent
-        photos={postPhotos}
+        media={postMedia}
         seed={post.id}
         title={post.title}
         publishedAtLabel={
@@ -74,7 +74,7 @@ export default async function PostPage({
         isPublished={isPublished}
         comments={postComments}
       >
-        <SanitizedMarkdown body={post.body} photos={postPhotos} />
+        <SanitizedMarkdown body={post.body} media={postMedia} />
       </PostContent>
     </main>
   );

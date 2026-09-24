@@ -15,7 +15,7 @@ describe("describeMutationError", () => {
   it("rethrows redirect() errors instead of describing them", () => {
     // Regression test for the minified React error #441 crash: requireAuthor()
     // calls redirect("/login") on a stale session, which throws a special
-    // NEXT_REDIRECT error. PhotoManager's mutation .catch() handlers used to
+    // NEXT_REDIRECT error. MediaManager's mutation .catch() handlers used to
     // swallow that as an ordinary failure instead of letting it reach Next's
     // own boundary, which broke the redirect and crashed the client.
     const redirectError = catchRedirectError();

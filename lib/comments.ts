@@ -11,7 +11,7 @@ export async function getPostComments(postId: string) {
 }
 
 // One query for every listed post's comment count, same batched-not-N+1
-// shape as lib/posts.ts's getRepresentativePhotosByPost. A soft-deleted
+// shape as lib/posts.ts's getRepresentativeMediaByPost. A soft-deleted
 // comment (005-threading) still counts here — it's real content that
 // existed, same as how "Comments (N)" on the post page itself counts it.
 export async function getCommentCountsByPost(

@@ -2,8 +2,8 @@ import Link from "next/link";
 import { requireAuthor } from "@/lib/require-author";
 import {
   getPostLocations,
+  getPostMedia,
   getPostOrNotFound,
-  getPostPhotos,
   getSavedLocations,
 } from "@/lib/posts";
 import { buttonClasses } from "@/components/Button";
@@ -20,12 +20,12 @@ export default async function EditPostPage({
   await requireAuthor();
   const { id } = await params;
 
-  // None of getPostPhotos/getSavedLocations/getPostLocations depends on
+  // None of getPostMedia/getSavedLocations/getPostLocations depends on
   // the post row, only on `id` from params — safe to run alongside the
   // post lookup instead of after it.
-  const [post, postPhotos, savedLocations, locations] = await Promise.all([
+  const [post, postMedia, savedLocations, locations] = await Promise.all([
     getPostOrNotFound(id),
-    getPostPhotos(id),
+    getPostMedia(id),
     getSavedLocations(id),
     getPostLocations(id),
   ]);
@@ -63,7 +63,7 @@ export default async function EditPostPage({
         body={post.body}
         publishedAt={post.publishedAt}
         skipNotification={post.skipNotification}
-        photos={postPhotos}
+        media={postMedia}
         locations={locations}
         savedLocations={savedLocations}
       />

@@ -1,19 +1,20 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import GalleryPhotoGrid from "./GalleryPhotoGrid";
+import GalleryMediaGrid from "./GalleryMediaGrid";
 import { buttonClasses } from "@/components/Button";
 import { PencilIcon } from "@/components/icons";
 import Comments from "@/components/Comments";
 import type { Comment } from "@/lib/group-comments";
+import type { MediaItem } from "@/lib/media";
 import ShareButton from "../../posts/[id]/ShareButton";
 
 // A gallery's default viewing experience, deliberately not PostContent's
 // hero-carousel-with-overlaid-title layout — title/date/description come
 // first as plain text, then every photo fills in below as a responsive
-// grid (GalleryPhotoGrid), reflecting that a gallery IS its photos rather
+// grid (GalleryMediaGrid), reflecting that a gallery IS its photos rather
 // than long-form writing with photos attached.
 export default function GalleryContent({
-  photos,
+  media,
   title,
   publishedAtLabel,
   galleryId,
@@ -22,7 +23,7 @@ export default function GalleryContent({
   comments,
   children,
 }: {
-  photos: { id: string; blobUrl: string }[];
+  media: MediaItem[];
   title: string;
   publishedAtLabel: string | null;
   galleryId: string;
@@ -62,7 +63,7 @@ export default function GalleryContent({
       </div>
 
       <div className="max-w-6xl mx-auto mt-6">
-        <GalleryPhotoGrid photos={photos} />
+        <GalleryMediaGrid media={media} />
       </div>
 
       <div className="max-w-2xl mx-auto">

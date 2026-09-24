@@ -1,7 +1,8 @@
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { comments, posts, subscriptions } from "@/lib/db/schema";
-import { getRepresentativePhotosByPost } from "@/lib/posts";
+import { getRepresentativeMediaByPost } from "@/lib/posts";
+import { youtubeStillUrl } from "@/lib/youtube";
 import { excerptFromMarkdown } from "@/lib/email-excerpt";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { sendBatch } from "@/lib/email";
@@ -36,9 +37,18 @@ async function sendPublishNotifications(
     );
   if (recipients.length === 0) return;
 
-  const { photoByPost } = await getRepresentativePhotosByPost([id]);
-  const photo = photoByPost.get(id);
-  const photoUrl = photo?.thumbUrl ?? photo?.blobUrl;
+  const { mediaByPost } = await getRepresentativeMediaByPost([id]);
+  const media = mediaByPost.get(id);
+  // Direct i.ytimg.com URL, not the gated proxy — an email client has no
+  // session for the proxy to check, and fetching a remote image is
+  // already a third-party fetch the reader opted into by opening the
+  // email (012-video-support/plan.md §2's deliberate exception).
+  const photoUrl =
+    media?.type === "photo"
+      ? (media.thumbUrl ?? media.blobUrl)
+      : media?.type === "video"
+        ? youtubeStillUrl(media.youtubeId)
+        : undefined;
   const origin = await getRequestOrigin();
   const noun = kind === "gallery" ? "gallery" : "post";
 

@@ -1,6 +1,6 @@
 // One-off migration script (010-galleries/plan.md §3 step 2) — not
 // imported by the app. Hashes every existing photos row's stored bytes
-// (SHA-256) so upload-time dedup (lib/actions/photos.ts's
+// (SHA-256) so upload-time dedup (lib/actions/media.ts's
 // findPhotoByHash) has something to compare fresh uploads against. Any
 // hash collision found among existing rows (the author reused the exact
 // same file across two posts before dedup existed to catch it) is
@@ -14,7 +14,7 @@
 // stored), so this is the best available proxy. It means a legacy photo
 // won't dedup against a *fresh* re-upload of its original source file
 // (that new upload's hash is of the original bytes, computed before
-// re-encoding — see PhotoManager.tsx) — an inherent limitation of there
+// re-encoding — see MediaManager.tsx) — an inherent limitation of there
 // being no original bytes left to hash, not a bug in this script.
 //
 // Run with:
@@ -42,7 +42,7 @@ async function main() {
   const { eq } = await import("drizzle-orm");
   const { del } = await import("@vercel/blob");
   const { db } = await import("../lib/db");
-  const { photos, postPhotos } = await import("../lib/db/schema");
+  const { photos, postMedia } = await import("../lib/db/schema");
 
   const allPhotos = await db
     .select()
@@ -72,9 +72,9 @@ async function main() {
       );
       if (!dryRun) {
         await db
-          .update(postPhotos)
+          .update(postMedia)
           .set({ photoId: existingId })
-          .where(eq(postPhotos.photoId, photo.id));
+          .where(eq(postMedia.photoId, photo.id));
         await db.delete(photos).where(eq(photos.id, photo.id));
         const blobUrls = photo.thumbUrl
           ? [photo.blobUrl, photo.thumbUrl]

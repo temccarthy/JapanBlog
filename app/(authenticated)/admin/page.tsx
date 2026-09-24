@@ -7,7 +7,7 @@ import { publishPost } from "@/lib/actions/posts";
 import { publishGallery } from "@/lib/actions/galleries";
 import {
   getPrimaryLocationsByPost,
-  getRepresentativePhotosByPost,
+  getRepresentativeMediaByPost,
   getTotalPhotoCount,
 } from "@/lib/posts";
 import { getCommentCountsByPost } from "@/lib/comments";
@@ -17,6 +17,7 @@ import NewPostButton from "@/components/NewPostButton";
 import DeletePostButton from "@/components/DeletePostButton";
 import { AdminPostRow, StopRowClick } from "@/components/AdminPostRow";
 import PostImage from "@/components/PostImage";
+import VideoStill from "@/components/VideoStill";
 import { FileIcon, ImageIcon, MailIcon, MapPinIcon } from "@/components/icons";
 
 export default async function AdminPage({
@@ -55,12 +56,12 @@ export default async function AdminPage({
 
   const postIds = allPosts.map((post) => post.id);
   const [
-    { photoByPost: representativePhotoByPost },
+    { mediaByPost: representativeMediaByPost },
     commentCountByPost,
     totalPhotoCount,
     primaryLocationByPost,
   ] = await Promise.all([
-    getRepresentativePhotosByPost(postIds),
+    getRepresentativeMediaByPost(postIds),
     getCommentCountsByPost(postIds),
     // Site-wide, not scoped to the post/gallery tab below — a photo
     // isn't "a post's photo" or "a gallery's photo" any more than the
@@ -138,7 +139,7 @@ export default async function AdminPage({
 
       <ul className="flex flex-col bg-white border border-line rounded-2xl overflow-hidden">
         {allPosts.map((post) => {
-          const photo = representativePhotoByPost.get(post.id);
+          const media = representativeMediaByPost.get(post.id);
           return (
           <AdminPostRow
             key={post.id}
@@ -149,9 +150,13 @@ export default async function AdminPage({
               href={`/admin/posts/${post.id}/edit`}
               className="flex items-center gap-3 min-w-0"
             >
-              {photo ? (
+              {media?.type === "photo" ? (
                 <div className="relative size-9 rounded-lg overflow-hidden shrink-0">
-                  <PostImage src={photo.thumbUrl ?? photo.blobUrl} sizes="36px" />
+                  <PostImage src={media.thumbUrl ?? media.blobUrl} sizes="36px" />
+                </div>
+              ) : media?.type === "video" ? (
+                <div className="relative size-9 rounded-lg overflow-hidden shrink-0">
+                  <VideoStill youtubeId={media.youtubeId} seed={post.id} sizes="36px" />
                 </div>
               ) : (
                 <div

@@ -22,23 +22,20 @@ import { CSS } from "@dnd-kit/utilities";
 import { reEncodePhoto } from "@/lib/re-encode-photo";
 import {
   insertPhoto,
-  reorderPhotos,
-  deletePhoto,
+  reorderMedia,
+  deleteMedia,
   findPhotoByHash,
   attachExistingPhoto,
-} from "@/lib/actions/photos";
+  attachVideo,
+} from "@/lib/actions/media";
 import { describeMutationError } from "@/lib/mutation-error";
+import { parseYouTubeId } from "@/lib/youtube";
 import PostImage from "@/components/PostImage";
+import VideoStill from "@/components/VideoStill";
 import FormError from "@/components/FormError";
 import { CloseIcon, LinkIcon } from "@/components/icons";
 import PhotoPicker from "./PhotoPicker";
-
-export interface Photo {
-  id: string;
-  blobUrl: string;
-  thumbUrl: string | null;
-  position: number;
-}
+import type { MediaItem } from "@/lib/media";
 
 interface UploadJob {
   jobId: string;
@@ -65,31 +62,31 @@ async function hashFile(file: File): Promise<string> {
 // fresh object literal on every render.
 const POINTER_ACTIVATION_CONSTRAINT = { distance: 5 };
 
-// Fully controlled — `photos`/`setPhotos` are owned by the parent
+// Fully controlled — `media`/`setMedia` are owned by the parent
 // (EditPostClient), not mirrored here, so the body editor's markdown
-// preview (which needs the same photo data for its hover-preview links)
+// preview (which needs the same media data for its hover-preview links)
 // reads the same state this component writes, with no separate copy to
 // keep in sync via an effect.
-export default function PhotoManager({
+export default function MediaManager({
   postId,
   kind = "post",
-  photos,
-  setPhotos,
+  media,
+  setMedia,
   onLinkPhoto,
 }: {
   postId: string;
   kind?: "post" | "gallery";
-  photos: Photo[];
-  setPhotos: Dispatch<SetStateAction<Photo[]>>;
+  media: MediaItem[];
+  setMedia: Dispatch<SetStateAction<MediaItem[]>>;
   // Reaches into EditPostForm's body textarea (a sibling, not an ancestor
   // of this component) to insert [selection](photo:N) — see
   // EditPostClient, which owns the ref this ultimately calls. Omitted
-  // entirely for a gallery, which has no long-form body to link photos
-  // into (010-galleries/plan.md §6) — the link button/helper text below
-  // just don't render without it.
-  onLinkPhoto?: (photoIndex: number) => void;
+  // entirely for a gallery, which has no long-form body to link media into
+  // (010-galleries/plan.md §6) — the link button/helper text below just
+  // don't render without it.
+  onLinkPhoto?: (mediaIndex: number) => void;
 }) {
-  // reorder/delete/insert all update `photos` directly and immediately,
+  // reorder/delete/insert all update `media` directly and immediately,
   // since we always know the resulting state ourselves. Deliberately NOT
   // synced via router.refresh(): that re-fetches this segment's RSC
   // payload and reconciles it into the live tree through the same
@@ -100,6 +97,9 @@ export default function PhotoManager({
   // it.
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const [mutationError, setMutationError] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState("");
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const [addingVideo, setAddingVideo] = useState(false);
   // Serializes every DB-writing call (upload inserts, reorders, deletes) so
   // they land in the order they were made — each waits for the previous
   // network round-trip to finish before firing. This also keeps concurrent
@@ -160,9 +160,9 @@ export default function PhotoManager({
         );
         mutationQueueRef.current = attachment.catch(() => {});
         claimTurn();
-        const photo = await attachment;
+        const item = await attachment;
 
-        setPhotos((prev) => [...prev, photo]);
+        setMedia((prev) => [...prev, item]);
         setJobs((prev) => prev.filter((j) => j.jobId !== job.jobId));
         return;
       }
@@ -194,9 +194,9 @@ export default function PhotoManager({
       );
       mutationQueueRef.current = insertion.catch(() => {});
       claimTurn();
-      const photo = await insertion;
+      const item = await insertion;
 
-      setPhotos((prev) => [...prev, photo]);
+      setMedia((prev) => [...prev, item]);
       setJobs((prev) => prev.filter((j) => j.jobId !== job.jobId));
     } catch (error) {
       // A job that fails before claiming its turn must still claim it —
@@ -215,8 +215,8 @@ export default function PhotoManager({
   // insertPhoto's own position math (010-galleries/plan.md §6).
   function handleAttachExisting(photoId: string): Promise<void> {
     const attachment = mutationQueueRef.current.then(async () => {
-      const photo = await attachExistingPhoto(postId, photoId);
-      setPhotos((prev) => [...prev, photo]);
+      const item = await attachExistingPhoto(postId, photoId);
+      setMedia((prev) => [...prev, item]);
     });
     mutationQueueRef.current = attachment.catch(() => {});
     return attachment;
@@ -241,9 +241,36 @@ export default function PhotoManager({
     }
   }
 
+  // parseYouTubeId runs client-side first purely for immediate feedback —
+  // attachVideo re-checks it server-side as the actual authority
+  // (012-video-support/plan.md §4). Queued through mutationQueueRef so it
+  // can't race a concurrent upload/reorder's position math.
+  async function handleAddVideo() {
+    const url = videoUrl.trim();
+    if (!url) return;
+    if (!parseYouTubeId(url)) {
+      setVideoError("That doesn't look like a YouTube video link.");
+      return;
+    }
+
+    setAddingVideo(true);
+    setVideoError(null);
+    const attachment = mutationQueueRef.current.then(() => attachVideo(postId, url));
+    mutationQueueRef.current = attachment.catch(() => {});
+    try {
+      const item = await attachment;
+      setMedia((prev) => [...prev, item]);
+      setVideoUrl("");
+    } catch (error) {
+      setVideoError(describeMutationError(error, "Couldn't add that video."));
+    } finally {
+      setAddingVideo(false);
+    }
+  }
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: POINTER_ACTIVATION_CONSTRAINT }),
-    // Without this, dragging photos to reorder them was mouse/touch-only —
+    // Without this, dragging tiles to reorder them was mouse/touch-only —
     // a keyboard-focused tile (dnd-kit's own listeners give it a
     // tabIndex/role already) did nothing on Enter/arrow keys.
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -253,29 +280,29 @@ export default function PhotoManager({
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const fromIndex = photos.findIndex((p) => p.id === active.id);
-    const toIndex = photos.findIndex((p) => p.id === over.id);
+    const fromIndex = media.findIndex((m) => m.id === active.id);
+    const toIndex = media.findIndex((m) => m.id === over.id);
     if (fromIndex === -1 || toIndex === -1) return;
 
-    const reordered = arrayMove(photos, fromIndex, toIndex);
-    setPhotos(reordered);
+    const reordered = arrayMove(media, fromIndex, toIndex);
+    setMedia(reordered);
     setMutationError(null);
 
     // Chained on the queue (not just started fresh) so this drag's network
     // call waits for any earlier one still in flight, guaranteeing they
     // resolve — and land in the DB — in the order they were made.
     mutationQueueRef.current = mutationQueueRef.current.then(() =>
-      reorderPhotos(
+      reorderMedia(
         postId,
-        reordered.map((p) => p.id),
+        reordered.map((m) => m.id),
       ).catch((error) => {
         const message = describeMutationError(error, "Reorder failed.");
         // Undo just this drag, against whatever's current — not a snapshot
         // from before the drag. A snapshot would also discard any other
         // mutation that already landed while this one was in flight.
-        setPhotos((current) => {
-          const from = current.findIndex((p) => p.id === active.id);
-          const to = current.findIndex((p) => p.id === over.id);
+        setMedia((current) => {
+          const from = current.findIndex((m) => m.id === active.id);
+          const to = current.findIndex((m) => m.id === over.id);
           if (from === -1 || to === -1) return current;
           return arrayMove(current, from, to);
         });
@@ -284,15 +311,15 @@ export default function PhotoManager({
     );
   }
 
-  function handleDelete(photoId: string) {
-    const originalIndex = photos.findIndex((p) => p.id === photoId);
-    const deletedPhoto = photos[originalIndex];
-    setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+  function handleDelete(mediaId: string) {
+    const originalIndex = media.findIndex((m) => m.id === mediaId);
+    const deletedItem = media[originalIndex];
+    setMedia((prev) => prev.filter((m) => m.id !== mediaId));
     setMutationError(null);
 
     mutationQueueRef.current = mutationQueueRef.current.then(() =>
-      deletePhoto(postId, photoId).catch((error) => {
-        // requireAuthor() inside deletePhoto redirects to /login on a stale
+      deleteMedia(postId, mediaId).catch((error) => {
+        // requireAuthor() inside deleteMedia redirects to /login on a stale
         // session via a thrown NEXT_REDIRECT error. describeMutationError
         // rethrows that so it reaches Next's own boundary and actually
         // navigates — swallowing it here as a normal failure is what
@@ -300,10 +327,10 @@ export default function PhotoManager({
         const message = describeMutationError(error, "Delete failed.");
         // Re-insert into whatever's current, not a stale snapshot — same
         // reasoning as move()'s rollback above.
-        setPhotos((current) => {
-          if (current.some((p) => p.id === photoId)) return current;
+        setMedia((current) => {
+          if (current.some((m) => m.id === mediaId)) return current;
           const next = [...current];
-          next.splice(Math.min(originalIndex, next.length), 0, deletedPhoto);
+          next.splice(Math.min(originalIndex, next.length), 0, deletedItem);
           return next;
         });
         setMutationError(message);
@@ -327,14 +354,14 @@ export default function PhotoManager({
         collisionDetection={closestCenter}
         onDragEnd={handleDragEnd}
       >
-        <SortableContext items={photos.map((p) => p.id)} strategy={rectSortingStrategy}>
+        <SortableContext items={media.map((m) => m.id)} strategy={rectSortingStrategy}>
           <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
-            {photos.map((photo, index) => (
-              <SortablePhoto
-                key={photo.id}
-                photo={photo}
+            {media.map((item, index) => (
+              <SortableMediaTile
+                key={item.id}
+                item={item}
                 number={index + 1}
-                onDelete={() => handleDelete(photo.id)}
+                onDelete={() => handleDelete(item.id)}
                 onLink={onLinkPhoto ? () => onLinkPhoto(index) : undefined}
               />
             ))}
@@ -342,13 +369,13 @@ export default function PhotoManager({
         </SortableContext>
       </DndContext>
 
-      {onLinkPhoto && photos.length > 0 && (
+      {onLinkPhoto && media.length > 0 && (
         <p className="text-xs text-subtle">
           Select text in the body above, then click{" "}
-          <LinkIcon className="inline-block size-3 -mt-0.5" /> on a photo to
-          link it there — or write{" "}
+          <LinkIcon className="inline-block size-3 -mt-0.5" /> on a photo or
+          video to link it there — or write{" "}
           <code className="font-mono">[caption](photo:1)</code> by hand.
-          Reordering photos changes their numbers.
+          Reordering changes the numbers.
         </p>
       )}
 
@@ -364,6 +391,37 @@ export default function PhotoManager({
           className="rounded-xl border-2 border-dashed border-line px-4 py-3 w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-tint file:text-brand-dark file:font-bold file:px-4 file:py-2"
         />
       </label>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-bold text-subtle">Add a video</span>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={videoUrl}
+            onChange={(e) => {
+              setVideoUrl(e.target.value);
+              setVideoError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void handleAddVideo();
+              }
+            }}
+            placeholder="Paste a YouTube link…"
+            className="rounded-xl border-2 border-line px-4 py-2.5 w-full text-sm outline-none focus:border-brand"
+          />
+          <button
+            type="button"
+            onClick={() => void handleAddVideo()}
+            disabled={addingVideo || videoUrl.trim() === ""}
+            className="shrink-0 rounded-full bg-brand-tint text-brand-dark font-bold text-sm px-4 py-2.5 disabled:opacity-50"
+          >
+            {addingVideo ? "Adding…" : "Add"}
+          </button>
+        </div>
+        <FormError message={videoError ?? undefined} />
+      </div>
 
       {kind === "gallery" && <PhotoPicker onAttach={handleAttachExisting} />}
 
@@ -393,19 +451,19 @@ export default function PhotoManager({
   );
 }
 
-function SortablePhoto({
-  photo,
+function SortableMediaTile({
+  item,
   number,
   onDelete,
   onLink,
 }: {
-  photo: Photo;
+  item: MediaItem;
   number: number;
   onDelete: () => void;
   onLink?: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: photo.id });
+    useSortable({ id: item.id });
 
   return (
     <div
@@ -419,10 +477,18 @@ function SortablePhoto({
       {...listeners}
       className="relative aspect-square rounded-xl overflow-hidden border border-line touch-none cursor-grab active:cursor-grabbing"
     >
-      <PostImage
-        src={photo.thumbUrl ?? photo.blobUrl}
-        sizes="(max-width: 640px) 33vw, 200px"
-      />
+      {item.type === "photo" ? (
+        <PostImage
+          src={item.thumbUrl ?? item.blobUrl}
+          sizes="(max-width: 640px) 33vw, 200px"
+        />
+      ) : (
+        <VideoStill
+          youtubeId={item.youtubeId}
+          seed={item.id}
+          sizes="(max-width: 640px) 33vw, 200px"
+        />
+      )}
       <span className="absolute top-1 left-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-xs font-bold text-ink">
         {number}
       </span>
@@ -433,7 +499,7 @@ function SortablePhoto({
           onDelete();
         }}
         onPointerDown={(e) => e.stopPropagation()}
-        aria-label="Delete photo"
+        aria-label={item.type === "video" ? "Delete video" : "Delete photo"}
         className="absolute top-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-red-600 hover:text-red-700 hover:bg-white transition-colors"
       >
         <CloseIcon className="size-3.5" />
@@ -446,8 +512,8 @@ function SortablePhoto({
             onLink();
           }}
           onPointerDown={(e) => e.stopPropagation()}
-          aria-label={`Insert link to photo ${number}`}
-          title={`Insert link to photo ${number}`}
+          aria-label={`Insert link to item ${number}`}
+          title={`Insert link to item ${number}`}
           className="absolute bottom-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-brand hover:text-brand-dark hover:bg-white transition-colors"
         >
           <LinkIcon className="size-3.5" />

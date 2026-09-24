@@ -8,7 +8,8 @@ import {
 } from "@/lib/db/schema";
 import { getOrCreateSettings } from "@/lib/notification-settings";
 import { isDigestDue, minElapsedMsForCadence } from "@/lib/digest-schedule";
-import { getRepresentativePhotosByPost } from "@/lib/posts";
+import { getRepresentativeMediaByPost } from "@/lib/posts";
+import { youtubeStillUrl } from "@/lib/youtube";
 import { excerptFromMarkdown } from "@/lib/email-excerpt";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { sendBatch, sendOne } from "@/lib/email";
@@ -106,17 +107,23 @@ export async function runReaderDigestIfDue(now: Date): Promise<void> {
     );
   if (recipients.length === 0) return;
 
-  const { photoByPost } = await getRepresentativePhotosByPost(
+  const { mediaByPost } = await getRepresentativeMediaByPost(
     recentPosts.map((post) => post.id),
   );
   const origin = await getRequestOrigin();
   const digestPosts = recentPosts.map((post) => {
-    const photo = photoByPost.get(post.id);
+    const media = mediaByPost.get(post.id);
+    const photoUrl =
+      media?.type === "photo"
+        ? (media.thumbUrl ?? media.blobUrl)
+        : media?.type === "video"
+          ? youtubeStillUrl(media.youtubeId)
+          : undefined;
     return {
       title: post.title,
       excerpt: excerptFromMarkdown(post.body),
       url: `${origin}/posts/${post.id}`,
-      photoUrl: photo?.thumbUrl ?? photo?.blobUrl,
+      photoUrl,
     };
   });
 

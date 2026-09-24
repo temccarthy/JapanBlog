@@ -2,13 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import {
-  getRepresentativePhotosByPost,
+  getRepresentativeMediaByPost,
   getTimelinePosts,
   parseTimelineParams,
 } from "@/lib/posts";
 import PostImage from "@/components/PostImage";
+import VideoStill from "@/components/VideoStill";
 import NewPostButton from "@/components/NewPostButton";
-import PhotoCountBadge from "@/components/PhotoCountBadge";
+import MediaCountBadge from "@/components/MediaCountBadge";
 import TimelineControls from "@/components/TimelineControls";
 import Pagination from "@/components/Pagination";
 import SearchSnippet from "@/components/SearchSnippet";
@@ -36,8 +37,8 @@ export default async function GalleriesPage({
   const { posts: publishedGalleries, page, totalPages, totalCount } =
     await getTimelinePosts(parsedParams, "gallery");
 
-  const { photoByPost: representativePhotoByPost, countByPost: photoCountByPost } =
-    await getRepresentativePhotosByPost(publishedGalleries.map((gallery) => gallery.id));
+  const { mediaByPost: representativeMediaByPost, countByPost: mediaCountByPost } =
+    await getRepresentativeMediaByPost(publishedGalleries.map((gallery) => gallery.id));
 
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
@@ -60,7 +61,7 @@ export default async function GalleriesPage({
       {publishedGalleries.length > 0 && (
         <ul className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {publishedGalleries.map((gallery) => {
-            const photo = representativePhotoByPost.get(gallery.id);
+            const media = representativeMediaByPost.get(gallery.id);
             return (
               <li key={gallery.id}>
                 <Link
@@ -68,9 +69,15 @@ export default async function GalleriesPage({
                   className="group block"
                 >
                   <div className="relative aspect-square rounded-2xl overflow-hidden mb-2">
-                    {photo ? (
+                    {media?.type === "photo" ? (
                       <PostImage
-                        src={photo.thumbUrl ?? photo.blobUrl}
+                        src={media.thumbUrl ?? media.blobUrl}
+                        sizes="(max-width: 768px) 50vw, 33vw"
+                      />
+                    ) : media?.type === "video" ? (
+                      <VideoStill
+                        youtubeId={media.youtubeId}
+                        seed={gallery.id}
                         sizes="(max-width: 768px) 50vw, 33vw"
                       />
                     ) : (
@@ -78,7 +85,7 @@ export default async function GalleriesPage({
                         className={`absolute inset-0 bg-gradient-to-br ${placeholderGradientFor(gallery.id)}`}
                       />
                     )}
-                    <PhotoCountBadge count={photoCountByPost.get(gallery.id) ?? 0} />
+                    <MediaCountBadge count={mediaCountByPost.get(gallery.id) ?? 0} />
                   </div>
                   <p className="font-bold leading-snug truncate group-hover:text-brand-dark transition-colors">
                     {gallery.title}

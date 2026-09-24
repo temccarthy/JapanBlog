@@ -84,23 +84,40 @@ export const photos = pgTable("photos", {
   contentHash: text("content_hash").notNull().unique(),
 });
 
-// The link between a post/gallery and a Photo it displays — shared by both
-// kinds (a gallery is itself a `posts` row) rather than a separate
+// A Video is a reference to a YouTube video — an id plus its derived still
+// image, no bytes of its own (012-video-support/plan.md §1). Like a Photo it
+// can be referenced by any number of posts/galleries via post_media below
+// and outlives any one of them being deleted; `youtubeId` plays the role
+// `photos.contentHash` plays for photos, so pasting the same video into a
+// second post reuses this row instead of storing it twice.
+export const videos = pgTable("videos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  youtubeId: text("youtube_id").notNull().unique(),
+});
+
+// The link between a post/gallery and a Photo or Video it displays — shared
+// by both kinds (a gallery is itself a `posts` row) rather than a separate
 // gallery_photos table, since the join logic is identical either way
 // (010-galleries/plan.md §1b). Carries this post/gallery's own display
-// order for the photo, independent of any order the same photo has
-// elsewhere it's also referenced.
-export const postPhotos = pgTable("post_photos", {
+// order for the item, independent of any order the same photo/video has
+// elsewhere it's also referenced. Renamed from post_photos to post_media
+// when video support generalized it (012-video-support/plan.md §1):
+// exactly one of photoId/videoId is set on any row, and which one is set IS
+// the item's type — there is deliberately no `kind` column, since a third
+// field saying "photo"/"video" alongside two nullable FKs would be a second
+// source of truth that can disagree with them. The invariant is carried by
+// lib/actions/media.ts being the only writer, and by the read helper in
+// lib/posts.ts dropping — loudly — any row satisfying neither branch.
+export const postMedia = pgTable("post_media", {
   id: uuid("id").primaryKey().defaultRandom(),
   postId: text("post_id")
     .notNull()
     .references(() => posts.id, { onDelete: "cascade" }),
-  // No onDelete cascade — a Photo outliving any one post/gallery is the
-  // point. Orphan cleanup is reference-counted app code (lib/actions/
-  // photo-refs.ts's derefPhotos), not a DB-level cascade.
-  photoId: uuid("photo_id")
-    .notNull()
-    .references(() => photos.id),
+  // No onDelete cascade — a Photo/Video outliving any one post/gallery is
+  // the point. Orphan cleanup is reference-counted app code (lib/actions/
+  // media-refs.ts's derefPhotos/derefVideos), not a DB-level cascade.
+  photoId: uuid("photo_id").references(() => photos.id),
+  videoId: uuid("video_id").references(() => videos.id),
   position: integer("position").notNull(),
 });
 

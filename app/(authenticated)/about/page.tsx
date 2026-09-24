@@ -39,6 +39,12 @@ or by WhatsApp under my US phone number.
         </div>
         <div className="min-w-0 flex-1">
           <SanitizedMarkdown body={aboutContent} />
+          <p className="mt-4 text-sm text-[color:var(--color-subtle)]">
+            Some posts include YouTube videos. Watching one is visible to
+            YouTube — I use their privacy-enhanced embed and don&apos;t load
+            the player until you actually tap play, but it&apos;s still
+            YouTube&apos;s video once it starts.
+          </p>
         </div>
       </div>
       <p className="mt-10 text-center text-xs text-[color:var(--color-subtle)]">

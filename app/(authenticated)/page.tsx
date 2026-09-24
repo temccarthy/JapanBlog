@@ -3,13 +3,14 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import {
   getPrimaryLocationsByPost,
-  getRepresentativePhotosByPost,
+  getRepresentativeMediaByPost,
   getTimelinePosts,
   parseTimelineParams,
 } from "@/lib/posts";
 import PostImage from "@/components/PostImage";
+import VideoStill from "@/components/VideoStill";
 import NewPostButton from "@/components/NewPostButton";
-import PhotoCountBadge from "@/components/PhotoCountBadge";
+import MediaCountBadge from "@/components/MediaCountBadge";
 import TimelineControls from "@/components/TimelineControls";
 import Pagination from "@/components/Pagination";
 import SearchSnippet from "@/components/SearchSnippet";
@@ -42,10 +43,10 @@ export default async function TimelinePage({
 
   const postIds = publishedPosts.map((post) => post.id);
   const [
-    { photoByPost: representativePhotoByPost, countByPost: photoCountByPost },
+    { mediaByPost: representativeMediaByPost, countByPost: mediaCountByPost },
     primaryLocationByPost,
   ] = await Promise.all([
-    getRepresentativePhotosByPost(postIds),
+    getRepresentativeMediaByPost(postIds),
     getPrimaryLocationsByPost(postIds),
   ]);
 
@@ -68,17 +69,33 @@ export default async function TimelinePage({
           href={`/posts/${featured.id}`}
           className="group relative block h-56 md:h-80 rounded-2xl overflow-hidden mb-6"
         >
-          {representativePhotoByPost.get(featured.id) ? (
-            <PostImage
-              src={representativePhotoByPost.get(featured.id)!.blobUrl}
-              sizes="(max-width: 768px) 100vw, 1152px"
-              priority
-            />
-          ) : (
-            <div
-              className={`absolute inset-0 bg-gradient-to-br ${placeholderGradientFor(featured.id)}`}
-            />
-          )}
+          {(() => {
+            const media = representativeMediaByPost.get(featured.id);
+            if (media?.type === "photo") {
+              return (
+                <PostImage
+                  src={media.blobUrl}
+                  sizes="(max-width: 768px) 100vw, 1152px"
+                  priority
+                />
+              );
+            }
+            if (media?.type === "video") {
+              return (
+                <VideoStill
+                  youtubeId={media.youtubeId}
+                  seed={featured.id}
+                  sizes="(max-width: 768px) 100vw, 1152px"
+                  priority
+                />
+              );
+            }
+            return (
+              <div
+                className={`absolute inset-0 bg-gradient-to-br ${placeholderGradientFor(featured.id)}`}
+              />
+            );
+          })()}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent transition-opacity group-hover:opacity-80" />
           <div className="absolute inset-x-0 bottom-0 p-5 md:p-7 text-white">
             {featured.publishedAt && (
@@ -104,14 +121,14 @@ export default async function TimelinePage({
               />
             )}
           </div>
-          <PhotoCountBadge count={photoCountByPost.get(featured.id) ?? 0} />
+          <MediaCountBadge count={mediaCountByPost.get(featured.id) ?? 0} />
         </Link>
       )}
 
       {rest.length > 0 && (
         <ul className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {rest.map((post) => {
-            const photo = representativePhotoByPost.get(post.id);
+            const media = representativeMediaByPost.get(post.id);
             return (
               <li key={post.id}>
                 <Link
@@ -119,14 +136,16 @@ export default async function TimelinePage({
                   className="flex gap-3 items-center bg-white border border-line rounded-2xl p-2 transition-colors hover:bg-hover"
                 >
                   <div className="relative size-[68px] shrink-0 rounded-xl overflow-hidden">
-                    {photo ? (
-                      <PostImage src={photo.thumbUrl ?? photo.blobUrl} sizes="68px" />
+                    {media?.type === "photo" ? (
+                      <PostImage src={media.thumbUrl ?? media.blobUrl} sizes="68px" />
+                    ) : media?.type === "video" ? (
+                      <VideoStill youtubeId={media.youtubeId} seed={post.id} sizes="68px" />
                     ) : (
                       <div
                         className={`absolute inset-0 bg-gradient-to-br ${placeholderGradientFor(post.id)}`}
                       />
                     )}
-                    <PhotoCountBadge count={photoCountByPost.get(post.id) ?? 0} size="sm" />
+                    <MediaCountBadge count={mediaCountByPost.get(post.id) ?? 0} size="sm" />
                   </div>
                   <div className="min-w-0">
                     <p className="font-bold leading-snug truncate">{post.title}</p>

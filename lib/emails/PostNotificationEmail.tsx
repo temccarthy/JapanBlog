@@ -20,7 +20,7 @@ export interface PostNotificationEmailProps {
   manageUrl: string;
   // The post's representative (lowest-position) photo, same one used as
   // its thumbnail on the timeline/admin list (lib/posts.ts's
-  // getRepresentativePhotosByPost) — undefined for a post with no photos.
+  // getRepresentativeMediaByPost) — undefined for a post with no photos.
   photoUrl?: string;
   // Shared by notifyPostPublished and notifyGalleryPublished
   // (010-galleries/plan.md §9) — swaps the wording that differs between
