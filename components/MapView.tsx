@@ -31,7 +31,7 @@ const DEFAULT_CENTER: [number, number] = [130.3, 32.9];
 const DEFAULT_ZOOM = 6;
 const SINGLE_PIN_ZOOM = 12;
 const FIT_BOUNDS_PADDING = 56;
-const CLUSTER_RADIUS = 60;
+const CLUSTER_RADIUS = 40;
 
 // One entry per location, not per post (011-multiple-post-locations/
 // plan.md §5) — a post with three locations contributes three of these.
