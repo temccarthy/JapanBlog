@@ -4,7 +4,7 @@
 // findPhotoByHash) has something to compare fresh uploads against. Any
 // hash collision found among existing rows (the author reused the exact
 // same file across two posts before dedup existed to catch it) is
-// collapsed: every post_photos row pointing at the later duplicate is
+// collapsed: every post_media row pointing at the later duplicate is
 // repointed at the earlier photo, then the duplicate row + its blob(s)
 // are deleted.
 //
@@ -68,7 +68,7 @@ async function main() {
       collapsed++;
       console.log(
         `[collapse] photo ${photo.id} is byte-identical to ${existingId} — ` +
-          `repointing its post_photos rows and deleting it${dryRun ? " (dry run, no-op)" : ""}.`,
+          `repointing its post_media rows and deleting it${dryRun ? " (dry run, no-op)" : ""}.`,
       );
       if (!dryRun) {
         await db

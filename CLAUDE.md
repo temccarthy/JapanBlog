@@ -79,6 +79,9 @@ npm run dev          # next dev — Server Components/Actions hit the real
 npm run build         # next build
 npm run lint          # eslint
 npm test              # vitest run — unit tests (sanitization, redirect safety, etc.)
+npm run db:migrate    # apply drizzle/ migrations to the REAL database (scripts/migrate.mts,
+                       # reads DATABASE_URL_UNPOOLED from .env.local — the human runs this)
+npm run db:migrate:e2e # same, against the throwaway E2E branch (reads .env.e2e only)
 npm run test:e2e       # playwright test — needs E2E_DATABASE_URL in .env.e2e
                        # (a throwaway Neon branch, separate from DATABASE_URL)
 ```
@@ -133,6 +136,16 @@ doing first.
   stray spaces on an empty branch). Photo-heavy, mobile-first, built for a
   non-technical audience (family) — see git log on the UI-redesign work for
   the reasoning trail if extending it.
+- **Keep the E2E database in sync with prod.** Whenever a migration is added
+  (`drizzle-kit generate`, or `--custom` for hand-written SQL), apply it to
+  BOTH databases in the same sitting: `npm run db:migrate` (human, real DB)
+  and `npm run db:migrate:e2e` (agent may run). Before finishing any
+  schema/migration task, verify the E2E branch's `drizzle.__drizzle_migrations`
+  row count matches prod's — a stale E2E branch silently breaks tests and
+  browser checks. Never change either schema by hand-run SQL without also
+  recording it in the ledger; use migration files. Don't use
+  `drizzle-kit migrate`: with only the Neon serverless driver installed it
+  exits 1 with no error message (see `scripts/migrate.mts`).
 - **Server Actions do real side effects** (DB writes, redirects) — never wire
   one to a GET-reachable page/Link when the effect must happen exactly once;
   trigger via an actual `<form>` submit instead (see `createDraftPost` and

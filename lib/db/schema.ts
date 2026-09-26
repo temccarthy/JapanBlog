@@ -22,6 +22,12 @@ export const posts = pgTable("posts", {
   title: text("title").notNull(),
   body: text("body").notNull().default(""),
   publishedAt: timestamp("published_at", { withTimezone: true }),
+  // Set when a published item is moved back to drafts (publishedAt goes
+  // null), so publishing it again restores its original date instead of
+  // re-dating it to today and jumping it to the top of the timeline.
+  originalPublishedAt: timestamp("original_published_at", {
+    withTimezone: true,
+  }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -53,7 +59,7 @@ export const posts = pgTable("posts", {
 // exists (coordinate + label together) or doesn't, so the all-or-nothing
 // invariant is carried by the schema itself rather than only enforced at
 // the Server Action boundary. `onDelete: "cascade"` because a location has
-// no life of its own outside its post, same as post_photos/comments.
+// no life of its own outside its post, same as post_media/comments.
 export const postLocations = pgTable("post_locations", {
   id: uuid("id").primaryKey().defaultRandom(),
   postId: text("post_id")
@@ -65,11 +71,11 @@ export const postLocations = pgTable("post_locations", {
   position: integer("position").notNull(),
 });
 
-// A Photo is referenced by any number of posts/galleries via post_photos
+// A Photo is referenced by any number of posts/galleries via post_media
 // below, and outlives any one of them being deleted (010-galleries/
 // plan.md §1b) — it used to be owned by a single post directly (a
 // `postId`/`position` pair on this table), until that ownership moved to
-// post_photos and scripts/backfill-photo-hashes.ts hashed every
+// post_media and scripts/backfill-photo-hashes.ts hashed every
 // pre-existing row.
 export const photos = pgTable("photos", {
   id: uuid("id").primaryKey().defaultRandom(),
