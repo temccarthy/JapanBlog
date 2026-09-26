@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/format-date";
 import {
   Fragment,
   startTransition,
+  useCallback,
   useActionState,
   useEffect,
   useImperativeHandle,
@@ -21,6 +22,7 @@ import Button from "@/components/Button";
 import FormError from "@/components/FormError";
 import SanitizedMarkdown, { type MarkdownMedia } from "@/lib/sanitize";
 import { cn } from "@/lib/cn";
+import { linkedCaptions, remapPhotoLinks } from "@/lib/photo-link";
 import PostImage from "@/components/PostImage";
 import VideoStill from "@/components/VideoStill";
 import { LinkIcon } from "@/components/icons";
@@ -34,6 +36,12 @@ const initialState: SavePostState = {};
 // EditPostForm stays the sole owner of bodyValue/tab state.
 export interface EditPostFormHandle {
   insertPhotoLink: (photoIndex: number) => void;
+  // Captions of the body's links to media item `mediaNumber` (1-based).
+  linkedCaptions: (mediaNumber: number) => string[];
+  // Rewrites the body's photo links after media went from oldIds to newIds,
+  // then saves right away so readers of a published post never see links
+  // pointing at the wrong photo.
+  remapPhotoLinks: (oldIds: string[], newIds: string[]) => void;
 }
 
 const fieldClass =
@@ -152,13 +160,16 @@ export default function EditPostForm({
     pendingRef.current = pending;
   });
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      // No title yet means nothing autosave-able (the server rejects an
-      // empty title outright), and skipping while a save/publish is
-      // already in flight avoids stacking a second submission on top of
-      // one still in progress.
-      if (!dirtyRef.current || titleValueRef.current.trim() === "" || pendingRef.current) {
+  // Submits the form as a plain Save. Skipped with no title (the server
+  // rejects an empty one outright) or while a save/publish is already in
+  // flight, so a second submission never stacks on top of one in progress.
+  const submitSave = useCallback(
+    ({ requireDirty }: { requireDirty: boolean }) => {
+      if (
+        (requireDirty && !dirtyRef.current) ||
+        titleValueRef.current.trim() === "" ||
+        pendingRef.current
+      ) {
         return;
       }
       const form = formRef.current;
@@ -168,9 +179,14 @@ export default function EditPostForm({
       startTransition(() => {
         formAction(formData);
       });
-    }, AUTOSAVE_INTERVAL_MS);
+    },
+    [formAction],
+  );
+
+  useEffect(() => {
+    const interval = setInterval(() => submitSave({ requireDirty: true }), AUTOSAVE_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [formAction]);
+  }, [submitSave]);
 
   // A one-shot undo for the last photo-link insertion, deliberately NOT
   // built on the textarea's native undo stack (document.execCommand
@@ -199,7 +215,7 @@ export default function EditPostForm({
     }
   }
 
-  // Wraps the current selection as [caption](photo:<media id>), or inserts a
+  // Wraps the current selection as [caption](photo:N), or inserts a
   // placeholder caption at the cursor when nothing's selected — either
   // way it leaves the caption text selected afterward so typing over
   // it renames it in place.
@@ -223,7 +239,7 @@ export default function EditPostForm({
     const caption = selected || "photo";
     const target = media[photoIndex];
     if (!target) return;
-    const linkText = `[${caption}](photo:${target.id})`;
+    const linkText = `[${caption}](photo:${photoIndex + 1})`;
 
     const before = originalValue.slice(0, start);
     const after = originalValue.slice(end);
@@ -251,7 +267,27 @@ export default function EditPostForm({
     }
   }
 
-  useImperativeHandle(ref, () => ({ insertPhotoLink }));
+  function remapLinks(oldIds: string[], newIds: string[]) {
+    const el = textareaRef.current;
+    const current = el?.value ?? bodyValue;
+    const { body: remapped } = remapPhotoLinks(current, oldIds, newIds);
+    if (remapped === current) return;
+
+    // flushSync so the textarea holds the rewritten body before the save
+    // below reads the form.
+    flushSync(() => {
+      setBodyValue(remapped);
+      setPendingUndo(null);
+    });
+    submitSave({ requireDirty: false });
+  }
+
+  useImperativeHandle(ref, () => ({
+    insertPhotoLink,
+    linkedCaptions: (mediaNumber) =>
+      linkedCaptions(textareaRef.current?.value ?? bodyValue, mediaNumber),
+    remapPhotoLinks: remapLinks,
+  }));
 
   return (
     // Save and Publish are the same action, distinguished by which

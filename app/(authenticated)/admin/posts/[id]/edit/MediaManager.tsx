@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { upload } from "@vercel/blob/client";
 import {
   DndContext,
@@ -74,19 +74,35 @@ export default function MediaManager({
   media,
   setMedia,
   onLinkPhoto,
+  linkSync,
 }: {
   postId: string;
   kind?: "post" | "gallery";
   media: MediaItem[];
   setMedia: Dispatch<SetStateAction<MediaItem[]>>;
   // Reaches into EditPostForm's body textarea (a sibling, not an ancestor
-  // of this component) to insert [selection](photo:<media id>) — see
+  // of this component) to insert [selection](photo:N) — see
   // EditPostClient, which owns the ref this ultimately calls. Omitted
   // entirely for a gallery, which has no long-form body to link media into
   // (010-galleries/plan.md §6) — the link button/helper text below just
   // don't render without it.
   onLinkPhoto?: (mediaIndex: number) => void;
+  // Keeps the body's [caption](photo:N) links on their photos when media is
+  // reordered or removed: `linkedCaptions` lists the links to item N (to
+  // warn before removing it), `remap` rewrites the body for a change from
+  // one id order to another. Omitted for a gallery, like onLinkPhoto.
+  linkSync?: {
+    linkedCaptions: (mediaNumber: number) => string[];
+    remap: (oldIds: string[], newIds: string[]) => void;
+  };
 }) {
+  // The ids in their current order, readable from async rollbacks (which
+  // would otherwise see the list as it was when the mutation started).
+  const mediaIdsRef = useRef<string[]>([]);
+  useEffect(() => {
+    mediaIdsRef.current = media.map((m) => m.id);
+  });
+
   // reorder/delete/insert all update `media` directly and immediately,
   // since we always know the resulting state ourselves. Deliberately NOT
   // synced via router.refresh(): that re-fetches this segment's RSC
@@ -122,9 +138,7 @@ export default function MediaManager({
   const insertTurnRef = useRef<Promise<void>>(Promise.resolve());
 
   function updateJob(jobId: string, patch: Partial<UploadJob>) {
-    setJobs((prev) =>
-      prev.map((job) => (job.jobId === jobId ? { ...job, ...patch } : job)),
-    );
+    setJobs((prev) => prev.map((job) => (job.jobId === jobId ? { ...job, ...patch } : job)));
   }
 
   // Each job runs independently — one photo failing (a rejected format,
@@ -289,6 +303,10 @@ export default function MediaManager({
     const reordered = arrayMove(media, fromIndex, toIndex);
     setMedia(reordered);
     setMutationError(null);
+    linkSync?.remap(
+      media.map((m) => m.id),
+      reordered.map((m) => m.id),
+    );
 
     // Chained on the queue (not just started fresh) so this drag's network
     // call waits for any earlier one still in flight, guaranteeing they
@@ -308,6 +326,10 @@ export default function MediaManager({
           if (from === -1 || to === -1) return current;
           return arrayMove(current, from, to);
         });
+        const ids = mediaIdsRef.current;
+        const from = ids.findIndex((id) => id === active.id);
+        const to = ids.findIndex((id) => id === over.id);
+        if (from !== -1 && to !== -1) linkSync?.remap(ids, arrayMove(ids, from, to));
         setMutationError(message);
       }),
     );
@@ -316,8 +338,29 @@ export default function MediaManager({
   function handleDelete(mediaId: string) {
     const originalIndex = media.findIndex((m) => m.id === mediaId);
     const deletedItem = media[originalIndex];
+
+    // Removing a linked photo turns its body links into plain text (there's
+    // nothing left for them to point at), so say so first.
+    const captions = linkSync?.linkedCaptions(originalIndex + 1) ?? [];
+    if (captions.length > 0) {
+      const shown = captions.slice(0, 3).map((c) => `"${c}"`);
+      const more = captions.length > 3 ? ` and ${captions.length - 3} more` : "";
+      if (
+        !window.confirm(
+          `${shown.join(", ")}${more} link${captions.length === 1 ? "s" : ""} to this photo. Remove it anyway? ${captions.length === 1 ? "That link" : "Those links"} will become plain text.`,
+        )
+      ) {
+        return;
+      }
+    }
+
+    const idsBefore = media.map((m) => m.id);
     setMedia((prev) => prev.filter((m) => m.id !== mediaId));
     setMutationError(null);
+    linkSync?.remap(
+      idsBefore,
+      idsBefore.filter((id) => id !== mediaId),
+    );
 
     mutationQueueRef.current = mutationQueueRef.current.then(() =>
       deleteMedia(postId, mediaId).catch((error) => {
@@ -335,6 +378,14 @@ export default function MediaManager({
           next.splice(Math.min(originalIndex, next.length), 0, deletedItem);
           return next;
         });
+        // Puts the numbers of the links after it back. The removed photo's
+        // own links were already turned into plain text and stay that way.
+        const ids = mediaIdsRef.current;
+        if (!ids.includes(mediaId)) {
+          const restored = [...ids];
+          restored.splice(Math.min(originalIndex, restored.length), 0, mediaId);
+          linkSync?.remap(ids, restored);
+        }
         setMutationError(message);
       }),
     );
@@ -374,10 +425,9 @@ export default function MediaManager({
       {onLinkPhoto && media.length > 0 && (
         <p className="text-xs text-subtle">
           Select text in the body above, then click{" "}
-          <LinkIcon className="inline-block size-3 -mt-0.5" /> on a photo or
-          video to link it there — or write{" "}
-          <code className="font-mono">[caption](photo:1)</code> by hand.
-          Reordering changes the numbers.
+          <LinkIcon className="inline-block size-3 -mt-0.5" /> on a photo or video to link it there
+          — or write <code className="font-mono">[caption](photo:1)</code> by hand. Links follow
+          their photo when you reorder; removing a photo turns its links into plain text.
         </p>
       )}
 
@@ -480,8 +530,9 @@ function SortableMediaTile({
   onDelete: () => void;
   onLink?: () => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: item.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: item.id,
+  });
 
   return (
     <div
@@ -496,10 +547,7 @@ function SortableMediaTile({
       className="relative aspect-square rounded-xl overflow-hidden border border-line touch-none cursor-grab active:cursor-grabbing"
     >
       {item.type === "photo" ? (
-        <PostImage
-          src={item.thumbUrl ?? item.blobUrl}
-          sizes="(max-width: 640px) 33vw, 200px"
-        />
+        <PostImage src={item.thumbUrl ?? item.blobUrl} sizes="(max-width: 640px) 33vw, 200px" />
       ) : (
         <VideoStill
           youtubeId={item.youtubeId}

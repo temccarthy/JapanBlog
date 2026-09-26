@@ -22,7 +22,7 @@ const PostLocationMiniMap = dynamic(() => import("@/components/PostLocationMiniM
 });
 
 // Owns the one thing the carousel and the post body both need to share: a
-// way for a `[caption](photo:<media id>)` link inside the body to open the SAME
+// way for a `[caption](photo:N)` link inside the body to open the SAME
 // lightbox the carousel uses, at that specific photo — hence a single
 // client component holding the ref, rather than each rendering its own.
 //

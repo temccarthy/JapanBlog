@@ -28,7 +28,7 @@ function urlTransform(url: string) {
   return PHOTO_LINK_PATTERN.test(url) ? url : defaultUrlTransform(url);
 }
 
-// A link written as [caption](photo:<id>) resolves against the merged
+// A link written as [caption](photo:N) resolves against the merged
 // photo+video media list (see lib/photo-link.ts) — the scheme keeps its
 // `photo:` name for backwards compatibility with every post body already
 // written (012-video-support/plan.md §4), and the target can be either kind.
@@ -59,7 +59,7 @@ function stillUrl(item: MarkdownMedia): string {
  * of its own, so a Server Component caller (the post page, the About page)
  * gets it fully server-rendered: only the already-sanitized element tree
  * crosses to the browser, never the raw `body` string. A link written as
- * `[caption](photo:<media id>)` renders with a `data-photo-index` marker and a
+ * `[caption](photo:N)` renders with a `data-photo-index` marker and a
  * CSS-only (no JS) hover preview instead of a real navigating anchor;
  * actually opening the lightbox on click/Enter is wired up by a click
  * listener a level up (see components/PhotoLinkBridge.tsx) rather than an

@@ -76,6 +76,14 @@ export default function EditPostClient({
           kind={kind}
           media={media}
           setMedia={setMedia}
+          linkSync={
+            kind === "gallery"
+              ? undefined
+              : {
+                  linkedCaptions: (n) => formRef.current?.linkedCaptions(n) ?? [],
+                  remap: (oldIds, newIds) => formRef.current?.remapPhotoLinks(oldIds, newIds),
+                }
+          }
           onLinkPhoto={
             // No long-form body to link photos into on a gallery
             // (010-galleries/plan.md §6) — MediaManager hides the
