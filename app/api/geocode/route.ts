@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
+import { shortLabel, type NominatimLike } from "@/lib/geocode-label";
 
 // Both the search box and the reverse-geocode-on-pin-drop calls in
 // LocationPicker.tsx go through here rather than hitting Nominatim
@@ -29,12 +30,12 @@ export async function GET(request: NextRequest) {
     if (q.trim().length === 0) {
       return NextResponse.json({ error: "q must not be empty." }, { status: 400 });
     }
-    upstreamUrl = `${NOMINATIM_BASE}/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`;
+    upstreamUrl = `${NOMINATIM_BASE}/search?format=jsonv2&addressdetails=1&accept-language=en&limit=5&q=${encodeURIComponent(q)}`;
   } else if (lat !== null && lng !== null) {
     if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) {
       return NextResponse.json({ error: "lat/lng must be numbers." }, { status: 400 });
     }
-    upstreamUrl = `${NOMINATIM_BASE}/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
+    upstreamUrl = `${NOMINATIM_BASE}/reverse?format=jsonv2&addressdetails=1&accept-language=en&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
   } else {
     return NextResponse.json(
       { error: "Provide either q, or both lat and lng." },
@@ -49,6 +50,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Geocoding service error." }, { status: 502 });
   }
 
+  // English, short label added next to Nominatim's own fields — the picker
+  // saves this instead of the full postal address.
   const data = await upstreamResponse.json();
-  return NextResponse.json(data);
+  const withLabel = (item: NominatimLike) => ({ ...item, label: shortLabel(item) });
+  return NextResponse.json(Array.isArray(data) ? data.map(withLabel) : withLabel(data));
 }

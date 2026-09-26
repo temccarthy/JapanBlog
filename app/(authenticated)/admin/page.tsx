@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDate } from "@/lib/format-date";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
@@ -8,13 +9,13 @@ import { publishGallery } from "@/lib/actions/galleries";
 import {
   getPrimaryLocationsByPost,
   getRepresentativeMediaByPost,
-  getTotalPhotoCount,
 } from "@/lib/posts";
 import { getCommentCountsByPost } from "@/lib/comments";
 import { cn } from "@/lib/cn";
 import Button, { buttonClasses } from "@/components/Button";
 import NewPostButton from "@/components/NewPostButton";
 import DeletePostButton from "@/components/DeletePostButton";
+import OverflowMenu from "@/components/OverflowMenu";
 import { AdminPostRow, StopRowClick } from "@/components/AdminPostRow";
 import PostImage from "@/components/PostImage";
 import VideoStill from "@/components/VideoStill";
@@ -23,7 +24,7 @@ import { FileIcon, ImageIcon, MailIcon, MapPinIcon } from "@/components/icons";
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ kind?: string }>;
+  searchParams: Promise<{ kind?: string; status?: string }>;
 }) {
   await requireAuthor();
 
@@ -32,7 +33,10 @@ export default async function AdminPage({
   // table either way (010-galleries/plan.md §7), just scoped to one kind
   // at a time, and defaults to "post" since that's what an author opens
   // this page for most often.
-  const kind = (await searchParams).kind === "gallery" ? "gallery" : "post";
+  const params = await searchParams;
+  const kind = params.kind === "gallery" ? "gallery" : "post";
+  const status =
+    params.status === "draft" || params.status === "published" ? params.status : null;
   const noun = kind === "gallery" ? "gallery" : "post";
   const pluralNoun = kind === "gallery" ? "galleries" : "posts";
   const publishAction = kind === "gallery" ? publishGallery : publishPost;
@@ -54,24 +58,27 @@ export default async function AdminPage({
       desc(posts.createdAt),
     );
 
-  const postIds = allPosts.map((post) => post.id);
+  // The tiles below always count the whole tab; the list is what the
+  // Published/Drafts tiles filter.
+  const publishedCount = allPosts.filter((p) => p.publishedAt !== null).length;
+  const draftCount = allPosts.length - publishedCount;
+  const visiblePosts = status
+    ? allPosts.filter((p) => (status === "draft") === (p.publishedAt === null))
+    : allPosts;
+
+  const postIds = visiblePosts.map((post) => post.id);
   const [
     { mediaByPost: representativeMediaByPost },
     commentCountByPost,
-    totalPhotoCount,
     primaryLocationByPost,
   ] = await Promise.all([
     getRepresentativeMediaByPost(postIds),
     getCommentCountsByPost(postIds),
-    // Site-wide, not scoped to the post/gallery tab below — a photo
-    // isn't "a post's photo" or "a gallery's photo" any more than the
-    // other way around.
-    getTotalPhotoCount(),
     getPrimaryLocationsByPost(postIds),
   ]);
 
-  const publishedCount = allPosts.filter((p) => p.publishedAt !== null).length;
-  const draftCount = allPosts.length - publishedCount;
+  const statusHref = (next: "draft" | "published" | null) =>
+    `/admin?kind=${kind}${next && status !== next ? `&status=${next}` : ""}`;
 
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
@@ -112,33 +119,41 @@ export default async function AdminPage({
         </Link>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 mb-6 sm:max-w-sm">
-        <div className="bg-brand-tint rounded-2xl p-3.5">
-          <p className="font-mono text-2xl font-extrabold text-brand-dark tabular-nums">
-            {publishedCount}
-          </p>
-          <p className="text-xs font-bold text-subtle mt-0.5">Published</p>
-        </div>
-        <div className="bg-brand-tint rounded-2xl p-3.5">
-          <p className="font-mono text-2xl font-extrabold text-brand-dark tabular-nums">
-            {draftCount}
-          </p>
-          <p className="text-xs font-bold text-subtle mt-0.5">Drafts</p>
-        </div>
-        <div className="bg-brand-tint rounded-2xl p-3.5">
-          <p className="font-mono text-2xl font-extrabold text-brand-dark tabular-nums">
-            {totalPhotoCount}
-          </p>
-          <p className="text-xs font-bold text-subtle mt-0.5">Photos</p>
-        </div>
+      {/* Tap a tile to filter the list to it; tap it again to clear. */}
+      <div className="grid grid-cols-2 gap-3 mb-6 sm:max-w-xs">
+        {(
+          [
+            { key: "published", label: "Published", count: publishedCount },
+            { key: "draft", label: "Drafts", count: draftCount },
+          ] as const
+        ).map(({ key, label, count }) => (
+          <Link
+            key={key}
+            href={statusHref(key)}
+            aria-current={status === key ? "true" : undefined}
+            className={cn(
+              "rounded-2xl p-3.5 border-2 transition-colors",
+              status === key
+                ? "bg-brand-tint border-brand"
+                : "bg-brand-tint border-transparent hover:border-brand/40",
+            )}
+          >
+            <p className="font-mono text-2xl font-extrabold text-brand-dark tabular-nums">
+              {count}
+            </p>
+            <p className="text-xs font-bold text-subtle mt-0.5">{label}</p>
+          </Link>
+        ))}
       </div>
 
-      {allPosts.length === 0 && (
-        <p className="text-subtle">No {pluralNoun} yet.</p>
+      {visiblePosts.length === 0 && (
+        <p className="text-subtle">
+          {status ? `No ${status === "draft" ? "drafts" : `published ${pluralNoun}`}.` : `No ${pluralNoun} yet.`}
+        </p>
       )}
 
       <ul className="flex flex-col bg-white border border-line rounded-2xl overflow-hidden">
-        {allPosts.map((post) => {
+        {visiblePosts.map((post) => {
           const media = representativeMediaByPost.get(post.id);
           return (
           <AdminPostRow
@@ -180,7 +195,7 @@ export default async function AdminPage({
                 </p>
                 <p className="text-sm text-subtle">
                   {post.publishedAt
-                    ? `Published ${post.publishedAt.toLocaleString()}`
+                    ? `Published ${formatDate(post.publishedAt)}`
                     : "Draft"}
                 </p>
                 {/* A gallery never has a location (008-post-locations/
@@ -238,12 +253,14 @@ export default async function AdminPage({
                   {post.publishedAt ? "View" : "Edit"} {noun}
                 </Link>
               )}
-              <DeletePostButton
-                postId={post.id}
-                kind={kind}
-                label="Delete"
-                className="text-sm font-bold text-red-600 hover:text-red-700 transition-colors px-2"
-              />
+              <OverflowMenu label={`More actions for ${post.title || "untitled draft"}`}>
+                <DeletePostButton
+                  postId={post.id}
+                  kind={kind}
+                  label={`Delete ${noun}`}
+                  className="w-full text-left text-sm font-bold text-red-600 hover:bg-hover rounded-lg px-3 py-2 transition-colors"
+                />
+              </OverflowMenu>
             </StopRowClick>
           </AdminPostRow>
           );

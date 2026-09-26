@@ -33,7 +33,8 @@ import { parseYouTubeId } from "@/lib/youtube";
 import PostImage from "@/components/PostImage";
 import VideoStill from "@/components/VideoStill";
 import FormError from "@/components/FormError";
-import { CloseIcon, LinkIcon } from "@/components/icons";
+import Button from "@/components/Button";
+import { CloseIcon, LinkIcon, PlusIcon } from "@/components/icons";
 import PhotoPicker from "./PhotoPicker";
 import type { MediaItem } from "@/lib/media";
 
@@ -79,7 +80,7 @@ export default function MediaManager({
   media: MediaItem[];
   setMedia: Dispatch<SetStateAction<MediaItem[]>>;
   // Reaches into EditPostForm's body textarea (a sibling, not an ancestor
-  // of this component) to insert [selection](photo:N) — see
+  // of this component) to insert [selection](photo:<media id>) — see
   // EditPostClient, which owns the ref this ultimately calls. Omitted
   // entirely for a gallery, which has no long-form body to link media into
   // (010-galleries/plan.md §6) — the link button/helper text below just
@@ -108,6 +109,7 @@ export default function MediaManager({
   // the first one's row is already committed before the second one queries.
   // Always kept resolved (errors are caught inside each .then callback) so
   // one failure never poisons every mutation queued after it.
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const mutationQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   // A second, independent chain: encoding/uploading run fully in parallel
   // across jobs (a slow file shouldn't block a fast one from encoding), but
@@ -381,16 +383,32 @@ export default function MediaManager({
 
       <FormError message={mutationError ?? undefined} />
 
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-bold text-subtle">Add photos</span>
+      {/* A big button rather than the browser's own "Choose Files" input,
+          which reads as unfinished on a phone. The real input is hidden and
+          opened by the button. */}
+      <div className="flex flex-col gap-1.5">
         <input
+          ref={fileInputRef}
           type="file"
           accept="image/*"
           multiple
-          onChange={(e) => handleFiles(e.target.files)}
-          className="rounded-xl border-2 border-dashed border-line px-4 py-3 w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-tint file:text-brand-dark file:font-bold file:px-4 file:py-2"
+          hidden
+          onChange={(e) => {
+            handleFiles(e.target.files);
+            // Lets picking the same file again fire onChange.
+            e.target.value = "";
+          }}
         />
-      </label>
+        <Button
+          type="button"
+          variant="ghost"
+          fullWidth
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <PlusIcon className="size-[18px]" />
+          Add photos
+        </Button>
+      </div>
 
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-bold text-subtle">Add a video</span>

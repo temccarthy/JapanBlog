@@ -2,7 +2,7 @@
 
 import { useImperativeHandle, useRef, useState, type Ref, type ReactNode } from "react";
 import PostImage from "@/components/PostImage";
-import VideoSlide from "@/components/VideoSlide";
+import VideoStill from "@/components/VideoStill";
 import MediaLightbox from "@/components/MediaLightbox";
 import SwipeableStage, { type SwipeableStageHandle } from "@/components/SwipeableStage";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
@@ -37,11 +37,6 @@ export default function MediaCarousel({
 }) {
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  // Videos the reader has already opened fullscreen and exited — once
-  // closed, the inline carousel shouldn't resume autoplaying a video
-  // they've already watched (and finished with), so playback of that item
-  // stays stopped here instead of picking back up muted in the background.
-  const [stoppedVideoIds, setStoppedVideoIds] = useState<Set<string>>(() => new Set());
   const stageRef = useRef<SwipeableStageHandle>(null);
 
   useImperativeHandle(
@@ -77,42 +72,31 @@ export default function MediaCarousel({
               const item = media[i];
 
               if (item.type === "video") {
-                // interactive={false}: the main post area isn't a video
-                // player of its own — it autoplays muted like any other
-                // slide, but has no YouTube controls and isn't tappable to
-                // pause/seek. Tapping it (like tapping a photo) opens the
-                // lightbox instead, same as the active photo slide below;
-                // `pointer-events-none` inside VideoSlide is what lets this
-                // wrapping button receive that tap rather than the iframe.
-                const video = (
-                  <VideoSlide
-                    youtubeId={item.youtubeId}
-                    seed={item.id}
-                    // Not active while the lightbox has this same video
-                    // open fullscreen — otherwise both players run at once
-                    // (breaks the "never more than one video playing"
-                    // guarantee VideoSlide's own mount/unmount is built
-                    // around), and not active again once the reader has
-                    // opened and exited it, so it doesn't resume
-                    // autoplaying behind them.
-                    active={i === index && !lightboxOpen && !stoppedVideoIds.has(item.id)}
-                    allowSound={false}
-                    interactive={false}
-                  />
+                // The inline carousel never runs a YouTube player: it shows
+                // the still with its play badge, and tapping it opens the
+                // lightbox, where the video actually plays. That keeps
+                // YouTube's own title/logo/controls from ever colliding
+                // with the post title or the carousel dots.
+                const still = (
+                  <div className="relative size-full bg-black flex items-center justify-center">
+                    <div className="relative h-full max-w-full aspect-video">
+                      <VideoStill youtubeId={item.youtubeId} seed={item.id} sizes="100vw" />
+                    </div>
+                  </div>
                 );
                 return i === index ? (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setLightboxOpen(true)}
-                    aria-label="View video fullscreen"
+                    aria-label="Play video"
                     className="relative block size-full cursor-zoom-in"
                   >
-                    {video}
+                    {still}
                   </button>
                 ) : (
                   <div key={item.id} className="relative size-full">
-                    {video}
+                    {still}
                   </div>
                 );
               }
@@ -130,6 +114,7 @@ export default function MediaCarousel({
                   src={item.blobUrl}
                   sizes="(max-width: 768px) 100vw, 1152px"
                   priority={i === 0}
+                  fit="contain"
                 />
               );
               // Only the active slide is a real, focusable control — a
@@ -163,8 +148,15 @@ export default function MediaCarousel({
               );
             }}
           />
-          <div className="absolute top-3 right-3 z-[1] size-9 rounded-full bg-white/0 md:group-hover:bg-white/90 text-transparent md:group-hover:text-brand-dark transition-colors flex items-center justify-center pointer-events-none">
-            <ZoomInIcon className="size-[18px]" />
+          {/* Always visible (not hover-only) so phone readers can tell the
+              media is tappable for fullscreen. */}
+          <div className="absolute top-3 right-3 z-[1] h-8 px-2.5 rounded-full bg-black/55 text-white text-xs font-semibold flex items-center gap-1.5 pointer-events-none">
+            {media.length > 1 && (
+              <span>
+                {index + 1} / {media.length}
+              </span>
+            )}
+            <ZoomInIcon className="size-3.5" />
           </div>
         </>
       ) : (
@@ -223,13 +215,7 @@ export default function MediaCarousel({
           key={index}
           media={media}
           initialIndex={index}
-          onClose={() => {
-            setLightboxOpen(false);
-            const item = media[index];
-            if (item?.type === "video") {
-              setStoppedVideoIds((prev) => new Set(prev).add(item.id));
-            }
-          }}
+          onClose={() => setLightboxOpen(false)}
         />
       )}
     </div>

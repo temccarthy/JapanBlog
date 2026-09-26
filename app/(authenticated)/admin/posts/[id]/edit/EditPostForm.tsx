@@ -1,5 +1,7 @@
 "use client";
 
+import OverflowMenu from "@/components/OverflowMenu";
+import { formatDate } from "@/lib/format-date";
 import {
   Fragment,
   startTransition,
@@ -11,16 +13,17 @@ import {
   type Ref,
 } from "react";
 import { flushSync } from "react-dom";
-import {
-  saveOrPublishPost,
-  type SavePostState,
-} from "@/lib/actions/posts";
-import { saveOrPublishGallery } from "@/lib/actions/galleries";
+import { saveOrPublishPost, unpublishPost, type SavePostState } from "@/lib/actions/posts";
+import { saveOrPublishGallery, unpublishGallery } from "@/lib/actions/galleries";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
+import { useKeyboardLikelyOpen } from "@/lib/useKeyboardLikelyOpen";
 import Button from "@/components/Button";
 import FormError from "@/components/FormError";
 import SanitizedMarkdown, { type MarkdownMedia } from "@/lib/sanitize";
 import { cn } from "@/lib/cn";
+import PostImage from "@/components/PostImage";
+import VideoStill from "@/components/VideoStill";
+import { LinkIcon } from "@/components/icons";
 import type { LocationValue } from "./LocationPicker";
 
 const initialState: SavePostState = {};
@@ -79,23 +82,22 @@ export default function EditPostForm({
   locations: LocationValue[];
 }) {
   const isPublished = publishedAt !== null;
-  const boundSaveOrPublish = (
-    kind === "gallery" ? saveOrPublishGallery : saveOrPublishPost
-  ).bind(null, postId);
-
-  const [state, formAction, pending] = useActionState(
-    boundSaveOrPublish,
-    initialState,
+  const boundSaveOrPublish = (kind === "gallery" ? saveOrPublishGallery : saveOrPublishPost).bind(
+    null,
+    postId,
   );
+  const unpublish = (kind === "gallery" ? unpublishGallery : unpublishPost).bind(null, postId);
+  const keyboardLikelyOpen = useKeyboardLikelyOpen();
+
+  const [state, formAction, pending] = useActionState(boundSaveOrPublish, initialState);
   // pending is shared across both buttons (one action, one transition); this
   // tracks which one was clicked so only that button's label changes.
-  const [pendingIntent, setPendingIntent] = useState<"save" | "publish" | null>(
-    null,
-  );
+  const [pendingIntent, setPendingIntent] = useState<"save" | "publish" | null>(null);
 
   const [titleValue, setTitleValue] = useState(title);
   const [bodyValue, setBodyValue] = useState(() => normalizeNewlines(body));
   const [tab, setTab] = useState<"write" | "preview">("write");
+  const [linkPickerOpen, setLinkPickerOpen] = useState(false);
 
   // The last-saved baseline, sourced from the action's own result — but
   // only advanced forward when a submission actually wrote something
@@ -178,9 +180,10 @@ export default function EditPostForm({
   // snapshot-based version works identically in every browser because it
   // doesn't depend on browser undo internals at all — cursor is where the
   // link was inserted, so undo can restore focus there too.
-  const [pendingUndo, setPendingUndo] = useState<{ value: string; cursor: number } | null>(
-    null,
-  );
+  const [pendingUndo, setPendingUndo] = useState<{
+    value: string;
+    cursor: number;
+  } | null>(null);
 
   function undoLastPhotoLink() {
     if (!pendingUndo) return;
@@ -196,61 +199,59 @@ export default function EditPostForm({
     }
   }
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      // Wraps the current selection as [caption](photo:N), or inserts a
-      // placeholder caption at the cursor when nothing's selected — either
-      // way it leaves the caption text selected afterward so typing over
-      // it renames it in place.
-      insertPhotoLink(photoIndex: number) {
-        const el = textareaRef.current;
-        if (!el) return;
+  // Wraps the current selection as [caption](photo:<media id>), or inserts a
+  // placeholder caption at the cursor when nothing's selected — either
+  // way it leaves the caption text selected afterward so typing over
+  // it renames it in place.
+  function insertPhotoLink(photoIndex: number) {
+    const el = textareaRef.current;
+    if (!el) return;
 
-        // flushSync forces the tab switch to actually land in the DOM
-        // before anything below runs — focus() is a silent no-op on a
-        // still-display:none textarea, which is what the Preview tab does
-        // to this element.
-        flushSync(() => setTab("write"));
-        el.focus();
+    // flushSync forces the tab switch to actually land in the DOM
+    // before anything below runs — focus() is a silent no-op on a
+    // still-display:none textarea, which is what the Preview tab does
+    // to this element.
+    flushSync(() => setTab("write"));
+    el.focus();
 
-        // Captured up front, before anything below mutates el.value — this
-        // is exactly the pre-insertion snapshot undoLastPhotoLink restores.
-        const originalValue = el.value;
-        const start = el.selectionStart ?? originalValue.length;
-        const end = el.selectionEnd ?? originalValue.length;
-        const selected = originalValue.slice(start, end);
-        const caption = selected || "photo";
-        const linkText = `[${caption}](photo:${photoIndex + 1})`;
+    // Captured up front, before anything below mutates el.value — this
+    // is exactly the pre-insertion snapshot undoLastPhotoLink restores.
+    const originalValue = el.value;
+    const start = el.selectionStart ?? originalValue.length;
+    const end = el.selectionEnd ?? originalValue.length;
+    const selected = originalValue.slice(start, end);
+    const caption = selected || "photo";
+    const target = media[photoIndex];
+    if (!target) return;
+    const linkText = `[${caption}](photo:${target.id})`;
 
-        const before = originalValue.slice(0, start);
-        const after = originalValue.slice(end);
-        // Only pad the no-selection (placeholder-caption) case — wrapping
-        // an actual selection never adds characters outside its own
-        // boundaries, so the surrounding spacing was already correct.
-        // Without this, inserting at a cursor sitting right after a word
-        // (or before one) glued the new link straight onto it.
-        const leadingSpace = !selected && before.length > 0 && !/\s$/.test(before) ? " " : "";
-        const trailingSpace = !selected && after.length > 0 && !/^\s/.test(after) ? " " : "";
-        const textToInsert = `${leadingSpace}${linkText}${trailingSpace}`;
-        const newValue = before + textToInsert + after;
+    const before = originalValue.slice(0, start);
+    const after = originalValue.slice(end);
+    // Only pad the no-selection (placeholder-caption) case — wrapping
+    // an actual selection never adds characters outside its own
+    // boundaries, so the surrounding spacing was already correct.
+    // Without this, inserting at a cursor sitting right after a word
+    // (or before one) glued the new link straight onto it.
+    const leadingSpace = !selected && before.length > 0 && !/\s$/.test(before) ? " " : "";
+    const trailingSpace = !selected && after.length > 0 && !/^\s/.test(after) ? " " : "";
+    const textToInsert = `${leadingSpace}${linkText}${trailingSpace}`;
+    const newValue = before + textToInsert + after;
 
-        flushSync(() => {
-          setBodyValue(newValue);
-          setPendingUndo({ value: originalValue, cursor: start });
-        });
+    flushSync(() => {
+      setBodyValue(newValue);
+      setPendingUndo({ value: originalValue, cursor: start });
+    });
 
-        if (selected) {
-          const cursor = start + textToInsert.length;
-          el.setSelectionRange(cursor, cursor);
-        } else {
-          const captionStart = start + leadingSpace.length + 1; // past the opening "["
-          el.setSelectionRange(captionStart, captionStart + caption.length);
-        }
-      },
-    }),
-    [],
-  );
+    if (selected) {
+      const cursor = start + textToInsert.length;
+      el.setSelectionRange(cursor, cursor);
+    } else {
+      const captionStart = start + leadingSpace.length + 1; // past the opening "["
+      el.setSelectionRange(captionStart, captionStart + caption.length);
+    }
+  }
+
+  useImperativeHandle(ref, () => ({ insertPhotoLink }));
 
   return (
     // Save and Publish are the same action, distinguished by which
@@ -259,12 +260,7 @@ export default function EditPostForm({
     // (clicking Publish always saves whatever's currently typed) and
     // share one error/pending state. data-skip-unsaved-guard: submitting
     // this exact form is how "unsaved changes" get saved, not lost.
-    <form
-      ref={formRef}
-      action={formAction}
-      data-skip-unsaved-guard
-      className="flex flex-col gap-4"
-    >
+    <form ref={formRef} action={formAction} data-skip-unsaved-guard className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-bold text-subtle">Title</span>
         <input
@@ -289,29 +285,79 @@ export default function EditPostForm({
           <span className="text-sm font-bold text-subtle">
             {kind === "gallery" ? "Description (Markdown)" : "Body (Markdown)"}
           </span>
-          <div className="flex rounded-lg border-2 border-line p-0.5 text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => setTab("write")}
-              className={cn(
-                "rounded-md px-2.5 py-1 transition-colors",
-                tab === "write" ? "bg-brand text-white" : "text-subtle hover:text-ink",
-              )}
-            >
-              Write
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("preview")}
-              className={cn(
-                "rounded-md px-2.5 py-1 transition-colors",
-                tab === "preview" ? "bg-brand text-white" : "text-subtle hover:text-ink",
-              )}
-            >
-              Preview
-            </button>
+          <div className="flex items-center gap-2">
+            {kind === "post" && media.length > 0 && tab === "write" && (
+              <button
+                type="button"
+                onClick={() => setLinkPickerOpen((open) => !open)}
+                aria-expanded={linkPickerOpen}
+                aria-label="Insert photo link"
+                title="Insert photo link"
+                className={cn(
+                  "size-8 flex items-center justify-center rounded-lg transition-colors",
+                  linkPickerOpen
+                    ? "bg-brand text-white"
+                    : "bg-brand-tint text-brand-dark hover:bg-brand-tint-hover",
+                )}
+              >
+                <LinkIcon className="size-4" />
+              </button>
+            )}
+            <div className="flex rounded-lg border-2 border-line p-0.5 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setTab("write")}
+                className={cn(
+                  "rounded-md px-2.5 py-1 transition-colors",
+                  tab === "write" ? "bg-brand text-white" : "text-subtle hover:text-ink",
+                )}
+              >
+                Write
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("preview")}
+                className={cn(
+                  "rounded-md px-2.5 py-1 transition-colors",
+                  tab === "preview" ? "bg-brand text-white" : "text-subtle hover:text-ink",
+                )}
+              >
+                Preview
+              </button>
+            </div>
           </div>
         </div>
+        {linkPickerOpen && (
+          <div className="rounded-xl border-2 border-line p-3 flex flex-col gap-2">
+            <p className="text-xs text-subtle">
+              Tap a photo or video to link to it. Select text in the body first to use it as the
+              link text.
+            </p>
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+              {media.map((item, i) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    insertPhotoLink(i);
+                    setLinkPickerOpen(false);
+                  }}
+                  aria-label={`Link to ${item.type === "video" ? "video" : "photo"} ${i + 1}`}
+                  className="relative aspect-square rounded-lg overflow-hidden border border-line"
+                >
+                  {item.type === "photo" ? (
+                    <PostImage src={item.thumbUrl ?? item.blobUrl} sizes="80px" />
+                  ) : (
+                    <VideoStill youtubeId={item.youtubeId} seed={item.id} sizes="80px" />
+                  )}
+                  <span className="absolute top-0.5 left-0.5 flex items-center justify-center size-5 rounded-full bg-white/90 text-[11px] font-bold text-ink">
+                    {i + 1}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {/* Kept mounted (just visually hidden) rather than unmounted while
             on the Preview tab — this is the only place "body" is a real
             form field, so removing it from the DOM would submit an empty
@@ -395,49 +441,87 @@ export default function EditPostForm({
         // decide), but still submitted as a hidden field when true so an
         // ordinary Save on an already-published post can't silently flip
         // it back to false just because the interactive control is gone.
-        skipNotification && (
-          <input type="hidden" name="skipNotification" value="1" />
-        )
+        skipNotification && <input type="hidden" name="skipNotification" value="1" />
       )}
-      <FormError message={state.error} />
-      <div className="flex items-center gap-4 flex-wrap">
-        <Button
-          type="submit"
-          name="intent"
-          value="save"
-          variant="ghost"
-          disabled={pending}
-          onClick={() => setPendingIntent("save")}
-        >
-          {pending && pendingIntent === "save" ? "Saving…" : "Save"}
-        </Button>
-        {isPublished ? (
-          <span className="text-sm text-subtle font-semibold">
-            Published {publishedAt?.toLocaleString()}
-          </span>
-        ) : (
-          <Button
-            type="submit"
-            name="intent"
-            value="publish"
-            disabled={pending}
-            onClick={() => setPendingIntent("publish")}
-          >
-            {pending && pendingIntent === "publish" ? "Publishing…" : "Publish"}
-          </Button>
+      {/* Fixed to the bottom of the screen (not the form's own box) so
+          Save/Publish stay reachable while scrolling through the photos and
+          location sections below. `main` reserves bottom padding for it.
+          Falls back to normal flow while the on-screen keyboard is up (see
+          useKeyboardLikelyOpen). */}
+      <div
+        className={cn(
+          "z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]",
+          keyboardLikelyOpen ? "static -mx-4 md:-mx-6" : "fixed inset-x-0 bottom-0",
         )}
-        {/* Distinct from the button labels above (which only reflect a
-            click on that specific button) — this reflects the background
-            autosave interval, so the author has some indication their
-            typing is being captured even if they never touch Save. */}
-        {pending && pendingIntent === null ? (
-          <span className="text-xs text-subtle font-semibold">Saving…</span>
-        ) : (
-          !dirty &&
-          titleValue.trim() !== "" && (
-            <span className="text-xs text-subtle font-semibold">All changes saved</span>
-          )
-        )}
+      >
+        <div className="mx-auto max-w-lg md:max-w-3xl px-4 md:px-6 py-3 flex flex-col gap-2">
+          <FormError message={state.error} />
+          <div className="flex items-center gap-2">
+            {/* Distinct from the button labels (which only reflect a click
+                on that specific button): this reflects the background
+                autosave interval, so the author has some indication their
+                typing is being captured even if they never touch Save. */}
+            <span className="flex-1 min-w-0 truncate text-xs text-subtle font-semibold">
+              {pending && pendingIntent === null
+                ? "Saving…"
+                : !dirty && titleValue.trim() !== ""
+                  ? "All changes saved"
+                  : ""}
+            </span>
+            {isPublished && (
+              <span className="hidden sm:inline text-sm text-subtle font-semibold">
+                Published {publishedAt && formatDate(publishedAt)}
+              </span>
+            )}
+            {/* First submit button in the DOM on purpose: pressing Enter in
+                the title field submits via the form's first one. */}
+            <Button
+              type="submit"
+              name="intent"
+              value="save"
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={() => setPendingIntent("save")}
+            >
+              {pending && pendingIntent === "save" ? "Saving…" : "Save"}
+            </Button>
+            {!isPublished && (
+              <Button
+                type="submit"
+                name="intent"
+                value="publish"
+                size="sm"
+                disabled={pending}
+                onClick={() => setPendingIntent("publish")}
+              >
+                {pending && pendingIntent === "publish" ? "Publishing…" : "Publish"}
+              </Button>
+            )}
+            {isPublished && (
+              <OverflowMenu label="More actions" openUp>
+                <button
+                  type="submit"
+                  role="menuitem"
+                  disabled={pending}
+                  formAction={unpublish}
+                  onClick={(e) => {
+                    if (
+                      !window.confirm(
+                        `Move this ${kind} back to drafts? Readers won't be able to see it until you publish again. The email subscribers already got can't be recalled.`,
+                      )
+                    ) {
+                      e.preventDefault();
+                    }
+                  }}
+                  className="w-full text-left rounded-lg px-3 py-2 text-sm font-bold whitespace-nowrap text-ink hover:bg-hover disabled:opacity-50"
+                >
+                  Move to drafts
+                </button>
+              </OverflowMenu>
+            )}
+          </div>
+        </div>
       </div>
     </form>
   );

@@ -34,7 +34,9 @@ export default function GalleryContent({
 }) {
   return (
     <div className="px-4 md:px-6 pb-10">
-      <div className="max-w-2xl mx-auto pt-4 md:pt-6">
+      {/* Same max-w-6xl column as the grid below, so the title lines up with
+          the first tile; only the description keeps a readable measure. */}
+      <div className="max-w-6xl mx-auto pt-4 md:pt-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <div className="flex flex-col gap-0.5">
             <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
@@ -45,7 +47,7 @@ export default function GalleryContent({
             )}
           </div>
           <div className="flex items-center gap-2">
-            <ShareButton />
+            <ShareButton title={title} />
             {isAuthor && (
               <Link
                 href={`/admin/posts/${galleryId}/edit`}
@@ -59,7 +61,7 @@ export default function GalleryContent({
           </div>
         </div>
 
-        {children}
+        <div className="max-w-2xl">{children}</div>
       </div>
 
       <div className="max-w-6xl mx-auto mt-6">

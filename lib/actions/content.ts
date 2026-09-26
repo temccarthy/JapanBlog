@@ -57,7 +57,7 @@ function revalidateContentPaths(id: string, kind: ContentKind) {
 // Triggered directly by the "New post"/"New gallery" button (a <form>
 // submit, never a bare GET link) — it's the thing that creates the row.
 // Photos can only attach to a post/gallery that already exists (the
-// upload path and post_photos's FK both need a real id), so an empty
+// upload path and post_media's FK both need a real id), so an empty
 // draft has to exist before title, body, and photos can all live on one
 // screen; a GET-visited "new" page would create a fresh orphan row on
 // every reload or back-button visit instead of exactly once per click.
@@ -175,12 +175,33 @@ export async function publishContent(kind: ContentKind, id: string) {
   await db
     .update(posts)
     .set({
-      publishedAt: sql`coalesce(${posts.publishedAt}, now())`,
+      publishedAt: sql`coalesce(${posts.publishedAt}, ${posts.originalPublishedAt}, now())`,
       updatedAt: new Date(),
     })
     .where(and(eq(posts.id, id), ne(posts.title, "")));
 
   await claimNotificationAndSend(id, kind);
+
+  revalidateContentPaths(id, kind);
+}
+
+// Takes a published item back to a draft: readers get a 404 for it until it's
+// published again. notifiedAt is deliberately left set, so publishing it a
+// second time never re-emails subscribers (and restores its original date), and the subscriber email that
+// already went out can't be recalled either way.
+export async function unpublishContent(kind: ContentKind, id: string) {
+  await requireAuthor();
+
+  await db
+    .update(posts)
+    .set({
+      // Remember the original date (first unpublish wins) so republishing
+      // restores it. SET's right-hand side sees the row's old values.
+      originalPublishedAt: sql`coalesce(${posts.originalPublishedAt}, ${posts.publishedAt})`,
+      publishedAt: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(posts.id, id));
 
   revalidateContentPaths(id, kind);
 }
@@ -244,7 +265,7 @@ export async function saveOrPublishContent(
       // COALESCE: see publishContent — republishing (stale tab, double
       // click) must not reset an already-set publishedAt.
       ...(publish
-        ? { publishedAt: sql`coalesce(${posts.publishedAt}, now())` }
+        ? { publishedAt: sql`coalesce(${posts.publishedAt}, ${posts.originalPublishedAt}, now())` }
         : {}),
       updatedAt: new Date(),
     })

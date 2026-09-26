@@ -214,7 +214,7 @@ export default function MediaLightbox({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/95 flex flex-col">
+    <div className="fixed inset-0 z-50 bg-black flex flex-col">
       {canNavigate && (
         <div className="flex items-center justify-center px-4 py-3 shrink-0">
           <p className="text-white/80 text-sm font-semibold tabular-nums">

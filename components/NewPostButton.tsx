@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { createDraftPost } from "@/lib/actions/posts";
 import { createDraftGallery } from "@/lib/actions/galleries";
 import Button from "@/components/Button";
 import { PlusIcon } from "@/components/icons";
+import { cn } from "@/lib/cn";
 
 // useFormStatus has to be read by a child of the <form>, not the
 // component rendering the <form> itself — hence these two tiny submit
@@ -38,6 +40,40 @@ function InlineSubmit({ label }: { label: string }) {
   );
 }
 
+// Hides while the page scrolls down (it would sit on top of the card titles
+// being read) and returns as soon as the reader scrolls back up.
+function useHiddenWhileScrollingDown(): boolean {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    function onScroll() {
+      const y = window.scrollY;
+      // Ignore tiny movements (touch jitter, iOS rubber-banding).
+      if (Math.abs(y - lastY) < 8) return;
+      setHidden(y > lastY && y > 80);
+      lastY = y;
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return hidden;
+}
+
+function FabForm({ action, label }: { action: () => Promise<void>; label: string }) {
+  const hidden = useHiddenWhileScrollingDown();
+  return (
+    <form
+      action={action}
+      className={cn(
+        "fixed z-20 bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 md:right-6 transition-all duration-200",
+        hidden && "translate-y-24 opacity-0 pointer-events-none",
+      )}
+    >
+      <FabSubmit label={label} />
+    </form>
+  );
+}
+
 // A <form> submit, not a Link — createDraftPost/createDraftGallery create
 // a row as a side effect, so it has to be triggered by an explicit click
 // (POST semantics), never by just visiting a GET route.
@@ -52,14 +88,7 @@ export default function NewPostButton({
   const label = kind === "gallery" ? "New gallery" : "New post";
 
   if (variant === "fab") {
-    return (
-      <form
-        action={action}
-        className="fixed z-20 bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 md:right-6"
-      >
-        <FabSubmit label={label} />
-      </form>
-    );
+    return <FabForm action={action} label={label} />;
   }
 
   return (

@@ -22,7 +22,7 @@ const PostLocationMiniMap = dynamic(() => import("@/components/PostLocationMiniM
 });
 
 // Owns the one thing the carousel and the post body both need to share: a
-// way for a `[caption](photo:N)` link inside the body to open the SAME
+// way for a `[caption](photo:<media id>)` link inside the body to open the SAME
 // lightbox the carousel uses, at that specific photo — hence a single
 // client component holding the ref, rather than each rendering its own.
 //
@@ -66,6 +66,9 @@ export default function PostContent({
   const locationLabels = locations.map((loc) => loc.locationLabel);
   const hasLocations = locations.length > 0;
   const hasMultipleLocations = locations.length > 1;
+  // A draft's link 404s for every reader, so it's a preview link for the
+  // author only, not something to "share".
+  const shareLabel = isPublished ? "Share" : "Copy preview link";
 
   return (
     <>
@@ -75,7 +78,7 @@ export default function PostContent({
           media={media}
           seed={seed}
           overlay={
-            <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">
+            <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
               {title}
             </h1>
           }
@@ -178,7 +181,7 @@ export default function PostContent({
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <ShareButton />
+              <ShareButton title={title} label={shareLabel} />
               {isAuthor && (
                 <Link
                   href={`/admin/posts/${postId}/edit`}
@@ -217,7 +220,7 @@ export default function PostContent({
           {publishedAtLabel && (
             <p className="text-sm text-subtle whitespace-nowrap text-center mb-1">{publishedAtLabel}</p>
           )}
-          <ShareButton fullWidth />
+          <ShareButton fullWidth title={title} label={shareLabel} />
           {isAuthor && (
             <Link
               href={`/admin/posts/${postId}/edit`}

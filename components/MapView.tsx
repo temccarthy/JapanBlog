@@ -31,6 +31,7 @@ const DEFAULT_CENTER: [number, number] = [130.3, 32.9];
 const DEFAULT_ZOOM = 6;
 const SINGLE_PIN_ZOOM = 12;
 const FIT_BOUNDS_PADDING = 56;
+const FIT_BOUNDS_MAX_ZOOM = 9;
 const CLUSTER_RADIUS = 40;
 
 // One entry per location, not per post (011-multiple-post-locations/
@@ -276,10 +277,7 @@ export default function MapView({
         // for supercluster to hand back a matching feature).
         map.setCenter([openPost.longitude, openPost.latitude]);
         map.setZoom(SINGLE_PIN_ZOOM);
-      } else if (posts.length === 1) {
-        map.setCenter([posts[0].longitude, posts[0].latitude]);
-        map.setZoom(SINGLE_PIN_ZOOM);
-      } else if (posts.length > 1) {
+      } else if (posts.length >= 1) {
         const lngs = posts.map((p) => p.longitude);
         const lats = posts.map((p) => p.latitude);
         map.fitBounds(
@@ -287,7 +285,9 @@ export default function MapView({
             [Math.min(...lngs), Math.min(...lats)],
             [Math.max(...lngs), Math.max(...lats)],
           ],
-          { padding: FIT_BOUNDS_PADDING, maxZoom: 15, duration: 0 },
+          // Capped so a single pin (or a tight group) still shows the
+          // coastline around it instead of opening at street level.
+          { padding: FIT_BOUNDS_PADDING, maxZoom: FIT_BOUNDS_MAX_ZOOM, duration: 0 },
         );
       }
       renderMarkers();

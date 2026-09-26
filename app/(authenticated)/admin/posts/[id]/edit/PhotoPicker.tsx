@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format-date";
 import { useState } from "react";
 import { fetchPostsForPicker } from "@/lib/actions/media";
 import { describeMutationError } from "@/lib/mutation-error";
@@ -108,7 +109,7 @@ export default function PhotoPicker({
             <p className="text-sm font-bold truncate">
               {post.title === "" ? "Untitled draft" : post.title}
               <span className="ml-2 font-normal text-subtle">
-                {(post.publishedAt ?? post.createdAt).toLocaleDateString()}
+                {formatDate(post.publishedAt ?? post.createdAt)}
               </span>
             </p>
             <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">

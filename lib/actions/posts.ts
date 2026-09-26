@@ -4,6 +4,7 @@ import {
   createDraftContent,
   saveOrPublishContent,
   publishContent,
+  unpublishContent,
   deleteContent,
   deleteIfEmptyDraft as deleteIfEmptyDraftContent,
   type SaveContentState,
@@ -26,6 +27,10 @@ export async function createDraftPost() {
 
 export async function publishPost(id: string) {
   return publishContent("post", id);
+}
+
+export async function unpublishPost(id: string) {
+  return unpublishContent("post", id);
 }
 
 export async function saveOrPublishPost(

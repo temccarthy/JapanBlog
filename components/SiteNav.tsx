@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
+import { logout } from "@/lib/actions/auth";
 import {
   HomeIcon,
   UserIcon,
@@ -14,6 +15,7 @@ import {
   MailIcon,
   MapPinIcon,
   ImageIcon,
+  LogOutIcon,
 } from "@/components/icons";
 import NotificationBell from "@/components/NotificationBell";
 import type { UnreadThread } from "@/lib/notifications";
@@ -76,7 +78,7 @@ export function TopNav({
           <span className="truncate">Tim goes to Japan</span>
         </Link>
         <div className="flex items-center gap-1">
-          <nav className="hidden md:flex items-center gap-1 text-sm font-bold text-subtle">
+          <nav className="hidden lg:flex items-center gap-1 text-sm font-bold text-subtle">
             {items.map(({ href, label }) => (
               <Link
                 key={href}
@@ -89,6 +91,14 @@ export function TopNav({
                 {label}
               </Link>
             ))}
+            <form action={logout}>
+              <button
+                type="submit"
+                className="rounded-lg px-3 py-1.5 transition-colors hover:bg-hover hover:text-brand-dark"
+              >
+                Log out
+              </button>
+            </form>
           </nav>
           {isAuthor && <NotificationBell threads={unreadThreads} />}
           <button
@@ -96,7 +106,7 @@ export function TopNav({
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
-            className="md:hidden -mr-2 p-2 rounded-lg text-subtle transition-colors hover:bg-hover hover:text-brand-dark"
+            className="lg:hidden -mr-2 p-2 rounded-lg text-subtle transition-colors hover:bg-hover hover:text-brand-dark"
           >
             {menuOpen ? (
               <CloseIcon className="size-5" />
@@ -109,7 +119,7 @@ export function TopNav({
 
       {menuOpen && (
         <nav
-          className="md:hidden absolute inset-x-0 top-full border-t border-b border-line bg-white px-4 py-2 flex flex-col shadow-md"
+          className="lg:hidden absolute inset-x-0 top-full border-t border-b border-line bg-white px-4 py-2 flex flex-col shadow-md"
           aria-label="Primary"
         >
           {items.map(({ href, label, icon: Icon }) => (
@@ -126,6 +136,15 @@ export function TopNav({
               {label}
             </Link>
           ))}
+          <form action={logout}>
+            <button
+              type="submit"
+              className="w-full flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm font-bold text-subtle transition-colors hover:bg-hover"
+            >
+              <LogOutIcon className="size-[18px]" />
+              Log out
+            </button>
+          </form>
         </nav>
       )}
     </header>

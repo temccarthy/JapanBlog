@@ -8,8 +8,8 @@ import { ZoomInIcon } from "@/components/icons";
 import type { MediaItem } from "@/lib/media";
 
 // The gallery's default viewing experience (as opposed to a post's hero
-// carousel): every photo/video laid out in a responsive grid — 1 column on
-// a narrow phone up to 4 on desktop — rather than one item at a time.
+// carousel): every photo/video laid out in a responsive grid — 2 columns on
+// a phone up to 4 on desktop — rather than one item at a time.
 // Tapping any tile opens the same MediaLightbox a post's carousel uses, at
 // that specific item — a video tile shows its still with a play badge
 // (VideoStill) rather than playing inline in the grid.
@@ -20,7 +20,7 @@ export default function GalleryMediaGrid({ media }: { media: MediaItem[] }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
         {media.map((item, index) => (
           <button
             key={item.id}
@@ -32,14 +32,14 @@ export default function GalleryMediaGrid({ media }: { media: MediaItem[] }) {
             {item.type === "photo" ? (
               <PostImage
                 src={item.blobUrl}
-                sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 priority={index === 0}
               />
             ) : (
               <VideoStill
                 youtubeId={item.youtubeId}
                 seed={item.id}
-                sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 priority={index === 0}
               />
             )}

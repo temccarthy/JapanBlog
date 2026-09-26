@@ -5,6 +5,7 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { ImageIcon } from "@/components/icons";
 import type { MediaItem } from "@/lib/media";
+import { PHOTO_LINK_PATTERN, resolvePhotoLink } from "@/lib/photo-link";
 
 // Extends the default allowlist so `[caption](photo:2)` links (see
 // PhotoLink below) survive sanitization — rehype-sanitize otherwise
@@ -23,16 +24,14 @@ const schema = {
 // own hardcoded scheme allowlist (http/https/irc/mailto/xmpp) and blanks
 // anything else, including "photo:2", down to "". Both layers have to
 // know about the custom scheme or the link silently loses its href.
-const PHOTO_URL_PATTERN = /^photo:\d+$/;
 function urlTransform(url: string) {
-  return PHOTO_URL_PATTERN.test(url) ? url : defaultUrlTransform(url);
+  return PHOTO_LINK_PATTERN.test(url) ? url : defaultUrlTransform(url);
 }
 
-// A link written as [caption](photo:N) resolves against the merged
-// photo+video media list — the scheme keeps its `photo:` name for
-// backwards compatibility with every post body already written
-// (012-video-support/plan.md §4); N just now indexes into a list that can
-// contain either.
+// A link written as [caption](photo:<id>) resolves against the merged
+// photo+video media list (see lib/photo-link.ts) — the scheme keeps its
+// `photo:` name for backwards compatibility with every post body already
+// written (012-video-support/plan.md §4), and the target can be either kind.
 export type MarkdownMedia = MediaItem;
 
 // The proxied route, not youtubeStillUrl's direct i.ytimg.com URL: this
@@ -60,8 +59,7 @@ function stillUrl(item: MarkdownMedia): string {
  * of its own, so a Server Component caller (the post page, the About page)
  * gets it fully server-rendered: only the already-sanitized element tree
  * crosses to the browser, never the raw `body` string. A link written as
- * `[caption](photo:N)` (1-based, matching the numbered order shown in the
- * admin Photos section) renders with a `data-photo-index` marker and a
+ * `[caption](photo:<media id>)` renders with a `data-photo-index` marker and a
  * CSS-only (no JS) hover preview instead of a real navigating anchor;
  * actually opening the lightbox on click/Enter is wired up by a click
  * listener a level up (see components/PhotoLinkBridge.tsx) rather than an
@@ -99,8 +97,6 @@ export default function SanitizedMarkdown({
   );
 }
 
-const PHOTO_LINK_PATTERN = /^photo:(\d+)$/;
-
 function PhotoLink({
   href,
   children,
@@ -110,19 +106,18 @@ function PhotoLink({
   children?: React.ReactNode;
   media: MarkdownMedia[];
 }) {
-  const match = href?.match(PHOTO_LINK_PATTERN);
-  const index = match ? Number(match[1]) - 1 : -1;
+  const resolved = resolvePhotoLink(href, media);
+  const index = resolved.kind === "found" ? resolved.index : -1;
   const item = index >= 0 ? media[index] : undefined;
 
-  if (match && !item) {
-    // Looks like a photo reference (photo:N) but N doesn't resolve —
-    // typo'd, or written before that many photos/videos were added, or a
-    // reorder since shifted the numbers. Flagged visibly rather than
+  if (resolved.kind === "missing") {
+    // Looks like a photo reference but nothing matches — the photo was
+    // removed, or it's a typo'd legacy number. Flagged visibly rather than
     // silently rendered as a normal (broken, non-navigating) link, so the
     // author notices it instead of readers hitting a dead link.
     return (
       <span
-        title={`No photo number ${index + 1} (only ${media.length} item${media.length === 1 ? "" : "s"} here)`}
+        title={resolved.description}
         className="text-red-600 underline decoration-dashed decoration-red-600/60 underline-offset-2"
       >
         {children}

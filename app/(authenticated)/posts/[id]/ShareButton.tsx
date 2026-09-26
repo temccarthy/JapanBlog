@@ -7,7 +7,18 @@ import { ShareIcon } from "@/components/icons";
 
 const TOAST_DURATION_MS = 2500;
 
-export default function ShareButton({ fullWidth }: { fullWidth?: boolean } = {}) {
+export default function ShareButton({
+  fullWidth,
+  title,
+  label = "Share",
+}: {
+  fullWidth?: boolean;
+  // Passed to the native share sheet as the message title.
+  title?: string;
+  // "Copy preview link" on a draft: readers can't open it, so it shouldn't
+  // read as a way to share the post with them.
+  label?: string;
+} = {}) {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -17,6 +28,19 @@ export default function ShareButton({ fullWidth }: { fullWidth?: boolean } = {})
   }, [toast]);
 
   async function handleClick() {
+    // The phone's own share sheet (Messages, WhatsApp, Mail) is the path
+    // this site's short links are built for; copying is the fallback where
+    // it doesn't exist (most desktop browsers).
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title, url: window.location.href });
+        return;
+      } catch (err) {
+        // The reader closed the sheet: not an error, nothing to report.
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        // Anything else: fall through to copying.
+      }
+    }
     try {
       await navigator.clipboard.writeText(window.location.href);
       setToast("Link copied to clipboard");
@@ -32,10 +56,10 @@ export default function ShareButton({ fullWidth }: { fullWidth?: boolean } = {})
         variant="ghost"
         fullWidth={fullWidth}
         onClick={handleClick}
-        aria-label="Share"
+        aria-label={label}
       >
         <ShareIcon className="size-[18px]" />
-        <span className="hidden sm:inline">Share</span>
+        <span>{label}</span>
       </Button>
 
       <div

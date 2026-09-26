@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { formatDate } from "@/lib/format-date";
 import { getSession } from "@/lib/session";
 import { getPostMedia, getPostOrNotFound } from "@/lib/posts";
 import { getPostComments } from "@/lib/comments";
@@ -60,10 +61,7 @@ export default async function GalleryPage({
         title={gallery.title}
         publishedAtLabel={
           gallery.publishedAt
-            ? gallery.publishedAt.toLocaleString(undefined, {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })
+            ? formatDate(gallery.publishedAt)
             : null
         }
         galleryId={gallery.id}

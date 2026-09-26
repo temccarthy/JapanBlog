@@ -28,7 +28,7 @@ export default async function LoginPage({
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
       </div>
 
-      <div className="flex-1 flex items-center justify-center px-6 py-10 md:py-0">
+      <div className="md:flex-1 flex items-start md:items-center justify-center px-6 py-8 md:py-0">
         <div className="w-full max-w-sm">
           <div className="flex items-center gap-2 mb-1">
             <div className="w-9 h-9 rounded-2xl bg-brand-tint text-brand-dark flex items-center justify-center shrink-0">
@@ -36,8 +36,8 @@ export default async function LoginPage({
             </div>
             <h1 className="text-2xl font-extrabold">Tim goes to Japan!</h1>
           </div>
-          <p className="text-subtle mb-6 leading-snug">
-            Enter the password to see the latest posts.
+          <p className="text-subtle mb-6 leading-snug text-balance">
+            Enter the password to see Tim&apos;s latest adventures in Japan!
           </p>
           <LoginForm next={next ?? "/"} />
         </div>

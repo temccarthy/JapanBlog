@@ -34,7 +34,7 @@ export default async function EditPostPage({
   const noun = kind === "gallery" ? "gallery" : "post";
 
   return (
-    <main className="page-fade-in mx-auto max-w-lg md:max-w-3xl w-full px-4 md:px-6 py-8 md:py-12">
+    <main className="page-fade-in mx-auto max-w-lg md:max-w-3xl w-full px-4 md:px-6 pt-8 md:pt-12 pb-12">
       {post.title === "" && <DraftCleanupWatcher postId={post.id} />}
       <Link
         href="/admin"

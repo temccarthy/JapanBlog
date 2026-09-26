@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDate } from "@/lib/format-date";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import {
@@ -91,7 +92,7 @@ export default async function GalleriesPage({
                     {gallery.title}
                   </p>
                   <p className="text-sm text-subtle">
-                    {gallery.publishedAt?.toLocaleDateString()}
+                    {gallery.publishedAt && formatDate(gallery.publishedAt)}
                   </p>
                   {gallery.searchSnippet && parsedParams.q && (
                     <SearchSnippet snippet={gallery.searchSnippet} query={parsedParams.q} />

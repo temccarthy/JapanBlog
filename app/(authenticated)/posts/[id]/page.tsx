@@ -1,10 +1,17 @@
 import { notFound } from "next/navigation";
+import { formatDate } from "@/lib/format-date";
 import { getSession } from "@/lib/session";
-import { getPostLocations, getPostMedia, getPostOrNotFound } from "@/lib/posts";
+import {
+  getAdjacentPosts,
+  getPostLocations,
+  getPostMedia,
+  getPostOrNotFound,
+} from "@/lib/posts";
 import { getPostComments } from "@/lib/comments";
 import { publishPost } from "@/lib/actions/posts";
 import Button from "@/components/Button";
 import SanitizedMarkdown from "@/lib/sanitize";
+import AdjacentPosts from "@/components/AdjacentPosts";
 import PostContent from "./PostContent";
 
 export default async function PostPage({
@@ -39,7 +46,12 @@ export default async function PostPage({
   // Comments only exist on published posts (lib/actions/comments.ts
   // refuses to create one otherwise), so there's nothing to fetch for an
   // author's preview of a draft.
-  const postComments = isPublished ? await getPostComments(post.id) : [];
+  const [postComments, adjacent] = post.publishedAt
+    ? await Promise.all([
+        getPostComments(post.id),
+        getAdjacentPosts(post.id),
+      ])
+    : [[], { older: null, newer: null }];
 
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full">
@@ -62,10 +74,7 @@ export default async function PostPage({
         title={post.title}
         publishedAtLabel={
           post.publishedAt
-            ? post.publishedAt.toLocaleString(undefined, {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })
+            ? formatDate(post.publishedAt)
             : null
         }
         locations={locations}
@@ -75,6 +84,7 @@ export default async function PostPage({
         comments={postComments}
       >
         <SanitizedMarkdown body={post.body} media={postMedia} />
+        <AdjacentPosts older={adjacent.older} newer={adjacent.newer} />
       </PostContent>
     </main>
   );

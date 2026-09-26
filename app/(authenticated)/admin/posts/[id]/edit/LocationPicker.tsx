@@ -35,6 +35,8 @@ export interface LocationValue {
 
 interface SearchResult {
   display_name: string;
+  // Short English label from /api/geocode (see lib/geocode-label.ts).
+  label?: string;
   lat: string;
   lon: string;
 }
@@ -54,9 +56,9 @@ function positionKey(locations: LocationValue[]) {
 //
 // Interaction model: exactly one location is "selected" at a time
 // (highlighted on the map and in the list below). Clicking the map moves
-// the selected location — it never creates one — and a dedicated "Add
-// location" button is the only way to add a new one, appended and
-// auto-selected so the very next click places it. Search results and
+// the selected location, or adds one there when nothing is selected; the
+// "+ Add" button next to the search box adds one at the map's center and
+// selects it so the very next click places it. Search results and
 // saved-location picks set the selected location's position (or, with
 // nothing selected, add a new one) the same way.
 export default function LocationPicker({
@@ -134,7 +136,12 @@ export default function LocationPicker({
         if (!res.ok || token !== reverseGeocodeTokenRef.current) return;
         const data = await res.json();
         if (token !== reverseGeocodeTokenRef.current) return; // superseded
-        const label = typeof data.display_name === "string" ? data.display_name : "";
+        const label =
+          typeof data.label === "string" && data.label
+            ? data.label
+            : typeof data.display_name === "string"
+              ? data.display_name
+              : "";
         if (!label) return;
         const current = valueRef.current;
         const entry = current[index];
@@ -191,6 +198,15 @@ export default function LocationPicker({
     const newIndex = current.length;
     onChangeRef.current([...current, { latitude: lat, longitude: lng, label }]);
     setSelectedIndex(newIndex);
+  }
+
+  // Appends a location at an exact point (a tap on the map with nothing
+  // selected), selects it, and auto-fills its label from the point.
+  function addLocationAt(lat: number, lng: number) {
+    const newIndex = valueRef.current.length;
+    onChangeRef.current([...valueRef.current, { latitude: lat, longitude: lng, label: "" }]);
+    setSelectedIndex(newIndex);
+    fillLabelIfEmpty(newIndex, lat, lng);
   }
 
   // Appends a brand new, unplaced-but-somewhere location at the map's
@@ -287,13 +303,15 @@ export default function LocationPicker({
       map.addControl(new NavigationControl({ showCompass: false }), "top-right");
       mapRef.current = map;
 
-      // A plain map click only ever moves whichever location is
-      // currently selected — it never creates one. With nothing
-      // selected, a click does nothing (the "Add location" button below
-      // is the only way to add).
+      // A map click moves whichever location is selected; with nothing
+      // selected it drops a new one right there (and selects it, so the
+      // next click adjusts it).
       map.on("click", (e) => {
         const index = selectedIndexRef.current;
-        if (index === null || !valueRef.current[index]) return;
+        if (index === null || !valueRef.current[index]) {
+          addLocationAt(e.lngLat.lat, e.lngLat.lng);
+          return;
+        }
         moveLocationTo(index, e.lngLat.lat, e.lngLat.lng);
       });
 
@@ -385,14 +403,15 @@ export default function LocationPicker({
     const lat = Number(result.lat);
     const lng = Number(result.lon);
     mapRef.current?.flyTo({ center: [lng, lat], zoom: PIN_ZOOM });
-    placeNamedPick(lat, lng, result.display_name);
+    placeNamedPick(lat, lng, result.label || result.display_name);
     setSearchOpen(false);
     setSearchInput("");
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative">
+      <div className="flex items-start gap-2">
+      <div className="relative flex-1 min-w-0">
         <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-subtle" />
         <input
           type="text"
@@ -424,12 +443,16 @@ export default function LocationPicker({
                   onClick={() => pickSearchResult(result)}
                   className="w-full text-left px-3 py-2 text-sm hover:bg-hover"
                 >
-                  {result.display_name}
+                  {result.label || result.display_name}
                 </button>
               </li>
             ))}
           </ul>
         )}
+      </div>
+        <Button type="button" variant="ghost" onClick={handleAddLocation} className="shrink-0">
+          + Add
+        </Button>
       </div>
 
       {savedLocations.length > 0 && (
@@ -463,18 +486,13 @@ export default function LocationPicker({
         // this comment. 0.75rem matches rounded-xl.
         className="h-52 md:h-80 w-full rounded-xl border-2 border-line overflow-hidden [clip-path:inset(0_round_0.75rem)]"
       />
-      {selectedIndex !== null && (
-        <p className="text-xs text-subtle">
-          Click the map to move the selected location, or drag its pin.
-        </p>
-      )}
+      <p className="text-xs text-subtle">
+        {selectedIndex !== null
+          ? "Tap the map to move the selected location, or drag its pin."
+          : "Tap the map to add a location, or search for a place above."}
+      </p>
 
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-bold text-subtle">Locations</span>
-        <Button type="button" size="sm" variant="ghost" onClick={handleAddLocation}>
-          + Add location
-        </Button>
-      </div>
+      <span className="text-sm font-bold text-subtle">Locations</span>
 
       {value.length > 0 ? (
         <ul className="flex flex-col gap-2">
@@ -546,7 +564,7 @@ export default function LocationPicker({
         </ul>
       ) : (
         <p className="text-sm text-subtle">
-          Click &quot;Add location&quot; to attach a place to this post.
+          No locations yet. Tap the map or search for a place to add one.
         </p>
       )}
     </div>

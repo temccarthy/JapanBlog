@@ -4,6 +4,7 @@ import {
   createDraftContent,
   saveOrPublishContent,
   publishContent,
+  unpublishContent,
   deleteContent,
   type SaveContentState,
 } from "@/lib/actions/content";
@@ -16,6 +17,10 @@ export async function createDraftGallery() {
 
 export async function publishGallery(id: string) {
   return publishContent("gallery", id);
+}
+
+export async function unpublishGallery(id: string) {
+  return unpublishContent("gallery", id);
 }
 
 export async function saveOrPublishGallery(

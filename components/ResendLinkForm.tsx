@@ -25,7 +25,7 @@ export default function ResendLinkForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
-      <label className="flex items-center gap-3 rounded-xl border-2 border-line px-4 py-3">
+      <label className="flex items-center gap-3 rounded-xl border-2 border-line focus-within:border-brand px-4 py-3">
         <span className="sr-only">Email</span>
         <input
           type="email"

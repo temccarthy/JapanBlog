@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTimeJapan, formatRelative } from "@/lib/format-date";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteComment, markCommentUnread } from "@/lib/actions/comments";
@@ -72,11 +73,13 @@ function CommentRow({
           )}
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          <time className="text-xs text-subtle">
-            {comment.createdAt.toLocaleString(undefined, {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
+          <time
+            className="text-xs text-subtle"
+            dateTime={comment.createdAt.toISOString()}
+            title={formatDateTimeJapan(comment.createdAt)}
+            suppressHydrationWarning
+          >
+            {formatRelative(comment.createdAt)}
           </time>
           {canMarkUnread && (
             <button
@@ -201,7 +204,7 @@ export default function Comments({
         {totalCount === 0 ? "Comments" : `Comments (${totalCount})`}
       </h2>
       <p className="text-xs text-subtle mb-4">
-        Only the blog author can delete comments.
+        Anyone with the password can see comments.
       </p>
 
       {totalCount === 0 && (

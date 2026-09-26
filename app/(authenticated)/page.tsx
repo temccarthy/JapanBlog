@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDate } from "@/lib/format-date";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import {
@@ -15,6 +16,7 @@ import TimelineControls from "@/components/TimelineControls";
 import Pagination from "@/components/Pagination";
 import SearchSnippet from "@/components/SearchSnippet";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
+import { excerptFromMarkdown } from "@/lib/email-excerpt";
 import { MapPinIcon } from "@/components/icons";
 
 // Without a dynamic API (cookies/headers), Next statically prerenders this
@@ -50,7 +52,12 @@ export default async function TimelinePage({
     getPrimaryLocationsByPost(postIds),
   ]);
 
-  const [featured, ...rest] = publishedPosts;
+  // Search results are scanned, not admired: no hero, every match is a list
+  // card with its snippet in normal text.
+  const isSearch = Boolean(parsedParams.q);
+  const featured = isSearch ? undefined : publishedPosts[0];
+  const rest = isSearch ? publishedPosts : publishedPosts.slice(1);
+  const featuredMedia = featured ? representativeMediaByPost.get(featured.id) : undefined;
 
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
@@ -64,13 +71,44 @@ export default async function TimelinePage({
         </p>
       )}
 
-      {featured && (
+      {featured && !featuredMedia && (
+        // A text-only post: a compact card sized to its text, not a big
+        // empty gradient that reads like a photo that failed to load.
+        <Link
+          href={`/posts/${featured.id}`}
+          className="block bg-white border border-line rounded-2xl p-5 md:p-7 mb-6 transition-colors hover:bg-hover"
+        >
+          {featured.publishedAt && (
+            <p className="text-sm font-semibold text-subtle mb-1">
+              {formatDate(featured.publishedAt)}
+            </p>
+          )}
+          {primaryLocationByPost.get(featured.id) && (
+            <p className="flex items-center gap-1 text-sm font-semibold text-subtle mb-1 min-w-0">
+              <MapPinIcon className="size-3.5 shrink-0" />
+              <span className="truncate">
+                {primaryLocationByPost.get(featured.id)!.locationLabel}
+              </span>
+            </p>
+          )}
+          <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
+            {featured.title}
+          </h1>
+          {excerptFromMarkdown(featured.body, 160) && (
+            <p className="mt-2 text-subtle line-clamp-2">
+              {excerptFromMarkdown(featured.body, 160)}
+            </p>
+          )}
+        </Link>
+      )}
+
+      {featured && featuredMedia && (
         <Link
           href={`/posts/${featured.id}`}
           className="group relative block h-56 md:h-80 rounded-2xl overflow-hidden mb-6"
         >
           {(() => {
-            const media = representativeMediaByPost.get(featured.id);
+            const media = featuredMedia;
             if (media?.type === "photo") {
               return (
                 <PostImage
@@ -100,16 +138,18 @@ export default async function TimelinePage({
           <div className="absolute inset-x-0 bottom-0 p-5 md:p-7 text-white">
             {featured.publishedAt && (
               <p className="text-sm font-semibold opacity-90 mb-1">
-                {featured.publishedAt.toLocaleDateString()}
+                {formatDate(featured.publishedAt)}
               </p>
             )}
             {primaryLocationByPost.get(featured.id) && (
-              <p className="flex items-center gap-1 text-sm font-semibold opacity-90 mb-1">
+              <p className="flex items-center gap-1 text-sm font-semibold opacity-90 mb-1 min-w-0">
                 <MapPinIcon className="size-3.5 shrink-0" />
-                {primaryLocationByPost.get(featured.id)!.locationLabel}
+                <span className="truncate">
+                  {primaryLocationByPost.get(featured.id)!.locationLabel}
+                </span>
               </p>
             )}
-            <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
+            <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
               {featured.title}
             </h1>
             {featured.searchSnippet && parsedParams.q && (
@@ -150,7 +190,7 @@ export default async function TimelinePage({
                   <div className="min-w-0">
                     <p className="font-bold leading-snug truncate">{post.title}</p>
                     <p className="text-sm text-subtle">
-                      {post.publishedAt?.toLocaleDateString()}
+                      {post.publishedAt && formatDate(post.publishedAt)}
                     </p>
                     {primaryLocationByPost.get(post.id) && (
                       <p className="flex items-center gap-1 text-sm text-subtle truncate">

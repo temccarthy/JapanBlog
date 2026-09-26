@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { photos, postLocations, postMedia, posts, videos } from "@/lib/db/schema";
@@ -165,6 +165,65 @@ export async function getPostMedia(postId: string): Promise<MediaItem[]> {
     .orderBy(asc(postMedia.position));
 
   return rows.map(toMediaItem).filter((item) => item !== null);
+}
+
+export type AdjacentPost = {
+  id: string;
+  title: string;
+  media: MediaItem | null;
+};
+
+// The published posts on either side of `post` in the timeline's default
+// (newest-first) order, for the "Older / Newer" links at the end of a post.
+// Same ordering as getTimelinePosts (publishedAt, then id as the tie-break)
+// so "older" always means "the next one down the home page".
+//
+// The comparison is against the post's own stored publishedAt (a subquery),
+// not a Date passed in from JS: Postgres keeps microseconds and a JS Date
+// only milliseconds, so the truncated value made the post itself compare as
+// "newer" than itself.
+export async function getAdjacentPosts(postId: string): Promise<{
+  older: AdjacentPost | null;
+  newer: AdjacentPost | null;
+}> {
+  const published = and(eq(posts.kind, "post"), isNotNull(posts.publishedAt), ne(posts.id, postId));
+  const current = sql`(select ${posts.publishedAt} from ${posts} where ${posts.id} = ${postId})`;
+  const [[older], [newer]] = await Promise.all([
+    db
+      .select({ id: posts.id, title: posts.title })
+      .from(posts)
+      .where(
+        and(
+          published,
+          or(
+            sql`${posts.publishedAt} < ${current}`,
+            and(sql`${posts.publishedAt} = ${current}`, gt(posts.id, postId)),
+          ),
+        ),
+      )
+      .orderBy(desc(posts.publishedAt), asc(posts.id))
+      .limit(1),
+    db
+      .select({ id: posts.id, title: posts.title })
+      .from(posts)
+      .where(
+        and(
+          published,
+          or(
+            sql`${posts.publishedAt} > ${current}`,
+            and(sql`${posts.publishedAt} = ${current}`, lt(posts.id, postId)),
+          ),
+        ),
+      )
+      .orderBy(asc(posts.publishedAt), desc(posts.id))
+      .limit(1),
+  ]);
+
+  const ids = [older?.id, newer?.id].filter((id): id is string => !!id);
+  const { mediaByPost } = await getRepresentativeMediaByPost(ids);
+  const withMedia = (row: { id: string; title: string } | undefined) =>
+    row ? { ...row, media: mediaByPost.get(row.id) ?? null } : null;
+  return { older: withMedia(older), newer: withMedia(newer) };
 }
 
 // One query for every listed post's media, ordered by position — the
