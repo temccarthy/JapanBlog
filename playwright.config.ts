@@ -47,6 +47,9 @@ export default defineConfig({
       // production secrets) entirely, so these are the only values in
       // play for this server instance.
       NODE_ENV: "test",
+      // Unlocks the always-throwing app/(authenticated)/e2e-throw page
+      // used by error-page.spec.ts.
+      E2E_ENABLE_THROW_PAGE: "1",
       DATABASE_URL: E2E_DATABASE_URL,
       // Own distDir (see next.config.ts) so this can run even if a plain
       // `npm run dev` is already up on port 3000 — Next's one-dev-server-
