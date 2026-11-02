@@ -89,6 +89,14 @@ export async function runReaderDigestIfDue(now: Date): Promise<void> {
         gt(posts.publishedAt, since),
         eq(posts.skipNotification, false),
         isNotNull(posts.publishedAt),
+        // A scheduled item that was moved back to drafts gets a fresh
+        // publishedAt, which lands in this window even though weekly
+        // subscribers already heard about it. Only include it if its first
+        // publish was also inside the window (013-scheduled-posts/plan.md §6).
+        or(
+          isNull(posts.originalPublishedAt),
+          gt(posts.originalPublishedAt, since),
+        ),
       ),
     );
   if (recentPosts.length === 0) return;
