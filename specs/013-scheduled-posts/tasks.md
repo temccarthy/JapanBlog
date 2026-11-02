@@ -74,24 +74,24 @@ Depends on Phases 1 and 3.
 
 Depends on Phase 4.
 
-- [ ] T017 [P] `lib/format-date.ts` and `components/ScheduledLabel.tsx` —
+- [x] T017 [P] `lib/format-date.ts` and `components/ScheduledLabel.tsx` —
       `formatScheduledTime`, then the label in the device's zone via
       `useSyncExternalStore` with a plain "Scheduled" server snapshot, plus
       the overdue "going out shortly" state (plan §8).
-- [ ] T018 [P] `components/ScheduleDialog.tsx` — native `<dialog>` with
+- [x] T018 [P] `components/ScheduleDialog.tsx` — native `<dialog>` with
       `datetime-local`, the zone line, the hidden `scheduledAt` moment, a JS
       check on confirm (no `required` or `min`), and the "Reschedule" and
       "Cancel schedule" states (plan §8).
-- [ ] T019 `app/(authenticated)/admin/posts/[id]/edit/` — `EditPostForm`
+- [x] T019 `app/(authenticated)/admin/posts/[id]/edit/` — `EditPostForm`
       gets the split button, the `intent=schedule` submit, `pendingIntent`,
       Cancel via `formAction`, and the time in the bar on both widths;
       `page.tsx` and `EditPostClient` pass `scheduledAt` down. Check that Save
       and autosave still work with the closed dialog in the form (plan §8).
-- [ ] T020 `app/(authenticated)/admin/page.tsx` — a small client component
+- [x] T020 `app/(authenticated)/admin/page.tsx` — a small client component
       for Publish, the arrow and the dialog, with `useActionState` for inline
       errors and no redirect. The "Draft" line becomes `ScheduledLabel`
       (plan §8).
-- [ ] T021 [P] `app/(authenticated)/posts/[id]/page.tsx` and
+- [x] T021 [P] `app/(authenticated)/posts/[id]/page.tsx` and
       `galleries/[id]/page.tsx` — add `ScheduledLabel` to the author's preview
       banner (plan §8).
 

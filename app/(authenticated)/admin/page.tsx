@@ -4,15 +4,15 @@ import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
-import { publishPost } from "@/lib/actions/posts";
-import { publishGallery } from "@/lib/actions/galleries";
 import {
   getPrimaryLocationsByPost,
   getRepresentativeMediaByPost,
 } from "@/lib/posts";
 import { getCommentCountsByPost } from "@/lib/comments";
 import { cn } from "@/lib/cn";
-import Button, { buttonClasses } from "@/components/Button";
+import { buttonClasses } from "@/components/Button";
+import PublishControls from "@/components/PublishControls";
+import ScheduledLabel from "@/components/ScheduledLabel";
 import NewPostButton from "@/components/NewPostButton";
 import DeletePostButton from "@/components/DeletePostButton";
 import OverflowMenu from "@/components/OverflowMenu";
@@ -39,7 +39,6 @@ export default async function AdminPage({
     params.status === "draft" || params.status === "published" ? params.status : null;
   const noun = kind === "gallery" ? "gallery" : "post";
   const pluralNoun = kind === "gallery" ? "galleries" : "posts";
-  const publishAction = kind === "gallery" ? publishGallery : publishPost;
 
   const allPosts = await db
     .select()
@@ -196,7 +195,9 @@ export default async function AdminPage({
                 <p className="text-sm text-subtle">
                   {post.publishedAt
                     ? `Published ${formatDate(post.publishedAt)}`
-                    : "Draft"}
+                    : post.scheduledAt
+                      ? <ScheduledLabel scheduledAt={post.scheduledAt} />
+                      : "Draft"}
                 </p>
                 {/* A gallery never has a location (008-post-locations/
                     plan.md §1 — locations are a post-only concept), so
@@ -224,11 +225,11 @@ export default async function AdminPage({
                   refuses server-side (WHERE title != ''), so this is a
                   display-layer convenience, not the actual guard. */}
               {!post.publishedAt && post.title !== "" && (
-                <form action={publishAction.bind(null, post.id)}>
-                  <Button type="submit" size="sm">
-                    Publish
-                  </Button>
-                </form>
+                <PublishControls
+                  kind={kind}
+                  postId={post.id}
+                  scheduledAt={post.scheduledAt}
+                />
               )}
               {/* Gated on a title existing for the same reason Publish is
                   above — an empty draft has nothing to preview or edit

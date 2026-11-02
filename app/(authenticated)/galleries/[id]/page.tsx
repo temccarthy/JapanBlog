@@ -5,6 +5,7 @@ import { getPostMedia, getPostOrNotFound } from "@/lib/posts";
 import { getPostComments } from "@/lib/comments";
 import { publishGallery } from "@/lib/actions/galleries";
 import Button from "@/components/Button";
+import ScheduledLabel from "@/components/ScheduledLabel";
 import SanitizedMarkdown from "@/lib/sanitize";
 import GalleryContent from "./GalleryContent";
 
@@ -45,7 +46,14 @@ export default async function GalleryPage({
     <main className="page-fade-in mx-auto max-w-6xl w-full">
       {!isPublished && (
         <div className="mx-4 md:mx-6 mt-4 rounded-xl px-4 py-2.5 bg-butter/40 text-[#7a4a00] flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-sm font-semibold">Preview — not yet published.</p>
+          <div>
+            <p className="text-sm font-semibold">Preview — not yet published.</p>
+            {session.role === "author" && gallery.scheduledAt && (
+              <p className="text-sm">
+                <ScheduledLabel scheduledAt={gallery.scheduledAt} />
+              </p>
+            )}
+          </div>
           {session.role === "author" && gallery.title !== "" && (
             <form action={publishGallery.bind(null, gallery.id)}>
               <Button type="submit" size="sm">

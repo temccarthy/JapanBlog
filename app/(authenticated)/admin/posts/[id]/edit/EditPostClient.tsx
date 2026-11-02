@@ -29,6 +29,7 @@ export default function EditPostClient({
   title,
   body,
   publishedAt,
+  scheduledAt,
   skipNotification,
   media: initialMedia,
   locations: initialLocations,
@@ -39,6 +40,7 @@ export default function EditPostClient({
   title: string;
   body: string;
   publishedAt: Date | null;
+  scheduledAt: Date | null;
   skipNotification: boolean;
   media: MediaItem[];
   locations: ParsedLocation[];
@@ -63,6 +65,7 @@ export default function EditPostClient({
         title={title}
         body={body}
         publishedAt={publishedAt}
+        scheduledAt={scheduledAt}
         skipNotification={skipNotification}
         media={media}
         locations={locations}

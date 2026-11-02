@@ -14,11 +14,22 @@ import {
   type Ref,
 } from "react";
 import { flushSync } from "react-dom";
-import { saveOrPublishPost, unpublishPost, type SavePostState } from "@/lib/actions/posts";
-import { saveOrPublishGallery, unpublishGallery } from "@/lib/actions/galleries";
+import {
+  saveOrPublishPost,
+  unpublishPost,
+  cancelPostSchedule,
+  type SavePostState,
+} from "@/lib/actions/posts";
+import {
+  saveOrPublishGallery,
+  unpublishGallery,
+  cancelGallerySchedule,
+} from "@/lib/actions/galleries";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 import { useKeyboardLikelyOpen } from "@/lib/useKeyboardLikelyOpen";
 import Button from "@/components/Button";
+import ScheduleDialog from "@/components/ScheduleDialog";
+import ScheduledLabel from "@/components/ScheduledLabel";
 import FormError from "@/components/FormError";
 import SanitizedMarkdown, { type MarkdownMedia } from "@/lib/sanitize";
 import { cn } from "@/lib/cn";
@@ -75,6 +86,7 @@ export default function EditPostForm({
   title,
   body,
   publishedAt,
+  scheduledAt,
   skipNotification,
   media,
   locations,
@@ -85,6 +97,7 @@ export default function EditPostForm({
   title: string;
   body: string;
   publishedAt: Date | null;
+  scheduledAt: Date | null;
   skipNotification: boolean;
   media: MarkdownMedia[];
   locations: LocationValue[];
@@ -94,13 +107,17 @@ export default function EditPostForm({
     null,
     postId,
   );
+  const cancelSchedule = (kind === "gallery" ? cancelGallerySchedule : cancelPostSchedule).bind(
+    null,
+    postId,
+  );
   const unpublish = (kind === "gallery" ? unpublishGallery : unpublishPost).bind(null, postId);
   const keyboardLikelyOpen = useKeyboardLikelyOpen();
 
   const [state, formAction, pending] = useActionState(boundSaveOrPublish, initialState);
   // pending is shared across both buttons (one action, one transition); this
   // tracks which one was clicked so only that button's label changes.
-  const [pendingIntent, setPendingIntent] = useState<"save" | "publish" | null>(null);
+  const [pendingIntent, setPendingIntent] = useState<"save" | "publish" | "schedule" | null>(null);
 
   const [titleValue, setTitleValue] = useState(title);
   const [bodyValue, setBodyValue] = useState(() => normalizeNewlines(body));
@@ -182,6 +199,22 @@ export default function EditPostForm({
     },
     [formAction],
   );
+
+  // The schedule dialog's confirm. Submits the same form as Save and Publish
+  // (so whatever is typed gets saved first) with intent=schedule; the moment
+  // is added here rather than as a form field so Save and autosave never
+  // carry it.
+  function submitSchedule(iso: string) {
+    const form = formRef.current;
+    if (!form || pendingRef.current) return;
+    const formData = new FormData(form);
+    formData.set("intent", "schedule");
+    formData.set("scheduledAt", iso);
+    setPendingIntent("schedule");
+    startTransition(() => {
+      formAction(formData);
+    });
+  }
 
   useEffect(() => {
     const interval = setInterval(() => submitSave({ requireDirty: true }), AUTOSAVE_INTERVAL_MS);
@@ -492,6 +525,11 @@ export default function EditPostForm({
       >
         <div className="mx-auto max-w-lg md:max-w-3xl px-4 md:px-6 py-3 flex flex-col gap-2">
           <FormError message={state.error} />
+          {scheduledAt && !isPublished && (
+            <p className="text-sm font-semibold text-subtle">
+              <ScheduledLabel scheduledAt={scheduledAt} />
+            </p>
+          )}
           <div className="flex items-center gap-2">
             {/* Distinct from the button labels (which only reflect a click
                 on that specific button): this reflects the background
@@ -523,16 +561,29 @@ export default function EditPostForm({
               {pending && pendingIntent === "save" ? "Saving…" : "Save"}
             </Button>
             {!isPublished && (
-              <Button
-                type="submit"
-                name="intent"
-                value="publish"
-                size="sm"
-                disabled={pending}
-                onClick={() => setPendingIntent("publish")}
-              >
-                {pending && pendingIntent === "publish" ? "Publishing…" : "Publish"}
-              </Button>
+              <div className="inline-flex items-center gap-px">
+                <Button
+                  type="submit"
+                  name="intent"
+                  value="publish"
+                  size="sm"
+                  className="rounded-r-none"
+                  disabled={pending}
+                  onClick={() => setPendingIntent("publish")}
+                >
+                  {pending && pendingIntent === "publish" ? "Publishing…" : "Publish"}
+                </Button>
+                <ScheduleDialog
+                  scheduledAt={scheduledAt}
+                  disabled={pending || titleValue.trim() === ""}
+                  onSchedule={submitSchedule}
+                  onCancelSchedule={() =>
+                    startTransition(async () => {
+                      await cancelSchedule();
+                    })
+                  }
+                />
+              </div>
             )}
             {isPublished && (
               <OverflowMenu label="More actions" openUp>

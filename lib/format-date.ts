@@ -35,3 +35,17 @@ export function formatRelative(date: Date, now: Date = new Date()): string {
   if (hours < 48) return "Yesterday";
   return formatDate(date);
 }
+
+// A scheduled time, in the viewer's own zone (the one place this site doesn't
+// pin to Japan time: the author picks a time on their own clock, and the
+// server can't know which zone that is). Client-only for that reason; see
+// components/ScheduledLabel.tsx.
+const scheduledFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZoneName: "short",
+});
+
+export function formatScheduledTime(date: Date): string {
+  return scheduledFormatter.format(date);
+}
