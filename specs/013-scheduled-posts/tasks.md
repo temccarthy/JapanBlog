@@ -53,21 +53,21 @@ Depends on Phase 2.
 
 Depends on Phases 1 and 3.
 
-- [ ] T012 [P] `lib/schedule-time.ts` — `parseScheduledAt` with its two
+- [x] T012 [P] `lib/schedule-time.ts` — `parseScheduledAt` with its two
       messages (plan §7).
-- [ ] T013 [P] `tests/unit/schedule-time.test.ts` — a future moment, a past
+- [x] T013 [P] `tests/unit/schedule-time.test.ts` — a future moment, a past
       one, exactly now, empty, garbage, and an offset string resolving to the
       right moment (plan §11).
-- [ ] T014 `lib/actions/content.ts` — the private schedule helper: the guarded
+- [x] T014 `lib/actions/content.ts` — the private schedule helper: the guarded
       `UPDATE`, a re-read on zero rows for the right message, and on an arming
       failure clearing `scheduled_at` and returning the retry message. A
       failed reschedule says the old time was cleared too (plan §7).
-- [ ] T015 `lib/actions/content.ts` — the `"schedule"` intent on
+- [x] T015 `lib/actions/content.ts` — the `"schedule"` intent on
       `saveOrPublishContent`, with `parseScheduledAt` running before any
       write; new `scheduleContent` and `cancelSchedule`; `scheduledAt: null`
       on `publishContent` and the publish branch. All call `requireAuthor()`
       (plan §7).
-- [ ] T016 `lib/actions/posts.ts` and `lib/actions/galleries.ts` — the usual
+- [x] T016 `lib/actions/posts.ts` and `lib/actions/galleries.ts` — the usual
       one-line wrappers (plan §7).
 
 ## Phase 5: UI

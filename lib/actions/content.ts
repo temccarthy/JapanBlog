@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, rawSql } from "@/lib/db";
@@ -8,6 +8,8 @@ import { postMedia, posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import { claimNotificationAndSend, revalidateContentPaths } from "@/lib/publishing";
 import { parseLocationList } from "@/lib/location";
+import { parseScheduledAt } from "@/lib/schedule-time";
+import { armPublishTimer, MAX_ARM_AHEAD_MS } from "@/lib/schedule-timer";
 import { derefPhotos, derefVideos } from "@/lib/actions/media-refs";
 
 // Shared core behind lib/actions/posts.ts and lib/actions/galleries.ts —
@@ -115,11 +117,98 @@ export async function publishContent(kind: ContentKind, id: string) {
     .update(posts)
     .set({
       publishedAt: sql`coalesce(${posts.publishedAt}, ${posts.originalPublishedAt}, now())`,
+      // Publishing now overrides any pending schedule
+      // (013-scheduled-posts/plan.md §2).
+      scheduledAt: null,
       updatedAt: new Date(),
     })
     .where(and(eq(posts.id, id), ne(posts.title, "")));
 
   await claimNotificationAndSend(id, kind);
+
+  revalidateContentPaths(id, kind);
+}
+
+// Sets the draft's schedule and arms its timer; shared by the edit form's
+// "schedule" intent and scheduleContent (013-scheduled-posts/plan.md §7).
+// The title guard lives in the WHERE for the same reason as in publishContent.
+async function applySchedule(
+  kind: ContentKind,
+  id: string,
+  at: Date,
+): Promise<{ error?: string }> {
+  const [before] = await db
+    .select({ scheduledAt: posts.scheduledAt })
+    .from(posts)
+    .where(eq(posts.id, id));
+
+  const updated = await db
+    .update(posts)
+    .set({ scheduledAt: at, updatedAt: new Date() })
+    .where(
+      and(eq(posts.id, id), isNull(posts.publishedAt), ne(posts.title, "")),
+    )
+    .returning({ id: posts.id });
+
+  if (updated.length === 0) {
+    if (!before) return { error: "This draft no longer exists." };
+    const [row] = await db
+      .select({ publishedAt: posts.publishedAt })
+      .from(posts)
+      .where(eq(posts.id, id));
+    if (row?.publishedAt) {
+      return { error: "This was already published, so it can't be scheduled." };
+    }
+    return { error: "Add a title before scheduling." };
+  }
+
+  // Beyond QStash's delay limit the daily sweep arms it later
+  // (schedule-timer.ts), so there's nothing to arm yet.
+  if (at.getTime() - Date.now() <= MAX_ARM_AHEAD_MS) {
+    try {
+      await armPublishTimer(at);
+    } catch (error) {
+      console.error(`Failed to arm publish timer for ${kind} ${id}:`, error);
+      // A schedule with no timer would quietly wait for the daily sweep, and
+      // the author is right here to retry, so undo it.
+      await db
+        .update(posts)
+        .set({ scheduledAt: null, updatedAt: new Date() })
+        .where(eq(posts.id, id));
+      revalidateContentPaths(id, kind);
+      return {
+        error: before?.scheduledAt
+          ? "Couldn't schedule this, and the earlier schedule was cleared too. Your draft is saved, try again."
+          : "Couldn't schedule this. Your draft is saved, try again.",
+      };
+    }
+  }
+
+  revalidateContentPaths(id, kind);
+  return {};
+}
+
+// For the admin list: schedules the draft as last saved.
+export async function scheduleContent(
+  kind: ContentKind,
+  id: string,
+  formData: FormData,
+): Promise<{ error?: string }> {
+  await requireAuthor();
+
+  const parsed = parseScheduledAt(formData.get("scheduledAt"), new Date());
+  if (!parsed.ok) return { error: parsed.error };
+
+  return applySchedule(kind, id, parsed.at);
+}
+
+export async function cancelSchedule(kind: ContentKind, id: string) {
+  await requireAuthor();
+
+  await db
+    .update(posts)
+    .set({ scheduledAt: null, updatedAt: new Date() })
+    .where(and(eq(posts.id, id), isNull(posts.publishedAt)));
 
   revalidateContentPaths(id, kind);
 }
@@ -178,7 +267,9 @@ export async function saveOrPublishContent(
   const title = formData.get("title");
   const rawBody = formData.get("body");
   const body = typeof rawBody === "string" ? rawBody : "";
-  const publish = formData.get("intent") === "publish";
+  const intent = formData.get("intent");
+  const publish = intent === "publish";
+  const schedule = intent === "schedule";
   const skipNotification = formData.get("skipNotification") === "1";
   if (typeof title !== "string" || title.trim().length === 0) {
     return { error: "Title is required." };
@@ -195,6 +286,14 @@ export async function saveOrPublishContent(
   }
   const { locations } = locationResult;
 
+  // Before any write, so a bad time saves nothing.
+  let scheduleAt: Date | null = null;
+  if (schedule) {
+    const parsed = parseScheduledAt(formData.get("scheduledAt"), new Date());
+    if (!parsed.ok) return { error: parsed.error };
+    scheduleAt = parsed.at;
+  }
+
   const updated = await db
     .update(posts)
     .set({
@@ -204,7 +303,10 @@ export async function saveOrPublishContent(
       // COALESCE: see publishContent — republishing (stale tab, double
       // click) must not reset an already-set publishedAt.
       ...(publish
-        ? { publishedAt: sql`coalesce(${posts.publishedAt}, ${posts.originalPublishedAt}, now())` }
+        ? {
+            publishedAt: sql`coalesce(${posts.publishedAt}, ${posts.originalPublishedAt}, now())`,
+            scheduledAt: null,
+          }
         : {}),
       updatedAt: new Date(),
     })
@@ -245,6 +347,20 @@ export async function saveOrPublishContent(
     // Publish is the "I'm done" action — landing on the published item
     // itself is more useful than staying on the edit form, unlike Save
     // (which the author uses mid-edit and expects to stay put for).
+    redirect(publicPath(kind, id));
+  }
+
+  if (scheduleAt) {
+    const scheduled = await applySchedule(kind, id, scheduleAt);
+    // The form itself did save, so report what was saved alongside the error.
+    if (scheduled.error) {
+      return {
+        error: scheduled.error,
+        savedTitle: trimmedTitle,
+        savedBody: body,
+      };
+    }
+    // Lands on the author-only preview, which confirms the schedule.
     redirect(publicPath(kind, id));
   }
 

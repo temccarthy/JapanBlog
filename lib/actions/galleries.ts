@@ -5,6 +5,8 @@ import {
   saveOrPublishContent,
   publishContent,
   unpublishContent,
+  scheduleContent,
+  cancelSchedule,
   deleteContent,
   type SaveContentState,
 } from "@/lib/actions/content";
@@ -33,4 +35,12 @@ export async function saveOrPublishGallery(
 
 export async function deleteGallery(id: string) {
   return deleteContent("gallery", id);
+}
+
+export async function scheduleGallery(id: string, formData: FormData) {
+  return scheduleContent("gallery", id, formData);
+}
+
+export async function cancelGallerySchedule(id: string) {
+  return cancelSchedule("gallery", id);
 }

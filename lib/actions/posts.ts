@@ -5,6 +5,8 @@ import {
   saveOrPublishContent,
   publishContent,
   unpublishContent,
+  scheduleContent,
+  cancelSchedule,
   deleteContent,
   deleteIfEmptyDraft as deleteIfEmptyDraftContent,
   type SaveContentState,
@@ -43,4 +45,12 @@ export async function saveOrPublishPost(
 
 export async function deletePost(id: string) {
   return deleteContent("post", id);
+}
+
+export async function schedulePost(id: string, formData: FormData) {
+  return scheduleContent("post", id, formData);
+}
+
+export async function cancelPostSchedule(id: string) {
+  return cancelSchedule("post", id);
 }
