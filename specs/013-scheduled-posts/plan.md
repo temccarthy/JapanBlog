@@ -287,8 +287,10 @@ immediately. A joined arrow button opens the dialog.
 - The confirm is a submit button with `name="intent" value="schedule"`, so it
   gets Publish's save-what's-typed behavior for free. `pendingIntent` gains
   `"schedule"`.
-- The author stays on the page, unlike Publish. The item is still a draft
-  being worked on, and the bar now shows when it goes out.
+- On success, scheduling or rescheduling redirects to the item's own page
+  (`publicPath`), as Publish does. For a draft that's the author-only preview;
+  readers still get a 404 there (§2). The redirect comes after the timer is
+  armed, so on any error the author stays on the form with the message showing.
 - Autosave and Save ignore `scheduledAt`, because they submit `intent=save`.
 - Cancel uses `formAction`, as "Move to drafts" does.
 - `edit/page.tsx` and `EditPostClient` pass `scheduledAt` down.
@@ -296,10 +298,18 @@ immediately. A joined arrow button opens the dialog.
   desktop and above the buttons on mobile, so it's never hidden behind
   `hidden sm:inline` the way "Published …" is.
 
+**Preview banner (`posts/[id]/page.tsx`, `galleries/[id]/page.tsx`):** this is
+where the author lands after scheduling, so it confirms the schedule. For a
+scheduled draft, "Preview — not yet published." gains the `ScheduledLabel`
+below, shown to the author only. Its existing Publish button still publishes
+now and clears the schedule (§7). Changing the schedule happens from the edit
+page or the admin list, as spec §5 says.
+
 **`admin/page.tsx`:** a small client component wraps Publish, the arrow and
 the dialog with `useActionState` so errors show inline. It stays gated on a
 non-empty title, like Publish, with the server refusing regardless. The
 "Draft" line becomes the label below, and row sort order is unchanged.
+Scheduling here stays on the list with no redirect, as the row's Publish does.
 
 **`components/ScheduledLabel.tsx`** renders `Scheduled Nov 7, 2026, 6:00 PM
 JST`, in the device's zone. `formatDate`'s Japan pinning exists to avoid
