@@ -21,6 +21,17 @@ import PostImage from "@/components/PostImage";
 import VideoStill from "@/components/VideoStill";
 import { FileIcon, ImageIcon, MailIcon, MapPinIcon } from "@/components/icons";
 
+// What the stat strip can filter the list to.
+const FILTERS = ["published", "draft", "images", "videos"] as const;
+type Filter = (typeof FILTERS)[number];
+const emptyMessage = (f: Filter, plural: string) =>
+  ({
+    published: `No published ${plural}.`,
+    draft: `No draft ${plural}.`,
+    images: `No ${plural} with images.`,
+    videos: `No ${plural} with videos.`,
+  })[f];
+
 export default async function AdminPage({
   searchParams,
 }: {
@@ -35,8 +46,7 @@ export default async function AdminPage({
   // this page for most often.
   const params = await searchParams;
   const kind = params.kind === "gallery" ? "gallery" : "post";
-  const status =
-    params.status === "draft" || params.status === "published" ? params.status : null;
+  const status = FILTERS.find((f) => f === params.status) ?? null;
   const noun = kind === "gallery" ? "gallery" : "post";
   const pluralNoun = kind === "gallery" ? "galleries" : "posts";
 
@@ -57,8 +67,8 @@ export default async function AdminPage({
       desc(posts.createdAt),
     );
 
-  // The tiles below always count the whole tab; the list is what the
-  // Published/Drafts tiles filter.
+  // The tiles below always count the whole tab; the list is what they
+  // filter.
   const publishedCount = allPosts.filter((p) => p.publishedAt !== null).length;
   const draftCount = allPosts.length - publishedCount;
 
@@ -73,9 +83,34 @@ export default async function AdminPage({
     .from(postMedia)
     .innerJoin(posts, eq(postMedia.postId, posts.id))
     .where(eq(posts.kind, kind));
-  const visiblePosts = status
-    ? allPosts.filter((p) => (status === "draft") === (p.publishedAt === null))
-    : allPosts;
+
+  // Which posts have at least one photo / video, for the Images and Videos
+  // filters.
+  const mediaRows = await db
+    .selectDistinct({
+      postId: postMedia.postId,
+      hasPhoto: sql<boolean>`${postMedia.photoId} is not null`,
+    })
+    .from(postMedia)
+    .innerJoin(posts, eq(postMedia.postId, posts.id))
+    .where(eq(posts.kind, kind));
+  const withPhotos = new Set(mediaRows.filter((r) => r.hasPhoto).map((r) => r.postId));
+  const withVideos = new Set(mediaRows.filter((r) => !r.hasPhoto).map((r) => r.postId));
+
+  const visiblePosts = allPosts.filter((p) => {
+    switch (status) {
+      case "published":
+        return p.publishedAt !== null;
+      case "draft":
+        return p.publishedAt === null;
+      case "images":
+        return withPhotos.has(p.id);
+      case "videos":
+        return withVideos.has(p.id);
+      default:
+        return true;
+    }
+  });
 
   const postIds = visiblePosts.map((post) => post.id);
   const [
@@ -88,7 +123,7 @@ export default async function AdminPage({
     getPrimaryLocationsByPost(postIds),
   ]);
 
-  const statusHref = (next: "draft" | "published" | null) =>
+  const statusHref = (next: Filter | null) =>
     `/admin?kind=${kind}${next && status !== next ? `&status=${next}` : ""}`;
 
   return (
@@ -133,13 +168,14 @@ export default async function AdminPage({
         <NewPostButton kind={kind} />
       </div>
 
-      {/* Published and Drafts filter the list (tap again to clear); Images
-          and Videos are plain counts. */}
+      {/* Tap a stat to filter the list to it; tap it again to clear. */}
       <div className="flex items-stretch overflow-hidden rounded-2xl border-2 border-line bg-white my-4 sm:max-w-lg">
         {(
           [
             { key: "published", label: "Published", count: publishedCount },
             { key: "draft", label: "Drafts", count: draftCount },
+            { key: "images", label: "Images", count: imageCount },
+            { key: "videos", label: "Videos", count: videoCount },
           ] as const
         ).map(({ key, label, count }) => (
           <Link
@@ -157,24 +193,11 @@ export default async function AdminPage({
             <p className="text-xs font-bold text-subtle">{label}</p>
           </Link>
         ))}
-        {(
-          [
-            { label: "Images", count: imageCount },
-            { label: "Videos", count: videoCount },
-          ] as const
-        ).map(({ label, count }) => (
-          <div key={label} className="flex-1 min-w-0 px-3 py-2 border-l-2 border-line">
-            <p className="font-mono text-lg font-extrabold text-brand-dark tabular-nums leading-tight">
-              {count}
-            </p>
-            <p className="text-xs font-bold text-subtle">{label}</p>
-          </div>
-        ))}
       </div>
 
       {visiblePosts.length === 0 && (
         <p className="text-subtle">
-          {status ? `No ${status === "draft" ? "drafts" : `published ${pluralNoun}`}.` : `No ${pluralNoun} yet.`}
+          {status ? emptyMessage(status, pluralNoun) : `No ${pluralNoun} yet.`}
         </p>
       )}
 
