@@ -41,12 +41,14 @@ export default function SubscribeForm() {
         />
       </label>
 
-      <FrequencyOption
-        value="immediate"
-        label="Email me for every post"
-        defaultChecked
-      />
-      <FrequencyOption value="weekly" label="Weekly digest" />
+      <div className="grid gap-3 md:grid-cols-2">
+        <FrequencyOption
+          value="immediate"
+          label="Email me for every post"
+          defaultChecked
+        />
+        <FrequencyOption value="weekly" label="Weekly digest" />
+      </div>
 
       <FormError message={state.error} />
 

@@ -26,22 +26,24 @@ export default function SubscriptionRow({
   const [state, formAction, pending] = useActionState(boundUpdate, initialState);
 
   return (
-    <li className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 px-4 py-3.5 border-b border-line last:border-b-0">
+    // Below sm the form is display:contents so its fields and the Delete
+    // form wrap together in this row: Save and Delete share the last line.
+    <li className="flex flex-wrap sm:flex-nowrap sm:items-center gap-2 sm:gap-4 px-4 py-3.5 border-b border-line last:border-b-0">
       <form
         action={formAction}
-        className="flex flex-1 flex-col sm:flex-row sm:items-center gap-2 min-w-0"
+        className="contents sm:flex sm:flex-1 sm:items-center sm:gap-2 sm:min-w-0"
       >
         <input
           type="email"
           name="email"
           defaultValue={email}
           required
-          className="flex-1 min-w-0 rounded-xl border-2 border-line px-3 py-1.5 outline-none focus:border-brand"
+          className="basis-full sm:basis-0 sm:flex-1 min-w-0 rounded-xl border-2 border-line px-3 py-1.5 outline-none focus:border-brand"
         />
         <select
           name="frequency"
           defaultValue={frequency}
-          className="sm:w-40 rounded-xl border-2 border-line px-3 py-1.5 outline-none focus:border-brand"
+          className="basis-full sm:basis-auto sm:w-40 rounded-xl border-2 border-line px-3 py-1.5 outline-none focus:border-brand"
         >
           <option value="immediate">Every post</option>
           <option value="weekly">Weekly digest</option>
@@ -49,16 +51,24 @@ export default function SubscriptionRow({
         <span
           className={
             confirmed
-              ? "rounded-full bg-mint/30 text-mint-ink text-xs font-bold shrink-0 sm:w-28 px-3 py-1 text-center"
-              : "rounded-full bg-brand-tint text-subtle text-xs font-bold shrink-0 sm:w-28 px-3 py-1 text-center"
+              ? "rounded-full bg-mint/30 text-mint-ink text-xs font-bold basis-full sm:basis-auto shrink-0 sm:w-28 px-3 py-1 text-center"
+              : "rounded-full bg-brand-tint text-subtle text-xs font-bold basis-full sm:basis-auto shrink-0 sm:w-28 px-3 py-1 text-center"
           }
         >
           {confirmed ? "Confirmed" : "Unconfirmed"}
         </span>
-        <Button type="submit" variant="ghost" size="sm" disabled={pending}>
+        <Button
+          type="submit"
+          variant="ghost"
+          size="sm"
+          disabled={pending}
+          className="flex-1 sm:flex-none"
+        >
           {pending ? "Saving…" : "Save"}
         </Button>
-        <FormError message={state.error} />
+        <div className="order-last basis-full sm:order-none sm:basis-auto empty:hidden">
+          <FormError message={state.error} />
+        </div>
       </form>
       <form action={adminDeleteSubscription.bind(null, id)}>
         <button

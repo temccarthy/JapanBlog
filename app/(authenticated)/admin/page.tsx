@@ -165,7 +165,13 @@ export default async function AdminPage({
         >
           <MailIcon className="size-5" />
         </Link>
-        <NewPostButton kind={kind} />
+        {/* A floating button on mobile, like the main posts page. */}
+        <div className="max-sm:hidden">
+          <NewPostButton kind={kind} />
+        </div>
+        <div className="sm:hidden">
+          <NewPostButton kind={kind} variant="fab" />
+        </div>
       </div>
 
       {/* Tap a stat to filter the list to it; tap it again to clear. */}
