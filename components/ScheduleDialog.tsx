@@ -129,9 +129,11 @@ export default function ScheduleDialog({
       >
         <div className="flex flex-col gap-3 p-5">
           <h2 ref={headingRef} tabIndex={-1} className="text-lg font-extrabold outline-none">
-            {scheduledAt ? "Reschedule a post" : "Schedule a post"}
+            {scheduledAt ? "Reschedule a Post" : "Schedule a Post"}
+            {zone && (
+              <span className="ml-2 text-sm font-semibold text-subtle">({zone})</span>
+            )}
           </h2>
-          {zone && <p className="-mt-2 text-xs text-subtle">{zone}</p>}
           {scheduledAt && (
             <p className="text-sm text-subtle font-semibold">
               <ScheduledLabel scheduledAt={scheduledAt} />
