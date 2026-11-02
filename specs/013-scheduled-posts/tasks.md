@@ -113,7 +113,7 @@ Depends on Phases 3 and 4.
 
 ## Phase 7: Verify + ship
 
-- [ ] T024 `npm test`, `npm run lint`, `npm run build` all green.
+- [x] T024 `npm test`, `npm run lint`, `npm run build` all green.
 - [ ] T025 Manual pass in a real browser against `scripts/run-e2e-dev.sh`, on
       phone and desktop viewports, with the route called by hand, covering
       every manual bullet in plan §11.

@@ -41,8 +41,13 @@ export function formatRelative(date: Date, now: Date = new Date()): string {
 // server can't know which zone that is). Client-only for that reason; see
 // components/ScheduledLabel.tsx.
 const scheduledFormatter = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "short",
+  // Spelled out because dateStyle/timeStyle can't be combined with
+  // timeZoneName.
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
   timeZoneName: "short",
 });
 
