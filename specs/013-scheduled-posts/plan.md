@@ -266,8 +266,10 @@ The arrow beside Publish opens a native `<dialog>` via `showModal()`.
 - The input is `<input type="datetime-local">`, which gets the phone's native
   wheel picker. It has `text-base` to avoid the iOS zoom noted in
   `EditPostForm`.
-- Below it, the zone: `Times are in Asia/Tokyo`, from
-  `Intl.DateTimeFormat().resolvedOptions().timeZone`.
+- Under the "Schedule a post" heading, the zone's short code in small type
+  (`JST`, `EST`), from `Intl.DateTimeFormat` with `timeZoneName: "short"`.
+  English only has short names for US zones, so it falls back to the Japanese
+  locale's name before accepting an offset like `GMT+9`.
 - On change, the local value is converted with `new Date(value).toISOString()`
   into a hidden `scheduledAt` field. This is the one place a local clock time
   becomes a moment, and it has to happen in the browser.

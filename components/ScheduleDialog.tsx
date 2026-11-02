@@ -13,6 +13,20 @@ function toLocalInputValue(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+// "JST", "EST" and the like. English only has short names for a few zones
+// (US ones); elsewhere it falls back to "GMT+9", and the Japanese locale
+// knows JST, so try that before accepting the offset form.
+function zoneAbbreviation(): string {
+  const short = (locale: string) =>
+    new Intl.DateTimeFormat(locale, { timeZoneName: "short" })
+      .formatToParts(new Date())
+      .find((part) => part.type === "timeZoneName")?.value ?? "";
+  const english = short("en-US");
+  if (!english.startsWith("GMT+") && !english.startsWith("GMT-")) return english;
+  const japanese = short("ja-JP");
+  return japanese.startsWith("GMT") ? english : japanese;
+}
+
 // The next quarter hour, so the default is always still in the future when
 // the author confirms it.
 function nextQuarterHour(): Date {
@@ -53,7 +67,7 @@ export default function ScheduleDialog({
 
   function open() {
     setError(undefined);
-    setZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    setZone(zoneAbbreviation());
     if (inputRef.current) {
       inputRef.current.value =
         draftRef.current ??
@@ -115,8 +129,9 @@ export default function ScheduleDialog({
       >
         <div className="flex flex-col gap-3 p-5">
           <h2 ref={headingRef} tabIndex={-1} className="text-lg font-extrabold outline-none">
-            {scheduledAt ? "Reschedule" : "Schedule"}
+            {scheduledAt ? "Reschedule a post" : "Schedule a post"}
           </h2>
+          {zone && <p className="-mt-2 text-xs text-subtle">{zone}</p>}
           {scheduledAt && (
             <p className="text-sm text-subtle font-semibold">
               <ScheduledLabel scheduledAt={scheduledAt} />
@@ -157,7 +172,6 @@ export default function ScheduleDialog({
               className="absolute inset-0 sm:hidden"
             />
           </div>
-          {zone && <p className="text-xs text-subtle">Times are in {zone}</p>}
           {error && (
             <p role="alert" className="text-sm font-semibold text-red-600">
               {error}
