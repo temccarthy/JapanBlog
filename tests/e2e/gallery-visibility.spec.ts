@@ -52,3 +52,22 @@ test.describe("010-galleries: gallery visibility", () => {
     expect(postUnderGalleries?.status()).toBe(404);
   });
 });
+
+test.describe("013-scheduled-posts: scheduled gallery visibility", () => {
+  test("a scheduled gallery is hidden from a reader on the list and by direct link", async ({
+    page,
+  }) => {
+    await resetDb();
+    const gallery = await createTestGallery({
+      title: "Scheduled gallery",
+      published: false,
+      scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    });
+
+    await loginAs(page, READER_PASSWORD, "/galleries");
+    await expect(page.getByText("Scheduled gallery")).not.toBeVisible();
+
+    const response = await page.goto(`/galleries/${gallery.id}`);
+    expect(response?.status()).toBe(404);
+  });
+});

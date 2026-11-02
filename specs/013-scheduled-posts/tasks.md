@@ -99,11 +99,11 @@ Depends on Phase 4.
 
 Depends on Phases 3 and 4.
 
-- [ ] T022 Give the test server a fixture `SCHEDULED_PUBLISH_SECRET`, in
+- [x] T022 Give the test server a fixture `SCHEDULED_PUBLISH_SECRET`, in
       `tests/e2e/fixtures.ts` and wherever Playwright's `webServer` and
       `scripts/run-e2e-dev.sh` set their env. Neither sets a cron secret
       today, and the route returns 500 without one.
-- [ ] T023 `tests/e2e/` — no secret and a wrong secret return 401 and publish
+- [x] T023 `tests/e2e/` — no secret and a wrong secret return 401 and publish
       nothing (`access-control.spec.ts`); a scheduled draft is hidden from a
       reader on the timeline and by direct link (`post-visibility.spec.ts`,
       `gallery-visibility.spec.ts`); two concurrent route calls publish a due

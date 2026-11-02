@@ -5,6 +5,7 @@ import {
   BASE_URL,
   PORT,
   READER_PASSWORD_HASH,
+  SCHEDULED_PUBLISH_SECRET,
   SESSION_SECRET,
 } from "./tests/e2e/fixtures";
 
@@ -59,6 +60,7 @@ export default defineConfig({
       READER_PASSWORD_HASH,
       AUTHOR_PASSWORD_HASH,
       SESSION_SECRET,
+      SCHEDULED_PUBLISH_SECRET,
     },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

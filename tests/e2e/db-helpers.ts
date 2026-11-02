@@ -52,6 +52,7 @@ export async function createTestPost(overrides: {
   title: string;
   body?: string;
   published?: boolean;
+  scheduledAt?: Date;
 }) {
   const [post] = await testDb
     .insert(schema.posts)
@@ -59,6 +60,7 @@ export async function createTestPost(overrides: {
       title: overrides.title,
       body: overrides.body ?? "",
       publishedAt: overrides.published === false ? null : new Date(),
+      scheduledAt: overrides.scheduledAt ?? null,
     })
     .returning();
   return post;
@@ -90,6 +92,7 @@ export async function createTestGallery(overrides: {
   title: string;
   body?: string;
   published?: boolean;
+  scheduledAt?: Date;
 }) {
   const [gallery] = await testDb
     .insert(schema.posts)
@@ -98,6 +101,7 @@ export async function createTestGallery(overrides: {
       body: overrides.body ?? "",
       kind: "gallery",
       publishedAt: overrides.published === false ? null : new Date(),
+      scheduledAt: overrides.scheduledAt ?? null,
     })
     .returning();
   return gallery;

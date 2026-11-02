@@ -36,3 +36,22 @@ test.describe("T051: unpublished post visibility", () => {
     ).toBeVisible();
   });
 });
+
+test.describe("013-scheduled-posts: scheduled draft visibility", () => {
+  test("a scheduled draft is hidden from a reader on the timeline and by direct link", async ({
+    page,
+  }) => {
+    await resetDb();
+    const post = await createTestPost({
+      title: "Scheduled and hidden",
+      published: false,
+      scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    });
+
+    await loginAs(page, READER_PASSWORD, "/");
+    await expect(page.getByText("Scheduled and hidden")).not.toBeVisible();
+
+    const response = await page.goto(`/posts/${post.id}`);
+    expect(response?.status()).toBe(404);
+  });
+});

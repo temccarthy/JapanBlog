@@ -10,5 +10,7 @@ export const AUTHOR_PASSWORD_HASH =
 export const SESSION_SECRET =
   "e2e-test-session-secret-not-real-just-a-fixture-32ch";
 
+export const SCHEDULED_PUBLISH_SECRET = "e2e-test-scheduled-publish-secret";
+
 export const PORT = 3100;
 export const BASE_URL = `http://localhost:${PORT}`;

@@ -39,4 +39,5 @@ NODE_ENV=test DATABASE_URL="$E2E_DATABASE_URL" \
   READER_PASSWORD_HASH='$2b$11$IZAiCVKakFDuvQzYMnVBGOuMs9a4VZWLuzxQ/e2q.aNHV7yLUGrfa' \
   AUTHOR_PASSWORD_HASH='$2b$11$LI1eGJTwVHMN8B/sRBUbCORThGx0VXANlqv5yrBJK6agY5YagBgG.' \
   SESSION_SECRET='e2e-test-session-secret-not-real-just-a-fixture-32ch' \
+  SCHEDULED_PUBLISH_SECRET='e2e-test-scheduled-publish-secret' \
   npm run dev -- -p 3100

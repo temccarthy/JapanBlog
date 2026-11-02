@@ -1,7 +1,7 @@
 import { test, expect, chromium } from "@playwright/test";
 import { createTestPost, createTestSubscription, resetDb, testDb } from "./db-helpers";
 import { loginAs } from "./login-helper";
-import { AUTHOR_PASSWORD } from "./fixtures";
+import { AUTHOR_PASSWORD, SCHEDULED_PUBLISH_SECRET } from "./fixtures";
 import { posts } from "../../lib/db/schema";
 import { eq } from "drizzle-orm";
 
@@ -58,4 +58,50 @@ test("concurrent Publish clicks on the same draft don't crash and notifiedAt end
   expect(updated.notifiedAt).not.toBeNull();
 
   await browser.close();
+});
+
+test.describe("013-scheduled-posts: the publish route under concurrency", () => {
+  const headers = { authorization: `Bearer ${SCHEDULED_PUBLISH_SECRET}` };
+
+  test("two concurrent calls publish a due item once, with one claim", async ({ request }) => {
+    await resetDb();
+    const scheduledAt = new Date(Date.now() - 60_000);
+    const post = await createTestPost({
+      title: "Due once",
+      published: false,
+      scheduledAt,
+    });
+    await createTestSubscription({ frequency: "immediate" });
+
+    const responses = await Promise.all([
+      request.post("/api/cron/publish-scheduled", { headers }),
+      request.post("/api/cron/publish-scheduled", { headers }),
+    ]);
+    for (const response of responses) expect(response.status()).toBe(200);
+    const counts = await Promise.all(
+      responses.map(async (r) => (await r.json()).published as number),
+    );
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(1);
+
+    const [row] = await testDb.select().from(posts).where(eq(posts.id, post.id));
+    expect(row.publishedAt?.getTime()).toBe(scheduledAt.getTime());
+    expect(row.scheduledAt).toBeNull();
+    expect(row.notifiedAt).not.toBeNull();
+  });
+
+  test("a draft scheduled for the future isn't published by a call", async ({ request }) => {
+    await resetDb();
+    const post = await createTestPost({
+      title: "Not yet due",
+      published: false,
+      scheduledAt: new Date(Date.now() + 60 * 60 * 1000),
+    });
+
+    const response = await request.post("/api/cron/publish-scheduled", { headers });
+    expect((await response.json()).published).toBe(0);
+
+    const [row] = await testDb.select().from(posts).where(eq(posts.id, post.id));
+    expect(row.publishedAt).toBeNull();
+    expect(row.scheduledAt).not.toBeNull();
+  });
 });
