@@ -33,9 +33,17 @@ function FabSubmit({ label }: { label: string }) {
 function InlineSubmit({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending}>
+    // Only the admin list uses this; below sm it shortens to "New" so it
+    // fits beside the kind switch and the subscriptions button.
+    <Button
+      type="submit"
+      disabled={pending}
+      aria-label={label}
+      className="px-4 sm:px-6"
+    >
       <PlusIcon className="size-[18px]" />
-      {label}
+      <span className="sm:hidden">New</span>
+      <span className="hidden sm:inline">{label}</span>
     </Button>
   );
 }

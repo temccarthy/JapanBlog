@@ -2,7 +2,7 @@ import Link from "next/link";
 import { formatDate } from "@/lib/format-date";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { posts } from "@/lib/db/schema";
+import { postMedia, posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
 import {
   getPrimaryLocationsByPost,
@@ -61,6 +61,18 @@ export default async function AdminPage({
   // Published/Drafts tiles filter.
   const publishedCount = allPosts.filter((p) => p.publishedAt !== null).length;
   const draftCount = allPosts.length - publishedCount;
+
+  // Distinct photos and videos linked across the whole tab (not just the
+  // filtered list, like the other tiles). A photo or video attached to
+  // several posts counts once.
+  const [{ imageCount, videoCount }] = await db
+    .select({
+      imageCount: sql<number>`count(distinct ${postMedia.photoId})::int`,
+      videoCount: sql<number>`count(distinct ${postMedia.videoId})::int`,
+    })
+    .from(postMedia)
+    .innerJoin(posts, eq(postMedia.postId, posts.id))
+    .where(eq(posts.kind, kind));
   const visiblePosts = status
     ? allPosts.filter((p) => (status === "draft") === (p.publishedAt === null))
     : allPosts;
@@ -81,45 +93,49 @@ export default async function AdminPage({
 
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
-        <h1 className="text-2xl font-extrabold">
-          {kind === "gallery" ? "Galleries" : "Posts"}
-        </h1>
-        <div className="flex items-center gap-2">
+      {/* The kind switch is the page title; Subscriptions is a secondary
+          link, so it's an icon beside New. */}
+      <div className="flex items-center gap-2">
+        <div
+          role="group"
+          aria-label="Content type"
+          className="mr-auto flex items-center gap-1 rounded-lg border-2 border-line p-0.5 text-sm font-bold"
+        >
           <Link
-            href="/admin/subscriptions"
-            className={buttonClasses({ variant: "ghost" })}
+            href="/admin?kind=post"
+            aria-current={kind === "post" ? "page" : undefined}
+            className={cn(
+              "rounded-md px-3 py-1.5 transition-colors",
+              kind === "post" ? "bg-brand text-white" : "text-subtle hover:text-ink",
+            )}
           >
-            <MailIcon className="size-4" />
-            Subscriptions
+            Posts
           </Link>
-          <NewPostButton kind={kind} />
+          <Link
+            href="/admin?kind=gallery"
+            aria-current={kind === "gallery" ? "page" : undefined}
+            className={cn(
+              "rounded-md px-3 py-1.5 transition-colors",
+              kind === "gallery" ? "bg-brand text-white" : "text-subtle hover:text-ink",
+            )}
+          >
+            Galleries
+          </Link>
         </div>
+        <Link
+          href="/admin/subscriptions"
+          aria-label="Subscriptions"
+          title="Subscriptions"
+          className={buttonClasses({ variant: "ghost", className: "size-12 !p-0" })}
+        >
+          <MailIcon className="size-5" />
+        </Link>
+        <NewPostButton kind={kind} />
       </div>
 
-      <div className="flex items-center gap-1 mb-5 rounded-lg border-2 border-line p-0.5 text-sm font-bold self-start w-fit">
-        <Link
-          href="/admin?kind=post"
-          className={cn(
-            "rounded-md px-3 py-1.5 transition-colors",
-            kind === "post" ? "bg-brand text-white" : "text-subtle hover:text-ink",
-          )}
-        >
-          Posts
-        </Link>
-        <Link
-          href="/admin?kind=gallery"
-          className={cn(
-            "rounded-md px-3 py-1.5 transition-colors",
-            kind === "gallery" ? "bg-brand text-white" : "text-subtle hover:text-ink",
-          )}
-        >
-          Galleries
-        </Link>
-      </div>
-
-      {/* Tap a tile to filter the list to it; tap it again to clear. */}
-      <div className="grid grid-cols-2 gap-3 mb-6 sm:max-w-xs">
+      {/* Published and Drafts filter the list (tap again to clear); Images
+          and Videos are plain counts. */}
+      <div className="flex items-stretch overflow-hidden rounded-2xl border-2 border-line bg-white my-4 sm:max-w-lg">
         {(
           [
             { key: "published", label: "Published", count: publishedCount },
@@ -131,17 +147,28 @@ export default async function AdminPage({
             href={statusHref(key)}
             aria-current={status === key ? "true" : undefined}
             className={cn(
-              "rounded-2xl p-3.5 border-2 transition-colors",
-              status === key
-                ? "bg-brand-tint border-brand"
-                : "bg-brand-tint border-transparent hover:border-brand/40",
+              "flex-1 min-w-0 px-3 py-2 border-l-2 border-line first:border-l-0 transition-colors",
+              status === key ? "bg-brand-tint shadow-[inset_0_-3px_0_var(--color-brand)]" : "hover:bg-brand-tint",
             )}
           >
-            <p className="font-mono text-2xl font-extrabold text-brand-dark tabular-nums">
+            <p className="font-mono text-lg font-extrabold text-brand-dark tabular-nums leading-tight">
               {count}
             </p>
-            <p className="text-xs font-bold text-subtle mt-0.5">{label}</p>
+            <p className="text-xs font-bold text-subtle">{label}</p>
           </Link>
+        ))}
+        {(
+          [
+            { label: "Images", count: imageCount },
+            { label: "Videos", count: videoCount },
+          ] as const
+        ).map(({ label, count }) => (
+          <div key={label} className="flex-1 min-w-0 px-3 py-2 border-l-2 border-line">
+            <p className="font-mono text-lg font-extrabold text-brand-dark tabular-nums leading-tight">
+              {count}
+            </p>
+            <p className="text-xs font-bold text-subtle">{label}</p>
+          </div>
         ))}
       </div>
 
