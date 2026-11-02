@@ -6,11 +6,11 @@ that touch disjoint files and can be done in any order relative to other
 
 ## Phase 1: Schema + migration
 
-- [ ] T001 `lib/db/schema.ts` — add the nullable `scheduledAt` column to
+- [x] T001 `lib/db/schema.ts` — add the nullable `scheduledAt` column to
       `posts`, with the comment from plan §2. No index, no CHECK constraint.
-- [ ] T002 `npx drizzle-kit generate`, and confirm the SQL is the one
+- [x] T002 `npx drizzle-kit generate`, and confirm the SQL is the one
       additive column. Nothing is applied yet.
-- [ ] T003 `npm run db:migrate:e2e` (plan §2). Production is applied at T027,
+- [x] T003 `npm run db:migrate:e2e` (plan §2). Production is applied at T027,
       not here.
 
 ## Phase 2: Publishing core

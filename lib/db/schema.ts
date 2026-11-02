@@ -28,6 +28,10 @@ export const posts = pgTable("posts", {
   originalPublishedAt: timestamp("original_published_at", {
     withTimezone: true,
   }),
+  // The moment this draft publishes on its own, or null. Only ever set while
+  // publishedAt is null; cleared when the item publishes or the schedule is
+  // cancelled (013-scheduled-posts/plan.md §2).
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
