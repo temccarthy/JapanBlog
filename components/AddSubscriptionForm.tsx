@@ -44,7 +44,7 @@ export default function AddSubscriptionForm() {
       <select
         name="frequency"
         defaultValue="immediate"
-        className="rounded-xl border-2 border-line px-3 py-2 outline-none focus:border-brand"
+        className="sm:w-40 rounded-xl border-2 border-line px-3 py-2 outline-none focus:border-brand"
       >
         <option value="immediate">Every post</option>
         <option value="weekly">Weekly digest</option>

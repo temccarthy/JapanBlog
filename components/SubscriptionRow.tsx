@@ -41,7 +41,7 @@ export default function SubscriptionRow({
         <select
           name="frequency"
           defaultValue={frequency}
-          className="rounded-xl border-2 border-line px-3 py-1.5 outline-none focus:border-brand"
+          className="sm:w-40 rounded-xl border-2 border-line px-3 py-1.5 outline-none focus:border-brand"
         >
           <option value="immediate">Every post</option>
           <option value="weekly">Weekly digest</option>
@@ -49,8 +49,8 @@ export default function SubscriptionRow({
         <span
           className={
             confirmed
-              ? "text-xs font-bold text-mint-ink shrink-0"
-              : "text-xs font-bold text-subtle shrink-0"
+              ? "rounded-full bg-mint/30 text-mint-ink text-xs font-bold shrink-0 sm:w-28 px-3 py-1 text-center"
+              : "rounded-full bg-brand-tint text-subtle text-xs font-bold shrink-0 sm:w-28 px-3 py-1 text-center"
           }
         >
           {confirmed ? "Confirmed" : "Unconfirmed"}
