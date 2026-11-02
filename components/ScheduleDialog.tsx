@@ -47,6 +47,7 @@ export default function ScheduleDialog({
   const [zone, setZone] = useState("");
   // What the author last typed, kept across closing and reopening the dialog
   // until it's confirmed or the schedule is cancelled.
+  const backdropPressRef = useRef(false);
   const draftRef = useRef<string | null>(null);
 
   function open() {
@@ -90,13 +91,23 @@ export default function ScheduleDialog({
       </button>
       <dialog
         ref={dialogRef}
-        onClick={(e) => {
-          // A click on the backdrop lands on the <dialog> element itself.
-          if (e.target === dialogRef.current) dialogRef.current?.close();
+        onPointerDown={(e) => {
+          backdropPressRef.current = e.target === dialogRef.current;
         }}
-        className="m-auto w-[min(92vw,22rem)] rounded-2xl border-2 border-line bg-white p-5 text-ink backdrop:bg-black/40"
+        onClick={(e) => {
+          // Only a press that both started and ended on the <dialog> itself
+          // is a backdrop click. The padding lives on the inner div, so the
+          // dialog's own box is the backdrop and nothing else, and a click
+          // that merely ends here (e.g. dismissing the native picker) is
+          // ignored.
+          if (e.target === dialogRef.current && backdropPressRef.current) {
+            dialogRef.current?.close();
+          }
+          backdropPressRef.current = false;
+        }}
+        className="m-auto w-[min(92vw,22rem)] rounded-2xl border-2 border-line bg-white p-0 text-ink backdrop:bg-black/40"
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 p-5">
           <h2 className="text-lg font-extrabold">
             {scheduledAt ? "Reschedule" : "Schedule"}
           </h2>
