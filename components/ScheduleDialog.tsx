@@ -13,6 +13,13 @@ function toLocalInputValue(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+// The next quarter hour, so the default is always still in the future when
+// the author confirms it.
+function nextQuarterHour(): Date {
+  const step = 15 * 60 * 1000;
+  return new Date(Math.ceil(Date.now() / step) * step);
+}
+
 // The arrow beside Publish and the sheet it opens (013-scheduled-posts/
 // plan.md §8). A native <dialog> rather than a popover: the top layer escapes
 // the admin list's overflow-hidden and the edit page's fixed bar, and brings
@@ -38,12 +45,17 @@ export default function ScheduleDialog({
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string>();
   const [zone, setZone] = useState("");
+  // What the author last typed, kept across closing and reopening the dialog
+  // until it's confirmed or the schedule is cancelled.
+  const draftRef = useRef<string | null>(null);
 
   function open() {
     setError(undefined);
     setZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
     if (inputRef.current) {
-      inputRef.current.value = scheduledAt ? toLocalInputValue(scheduledAt) : "";
+      inputRef.current.value =
+        draftRef.current ??
+        toLocalInputValue(scheduledAt ?? nextQuarterHour());
     }
     dialogRef.current?.showModal();
   }
@@ -59,6 +71,7 @@ export default function ScheduleDialog({
       setError("That time has already passed.");
       return;
     }
+    draftRef.current = null;
     dialogRef.current?.close();
     onSchedule(at.toISOString());
   }
@@ -96,7 +109,10 @@ export default function ScheduleDialog({
             ref={inputRef}
             type="datetime-local"
             aria-label="Publish date and time"
-            onChange={() => setError(undefined)}
+            onChange={(e) => {
+              draftRef.current = e.target.value || null;
+              setError(undefined);
+            }}
             onKeyDown={(e) => {
               // Enter would otherwise submit the surrounding Save form.
               if (e.key === "Enter") {
@@ -117,6 +133,7 @@ export default function ScheduleDialog({
               <button
                 type="button"
                 onClick={() => {
+                  draftRef.current = null;
                   dialogRef.current?.close();
                   onCancelSchedule();
                 }}
