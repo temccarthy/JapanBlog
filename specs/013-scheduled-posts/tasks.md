@@ -119,12 +119,14 @@ Depends on Phases 3 and 4.
       every manual bullet in plan §11.
 - [ ] T026 `npm run test:e2e` green, reporting any failure rather than
       assuming it's pre-existing.
-- [ ] T027 Human steps before deploying, in this order: Upstash account and
-      token, generate the secret, add both to Vercel production, then
-      `npm run db:migrate` (plan §9). Confirm the
-      `drizzle.__drizzle_migrations` row counts match between the two
-      databases. Bump `package.json`'s version to 1.19.0 (minor — a whole
-      feature).
+- [ ] T027 Human steps before deploying, in this order (plan §9):
+  - [x] Upstash account and token.
+  - [x] Generate the secret.
+  - [x] Add both to Vercel production.
+  - [ ] `npm run db:migrate`.
+  - [ ] Confirm the `drizzle.__drizzle_migrations` row counts match between
+        the two databases.
+  - [ ] Bump `package.json`'s version to 1.19.0 (minor — a whole feature).
 - [ ] T028 After deploying, the one real QStash check: a throwaway draft with
       "skip notification" on, scheduled about 5 minutes out, publishes on its
       own. Also confirm QStash accepts an `Upstash-Not-Before` near 6 days
