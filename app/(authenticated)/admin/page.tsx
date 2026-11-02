@@ -128,8 +128,8 @@ export default async function AdminPage({
 
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
-      {/* The kind switch is the page title; Subscriptions is a secondary
-          link, so it's an icon beside New. */}
+      {/* The kind switch is the page title; Subscriptions sits
+          beside it. */}
       <div className="flex items-center gap-2">
         <div
           role="group"
@@ -159,11 +159,10 @@ export default async function AdminPage({
         </div>
         <Link
           href="/admin/subscriptions"
-          aria-label="Subscriptions"
-          title="Subscriptions"
-          className={buttonClasses({ variant: "ghost", className: "size-12 !p-0" })}
+          className={buttonClasses({ variant: "ghost", size: "sm" })}
         >
-          <MailIcon className="size-5" />
+          <MailIcon className="size-4" />
+          Subscriptions
         </Link>
         {/* A floating button on mobile, like the main posts page. */}
         <div className="max-sm:hidden">
