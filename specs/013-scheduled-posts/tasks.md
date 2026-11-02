@@ -17,11 +17,11 @@ that touch disjoint files and can be done in any order relative to other
 
 Depends on Phase 1.
 
-- [ ] T004 `lib/publishing.ts` — move `claimNotificationAndSend` and
+- [x] T004 `lib/publishing.ts` — move `claimNotificationAndSend` and
       `revalidateContentPaths` out of `lib/actions/content.ts` unchanged,
       comments included, and import them back. A Publish click behaves
       exactly as before (plan §3).
-- [ ] T005 `lib/publishing.ts` — add `publishDueContent()`: the single
+- [x] T005 `lib/publishing.ts` — add `publishDueContent()`: the single
       `UPDATE … RETURNING`, then claim and revalidate each row in a per-item
       try/catch (plan §3). No `requireAuthor()` here, and nothing from this
       module gets re-exported through a `"use server"` file.

@@ -1,12 +1,12 @@
 "use server";
 
-import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, rawSql } from "@/lib/db";
 import { postMedia, posts } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
-import { notifyPostPublished, notifyGalleryPublished } from "@/lib/notifications";
+import { claimNotificationAndSend, revalidateContentPaths } from "@/lib/publishing";
 import { parseLocationList } from "@/lib/location";
 import { derefPhotos, derefVideos } from "@/lib/actions/media-refs";
 
@@ -32,26 +32,6 @@ function publicPath(kind: ContentKind, id: string) {
 
 function listPath(kind: ContentKind) {
   return kind === "gallery" ? "/galleries" : "/";
-}
-
-// Always revalidates every path in the set — a Save on an already-
-// published item's title/body still needs the list and detail pages
-// refreshed even though this particular submission's intent isn't
-// "publish", so there's no cheap way to know from the call site alone
-// whether the public paths can be skipped. revalidatePath is a
-// lightweight cache-tag invalidation, so paying for a few unnecessary
-// calls costs less than getting this wrong.
-function revalidateContentPaths(id: string, kind: ContentKind) {
-  revalidatePath(editPath(id));
-  revalidatePath("/admin");
-  revalidatePath(listPath(kind));
-  revalidatePath(publicPath(kind, id));
-  // A location add/remove/edit changes what the map page renders — a
-  // gallery never has a location (plan §1a), so there's nothing to
-  // invalidate there for one.
-  if (kind === "post") {
-    revalidatePath("/map");
-  }
 }
 
 // Triggered directly by the "New post"/"New gallery" button (a <form>
@@ -117,47 +97,6 @@ export async function deleteIfEmptyDraft(id: string) {
 
   await db.delete(posts).where(eq(posts.id, id));
   revalidatePath("/admin");
-}
-
-// Atomically claims responsibility for this item's publish notification —
-// a separate column/statement from publishedAt's own COALESCE update
-// elsewhere, specifically so it doesn't need to change that update's
-// shape to know "was this call the one that just published it." Only the
-// caller whose UPDATE matches a row (notifiedAt was still null) sends;
-// a concurrent double-click, or a later Save on an already-notified item,
-// is a no-op here (003-subscriptions/plan.md §5 — same atomic
-// check-and-claim shape as 002-replies/plan.md §5a's rate-limit fix).
-async function claimNotificationAndSend(id: string, kind: ContentKind) {
-  const [claimed] = await db
-    .update(posts)
-    .set({ notifiedAt: new Date() })
-    .where(
-      and(
-        eq(posts.id, id),
-        isNotNull(posts.publishedAt),
-        isNull(posts.notifiedAt),
-      ),
-    )
-    .returning({ id: posts.id, skipNotification: posts.skipNotification });
-
-  if (claimed && !claimed.skipNotification) {
-    // Publishing itself must succeed regardless of whether notifying
-    // subscribers does — this is best-effort side work riding along on
-    // the publish, not the thing the author is actually here to do. The
-    // claim above already happened (notifiedAt is set), so this can't
-    // retry-storm subscribers even if it's fixed and re-triggered some
-    // other way; a failure here is only ever a missed notification, never
-    // a duplicate one.
-    try {
-      if (kind === "gallery") {
-        await notifyGalleryPublished(id);
-      } else {
-        await notifyPostPublished(id);
-      }
-    } catch (error) {
-      console.error(`Failed to send publish notifications for ${kind} ${id}:`, error);
-    }
-  }
 }
 
 export async function publishContent(kind: ContentKind, id: string) {
