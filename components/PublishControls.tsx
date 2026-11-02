@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState } from "react";
-import Button from "@/components/Button";
+import { splitWrapperClass, splitMainClass } from "@/components/splitButton";
 import ScheduleDialog from "@/components/ScheduleDialog";
 import {
   publishPost,
@@ -40,11 +40,11 @@ export default function PublishControls({
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="inline-flex items-center gap-px">
-        <form action={publish}>
-          <Button type="submit" size="sm" className="rounded-r-none">
+      <div className={splitWrapperClass}>
+        <form action={publish} className="flex">
+          <button type="submit" className={splitMainClass}>
             Publish
-          </Button>
+          </button>
         </form>
         <ScheduleDialog
           scheduledAt={scheduledAt}

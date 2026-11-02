@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Button, { buttonClasses } from "@/components/Button";
+import Button from "@/components/Button";
+import { splitCaretClass } from "@/components/splitButton";
 import { ChevronDownIcon } from "@/components/icons";
 import ScheduledLabel from "@/components/ScheduledLabel";
 
@@ -70,7 +71,7 @@ export default function ScheduleDialog({
         title={scheduledAt ? "Reschedule" : "Schedule"}
         disabled={disabled}
         onClick={open}
-        className={buttonClasses({ size: "sm", className: "rounded-l-none px-2.5" })}
+        className={splitCaretClass}
       >
         <ChevronDownIcon />
       </button>

@@ -28,6 +28,7 @@ import {
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 import { useKeyboardLikelyOpen } from "@/lib/useKeyboardLikelyOpen";
 import Button from "@/components/Button";
+import { splitWrapperClass, splitMainClass } from "@/components/splitButton";
 import ScheduleDialog from "@/components/ScheduleDialog";
 import ScheduledLabel from "@/components/ScheduledLabel";
 import FormError from "@/components/FormError";
@@ -561,18 +562,17 @@ export default function EditPostForm({
               {pending && pendingIntent === "save" ? "Saving…" : "Save"}
             </Button>
             {!isPublished && (
-              <div className="inline-flex items-center gap-px">
-                <Button
+              <div className={splitWrapperClass}>
+                <button
                   type="submit"
                   name="intent"
                   value="publish"
-                  size="sm"
-                  className="rounded-r-none"
+                  className={splitMainClass}
                   disabled={pending}
                   onClick={() => setPendingIntent("publish")}
                 >
                   {pending && pendingIntent === "publish" ? "Publishing…" : "Publish"}
-                </Button>
+                </button>
                 <ScheduleDialog
                   scheduledAt={scheduledAt}
                   disabled={pending || titleValue.trim() === ""}
