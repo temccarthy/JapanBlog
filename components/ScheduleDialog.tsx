@@ -47,6 +47,7 @@ export default function ScheduleDialog({
   const [zone, setZone] = useState("");
   // What the author last typed, kept across closing and reopening the dialog
   // until it's confirmed or the schedule is cancelled.
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const backdropPressRef = useRef(false);
   const draftRef = useRef<string | null>(null);
 
@@ -59,6 +60,11 @@ export default function ScheduleDialog({
         toLocalInputValue(scheduledAt ?? nextQuarterHour());
     }
     dialogRef.current?.showModal();
+    // showModal() focuses the first focusable element, which would be the
+    // date input. Starting with it focused seems to make Firefox's picker
+    // close again when the calendar icon is tapped, so park focus on the
+    // heading instead.
+    headingRef.current?.focus();
   }
 
   function confirm() {
@@ -108,7 +114,7 @@ export default function ScheduleDialog({
         className="m-auto w-[min(92vw,22rem)] rounded-2xl border-2 border-line bg-white p-0 text-ink backdrop:bg-black/40"
       >
         <div className="flex flex-col gap-3 p-5">
-          <h2 className="text-lg font-extrabold">
+          <h2 ref={headingRef} tabIndex={-1} className="text-lg font-extrabold outline-none">
             {scheduledAt ? "Reschedule" : "Schedule"}
           </h2>
           {scheduledAt && (
