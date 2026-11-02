@@ -42,7 +42,8 @@ test.describe("T048: author password grants full access", () => {
 
     await page.goto("/admin");
     await expect(page).toHaveURL("/admin");
-    await expect(page.getByRole("heading", { name: "Posts" })).toBeVisible();
+    // The Posts/Galleries switch is the admin list's title.
+    await expect(page.getByRole("group", { name: "Content type" })).toBeVisible();
   });
 });
 
