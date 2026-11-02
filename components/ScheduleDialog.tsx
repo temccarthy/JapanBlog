@@ -122,23 +122,41 @@ export default function ScheduleDialog({
               <ScheduledLabel scheduledAt={scheduledAt} />
             </p>
           )}
-          <input
-            ref={inputRef}
-            type="datetime-local"
-            aria-label="Publish date and time"
-            onChange={(e) => {
-              draftRef.current = e.target.value || null;
-              setError(undefined);
-            }}
-            onKeyDown={(e) => {
-              // Enter would otherwise submit the surrounding Save form.
-              if (e.key === "Enter") {
-                e.preventDefault();
-                confirm();
-              }
-            }}
-            className="rounded-xl border-2 border-line px-4 py-3 w-full text-base outline-none focus:border-brand"
-          />
+          <div className="relative">
+            <input
+              ref={inputRef}
+              type="datetime-local"
+              aria-label="Publish date and time"
+              onChange={(e) => {
+                draftRef.current = e.target.value || null;
+                setError(undefined);
+              }}
+              onKeyDown={(e) => {
+                // Enter would otherwise submit the surrounding Save form.
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  confirm();
+                }
+              }}
+              className="max-sm:pointer-events-none min-w-0 rounded-xl border-2 border-line px-4 py-3 w-full text-base outline-none focus:border-brand"
+            />
+            {/* Firefox on small screens closes the picker again when its own
+                calendar icon opens it the first time, so on small screens
+                the input ignores touches and this button opens the picker
+                itself. */}
+            <button
+              type="button"
+              aria-label="Open date picker"
+              onClick={() => {
+                try {
+                  inputRef.current?.showPicker();
+                } catch {
+                  inputRef.current?.focus();
+                }
+              }}
+              className="absolute inset-0 sm:hidden"
+            />
+          </div>
           {zone && <p className="text-xs text-subtle">Times are in {zone}</p>}
           {error && (
             <p role="alert" className="text-sm font-semibold text-red-600">
