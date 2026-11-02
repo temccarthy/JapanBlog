@@ -16,11 +16,14 @@ export const config = {
   // matches the other static-asset exemptions here.
   // api/cron/digests is hit by Vercel's own cron infrastructure, never a
   // browser — no session cookie to check, authenticated instead via the
-  // CRON_SECRET bearer header the route itself verifies. api/webhooks/resend
+  // CRON_SECRET bearer header the route itself verifies. api/cron/publish-
+  // scheduled is hit by Upstash QStash the same way, gated by its own
+  // SCHEDULED_PUBLISH_SECRET bearer header (013-scheduled-posts/plan.md §5).
+  // api/webhooks/resend
   // is hit by Resend's infrastructure the same way, authenticated via its
   // Svix signature instead.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|relakkuma.jpg|self.jpg|maplibre-gl-worker.mjs|maplibre-gl-shared.mjs|api/photos/upload|api/cron/digests|api/webhooks/resend).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|relakkuma.jpg|self.jpg|maplibre-gl-worker.mjs|maplibre-gl-shared.mjs|api/photos/upload|api/cron/digests|api/cron/publish-scheduled|api/webhooks/resend).*)",
   ],
 };
 

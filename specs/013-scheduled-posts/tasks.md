@@ -30,22 +30,22 @@ Depends on Phase 1.
 
 Depends on Phase 2.
 
-- [ ] T006 `lib/schedule-timer.ts` — `armPublishTimer` (a `fetch` to QStash
+- [x] T006 `lib/schedule-timer.ts` — `armPublishTimer` (a `fetch` to QStash
       with `Upstash-Not-Before` at the scheduled time plus 30 seconds, and the
       forwarded bearer header) and `rearmUpcomingTimers` (drafts scheduled in
       the next 6 days). Skip with a log line outside production; throw in
       production if `QSTASH_TOKEN` is missing (plan §4).
-- [ ] T007 `app/api/cron/publish-scheduled/route.ts` — POST only, no input,
+- [x] T007 `app/api/cron/publish-scheduled/route.ts` — POST only, no input,
       500 if `SCHEDULED_PUBLISH_SECRET` is unset, 401 on a wrong bearer,
       500 on failure so QStash retries (plan §5).
-- [ ] T008 `proxy.ts` — add `api/cron/publish-scheduled` to the matcher
+- [x] T008 `proxy.ts` — add `api/cron/publish-scheduled` to the matcher
       exclusions and extend the comment above it (plan §5).
-- [ ] T009 `app/api/cron/digests/route.ts` — run `publishDueContent()` then
+- [x] T009 `app/api/cron/digests/route.ts` — run `publishDueContent()` then
       `rearmUpcomingTimers()` before the digests, each with its own try/catch
       and `results` entry (plan §5).
 - [ ] T010 [P] `.env.example` — document `QSTASH_TOKEN`,
       `SCHEDULED_PUBLISH_SECRET` and the optional `QSTASH_URL` (plan §9).
-- [ ] T011 [P] `lib/digest-send.ts` — add the `originalPublishedAt` filter to
+- [x] T011 [P] `lib/digest-send.ts` — add the `originalPublishedAt` filter to
       `runReaderDigestIfDue`, so a moved-back item doesn't reach weekly
       subscribers twice (plan §6).
 

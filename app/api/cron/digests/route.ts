@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publishDueContent } from "@/lib/publishing";
+import { rearmUpcomingTimers } from "@/lib/schedule-timer";
 import {
   runAuthorCommentDigestIfDue,
   runReaderDigestIfDue,
@@ -22,6 +24,26 @@ export async function GET(request: NextRequest) {
 
   const now = new Date();
   const results: Record<string, "ok" | "error"> = {};
+
+  // Scheduled posts first (013-scheduled-posts/plan.md §5): publishing
+  // anything that was due before the digest means it lands in that digest
+  // instead of falling behind lastReaderDigestSentAt. This is also the
+  // backstop for a lost QStash timer.
+  try {
+    await publishDueContent();
+    results.publishDue = "ok";
+  } catch (error) {
+    console.error("Publishing due scheduled content failed:", error);
+    results.publishDue = "error";
+  }
+
+  try {
+    await rearmUpcomingTimers();
+    results.rearm = "ok";
+  } catch (error) {
+    console.error("Re-arming scheduled publish timers failed:", error);
+    results.rearm = "error";
+  }
 
   // Independent of each other — one type failing must not stop the other
   // from being checked/sent.
