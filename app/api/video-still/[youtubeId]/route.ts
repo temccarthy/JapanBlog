@@ -25,8 +25,10 @@ export async function GET(
       return new NextResponse(upstream.body, {
         headers: {
           "Content-Type": upstream.headers.get("Content-Type") ?? "image/jpeg",
-          // A given video's thumbnail is stable — immutable is safe.
-          "Cache-Control": "public, max-age=31536000, immutable",
+          // A given video's thumbnail is stable — immutable is safe. private
+          // because the route is behind the password gate, so a shared cache
+          // must not serve it to someone without a session.
+          "Cache-Control": "private, max-age=31536000, immutable",
         },
       });
     }
