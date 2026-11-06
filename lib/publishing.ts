@@ -89,14 +89,10 @@ export async function claimNotificationAndSend(id: string, kind: ContentKind) {
 // §3). One statement: concurrent runs serialize on the row lock and the loser's
 // WHERE no longer matches, so a retried or duplicate timer publishes nothing.
 // The comparison uses the database's clock, so nothing goes out early.
-// original_published_at is cleared because the scheduled time wins over a
-// restored original date (013-scheduled-posts/spec.md); left set, a later
-// unpublish + manual Publish would restore the stale date.
 export async function publishDueContent(): Promise<{ published: number }> {
   const rows = (await rawSql`
     UPDATE posts
-    SET published_at = scheduled_at, scheduled_at = NULL,
-        original_published_at = NULL, updated_at = now()
+    SET published_at = scheduled_at, scheduled_at = NULL, updated_at = now()
     WHERE scheduled_at <= now() AND published_at IS NULL AND title <> ''
     RETURNING id, kind
   `) as { id: string; kind: ContentKind }[];
