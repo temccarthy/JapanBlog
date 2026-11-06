@@ -8,4 +8,4 @@
 - [x] T006 Picker: galleries as a source
 - [x] T007 Manual browser check, lint, tsc, unit tests
 - [x] T008 Bump version, commit
-- [ ] T009 Human runs `npm run db:migrate` for prod and confirms the migration row counts match the E2E branch
+- [x] T009 Human runs `npm run db:migrate` for prod and confirms the migration row counts match the E2E branch (both 17, checked 2026-11-06)

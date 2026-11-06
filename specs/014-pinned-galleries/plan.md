@@ -8,7 +8,8 @@ applied to the E2E branch here and to prod by the human.
 `getTimelinePosts` adds `pinnedAt DESC NULLS LAST` ahead of the existing sort
 keys when `kind = "gallery"`. Pinned rows are the first rows of the whole
 result, so paging stays deterministic and no second query is needed. Posts
-never have a pin, so their ordering is unchanged.
+never have a pin, so their ordering is unchanged. Pins lead under the
+"oldest first" sort too: a pin means "show this first", whatever the order.
 
 ## 3. Actions
 `pinContent` / `unpinContent` in `lib/actions/content.ts`, exposed as
