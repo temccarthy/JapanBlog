@@ -11,6 +11,7 @@ import FormError from "@/components/FormError";
 
 interface PickerPost {
   id: string;
+  kind: string;
   title: string;
   publishedAt: Date | null;
   createdAt: Date;
@@ -23,8 +24,11 @@ interface PickerPost {
 // task on a photo-focused site (resolving spec.md §9's open question in
 // favor of thumbnails).
 export default function PhotoPicker({
+  galleryId,
   onAttach,
 }: {
+  // The gallery being edited, left out of the list so it can't pull from itself.
+  galleryId: string;
   // Provided by MediaManager, which queues this through its own
   // mutationQueueRef so an attach here can't race a concurrent upload's
   // position math.
@@ -41,9 +45,9 @@ export default function PhotoPicker({
     setOpen(true);
     if (posts !== null) return;
     setLoading(true);
-    fetchPostsForPicker()
+    fetchPostsForPicker(galleryId)
       .then(setPosts)
-      .catch((err) => setError(describeMutationError(err, "Couldn't load posts.")))
+      .catch((err) => setError(describeMutationError(err, "Couldn't load posts or galleries.")))
       .finally(() => setLoading(false));
   }
 
@@ -80,7 +84,7 @@ export default function PhotoPicker({
         onClick={handleOpen}
         className="text-sm font-bold text-brand hover:text-brand-dark transition-colors self-start"
       >
-        Pull from an existing post
+        Pull from an existing post or gallery
       </button>
     );
   }
@@ -88,7 +92,7 @@ export default function PhotoPicker({
   return (
     <div className="rounded-xl border-2 border-line p-3 flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-bold text-subtle">Pull from an existing post</span>
+        <span className="text-sm font-bold text-subtle">Pull from an existing post or gallery</span>
         <button
           type="button"
           onClick={() => setOpen(false)}
@@ -100,7 +104,7 @@ export default function PhotoPicker({
 
       {loading && <p className="text-sm text-subtle">Loading…</p>}
       {!loading && posts?.length === 0 && (
-        <p className="text-sm text-subtle">No posts with photos yet.</p>
+        <p className="text-sm text-subtle">No posts or galleries with photos yet.</p>
       )}
 
       <div className="flex flex-col gap-4 max-h-96 overflow-y-auto">
@@ -108,6 +112,11 @@ export default function PhotoPicker({
           <div key={post.id} className="flex flex-col gap-1.5">
             <p className="text-sm font-bold truncate">
               {post.title === "" ? "Untitled draft" : post.title}
+              {post.kind === "gallery" && (
+                <span className="ml-2 rounded-full bg-hover px-2 py-0.5 text-xs font-bold text-subtle">
+                  Gallery
+                </span>
+              )}
               <span className="ml-2 font-normal text-subtle">
                 {formatDate(post.publishedAt ?? post.createdAt)}
               </span>

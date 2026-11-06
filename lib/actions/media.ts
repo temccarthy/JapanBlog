@@ -12,9 +12,9 @@ import type { MediaItem } from "@/lib/media";
 
 // Client-callable wrapper — PhotoPicker.tsx (a client component) can't
 // import lib/posts.ts's query function directly, only a Server Action.
-export async function fetchPostsForPicker() {
+export async function fetchPostsForPicker(excludeId?: string) {
   await requireAuthor();
-  return getPostsWithPhotosForPicker();
+  return getPostsWithPhotosForPicker(excludeId);
 }
 
 function assertVercelBlobUrl(blobUrl: string) {

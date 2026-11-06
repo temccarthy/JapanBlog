@@ -497,7 +497,7 @@ export default function MediaManager({
         <FormError message={videoError ?? undefined} />
       </div>
 
-      {kind === "gallery" && <PhotoPicker onAttach={handleAttachExisting} />}
+      {kind === "gallery" && <PhotoPicker galleryId={postId} onAttach={handleAttachExisting} />}
 
       {jobs.length > 0 && (
         <ul className="flex flex-col gap-2">

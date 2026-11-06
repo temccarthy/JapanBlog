@@ -32,6 +32,10 @@ export const posts = pgTable("posts", {
   // publishedAt is null; cleared when the item publishes or the schedule is
   // cancelled (013-scheduled-posts/plan.md §2).
   scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+  // When a published gallery was pinned to the top of the Galleries tab, or
+  // null. Later pins sort first; cleared on unpublish
+  // (014-pinned-galleries/plan.md §1).
+  pinnedAt: timestamp("pinned_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

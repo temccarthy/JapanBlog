@@ -8,6 +8,7 @@ import {
   scheduleContent,
   cancelSchedule,
   deleteContent,
+  setGalleryPinned,
   type SaveContentState,
 } from "@/lib/actions/content";
 
@@ -43,4 +44,12 @@ export async function scheduleGallery(id: string, formData: FormData) {
 
 export async function cancelGallerySchedule(id: string) {
   return cancelSchedule("gallery", id);
+}
+
+export async function pinGallery(id: string) {
+  return setGalleryPinned(id, true);
+}
+
+export async function unpinGallery(id: string) {
+  return setGalleryPinned(id, false);
 }

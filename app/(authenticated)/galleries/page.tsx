@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format-date";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
@@ -10,6 +11,7 @@ import {
 import PostImage from "@/components/PostImage";
 import VideoStill from "@/components/VideoStill";
 import NewPostButton from "@/components/NewPostButton";
+import PinBadge from "@/components/PinBadge";
 import MediaCountBadge from "@/components/MediaCountBadge";
 import TimelineControls from "@/components/TimelineControls";
 import Pagination from "@/components/Pagination";
@@ -69,7 +71,12 @@ export default async function GalleriesPage({
                   href={`/galleries/${gallery.id}`}
                   className="group block"
                 >
-                  <div className="relative aspect-square rounded-2xl overflow-hidden mb-2">
+                  <div
+                    className={cn(
+                      "relative aspect-square rounded-2xl overflow-hidden mb-2",
+                      gallery.pinnedAt && "ring-2 ring-brand",
+                    )}
+                  >
                     {media?.type === "photo" ? (
                       <PostImage
                         src={media.thumbUrl ?? media.blobUrl}
@@ -86,6 +93,7 @@ export default async function GalleriesPage({
                         className={`absolute inset-0 bg-gradient-to-br ${placeholderGradientFor(gallery.id)}`}
                       />
                     )}
+                    {gallery.pinnedAt && <PinBadge />}
                     <MediaCountBadge count={mediaCountByPost.get(gallery.id) ?? 0} />
                   </div>
                   <p className="font-bold leading-snug truncate group-hover:text-brand-dark transition-colors">

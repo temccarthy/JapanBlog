@@ -274,10 +274,11 @@ export async function getRepresentativeMediaByPost(postIds: string[]): Promise<{
 // deliberately: pulling a video in from another post isn't in
 // 012-video-support/spec.md §5, and pasting the link again costs the
 // author nothing (012-video-support/plan.md §8).
-export async function getPostsWithPhotosForPicker() {
+export async function getPostsWithPhotosForPicker(excludeId?: string) {
   const rows = await db
     .select({
       postId: posts.id,
+      postKind: posts.kind,
       postTitle: posts.title,
       postPublishedAt: posts.publishedAt,
       postCreatedAt: posts.createdAt,
@@ -288,13 +289,14 @@ export async function getPostsWithPhotosForPicker() {
     .from(postMedia)
     .innerJoin(photos, eq(postMedia.photoId, photos.id))
     .innerJoin(posts, eq(postMedia.postId, posts.id))
-    .where(eq(posts.kind, "post"))
+    .where(excludeId ? ne(posts.id, excludeId) : undefined)
     .orderBy(desc(posts.createdAt), asc(postMedia.position));
 
   const postsById = new Map<
     string,
     {
       id: string;
+      kind: string;
       title: string;
       publishedAt: Date | null;
       createdAt: Date;
@@ -306,6 +308,7 @@ export async function getPostsWithPhotosForPicker() {
     if (!entry) {
       entry = {
         id: row.postId,
+        kind: row.postKind,
         title: row.postTitle,
         publishedAt: row.postPublishedAt,
         createdAt: row.postCreatedAt,
@@ -360,10 +363,13 @@ export async function getTimelinePosts(
   // the primary key could land on either side of a page boundary
   // differently across two separate queries, duplicating or skipping a
   // post as a reader pages through.
+  // Pinned galleries lead the whole result (014-pinned-galleries/plan.md §2);
+  // a post never has a pin, so this is a no-op for the home timeline.
   const orderBy = [
+    ...(kind === "gallery" ? [sql`${posts.pinnedAt} desc nulls last`] : []),
     sort === "old" ? asc(posts.publishedAt) : desc(posts.publishedAt),
     asc(posts.id),
-  ] as const;
+  ];
 
   const fetchRows = (forPage: number) =>
     db

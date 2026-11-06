@@ -11,6 +11,7 @@ import {
 import { getCommentCountsByPost } from "@/lib/comments";
 import { cn } from "@/lib/cn";
 import { buttonClasses } from "@/components/Button";
+import PinGalleryButton from "@/components/PinGalleryButton";
 import PublishControls from "@/components/PublishControls";
 import ScheduledLabel from "@/components/ScheduledLabel";
 import NewPostButton from "@/components/NewPostButton";
@@ -244,7 +245,7 @@ export default async function AdminPage({
                 </p>
                 <p className="text-sm text-subtle">
                   {post.publishedAt
-                    ? `Published ${formatDate(post.publishedAt)}`
+                    ? `${post.pinnedAt ? "Pinned · " : ""}Published ${formatDate(post.publishedAt)}`
                     : post.scheduledAt
                       ? <ScheduledLabel scheduledAt={post.scheduledAt} />
                       : "Draft"}
@@ -305,6 +306,13 @@ export default async function AdminPage({
                 </Link>
               )}
               <OverflowMenu label={`More actions for ${post.title || "untitled draft"}`}>
+                {kind === "gallery" && post.publishedAt && (
+                  <PinGalleryButton
+                    postId={post.id}
+                    pinned={!!post.pinnedAt}
+                    className="w-full text-left text-sm font-bold hover:bg-hover rounded-lg px-3 py-2 transition-colors"
+                  />
+                )}
                 <DeletePostButton
                   postId={post.id}
                   kind={kind}

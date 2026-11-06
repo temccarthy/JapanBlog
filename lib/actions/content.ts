@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, rawSql } from "@/lib/db";
@@ -227,11 +227,27 @@ export async function unpublishContent(kind: ContentKind, id: string) {
       // restores it. SET's right-hand side sees the row's old values.
       originalPublishedAt: sql`coalesce(${posts.originalPublishedAt}, ${posts.publishedAt})`,
       publishedAt: null,
+      // A draft can't stay pinned, and republishing shouldn't quietly re-pin.
+      pinnedAt: null,
       updatedAt: new Date(),
     })
     .where(eq(posts.id, id));
 
   revalidateContentPaths(id, kind);
+}
+
+// Pins a published gallery to the top of the Galleries tab, or unpins it
+// (014-pinned-galleries/plan.md §3). The WHERE only matches published
+// galleries, so a draft or a post can't be pinned by a hand-crafted call.
+export async function setGalleryPinned(id: string, pinned: boolean) {
+  await requireAuthor();
+
+  await db
+    .update(posts)
+    .set({ pinnedAt: pinned ? new Date() : null })
+    .where(and(eq(posts.id, id), eq(posts.kind, "gallery"), isNotNull(posts.publishedAt)));
+
+  revalidateContentPaths(id, "gallery");
 }
 
 export interface SaveContentState {
