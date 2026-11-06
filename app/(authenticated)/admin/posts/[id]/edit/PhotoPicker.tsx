@@ -25,11 +25,15 @@ interface PickerPost {
 // favor of thumbnails).
 export default function PhotoPicker({
   excludeId,
+  attachedPhotoIds,
   onAttach,
 }: {
   // The post or gallery being edited, left out of the list so it can't pull
   // from itself.
   excludeId: string;
+  // Photos already in the post or gallery being edited — shown as taken and
+  // not selectable (attachExistingPhoto also guards this server-side).
+  attachedPhotoIds: string[];
   // Provided by MediaManager, which queues this through its own
   // mutationQueueRef so an attach here can't race a concurrent upload's
   // position math.
@@ -41,6 +45,7 @@ export default function PhotoPicker({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [attaching, setAttaching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const attached = new Set(attachedPhotoIds);
 
   function handleOpen() {
     setOpen(true);
@@ -53,6 +58,7 @@ export default function PhotoPicker({
   }
 
   function toggle(photoId: string) {
+    if (attached.has(photoId)) return;
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(photoId)) {
@@ -68,7 +74,8 @@ export default function PhotoPicker({
     setAttaching(true);
     setError(null);
     try {
-      await Promise.all([...selected].map((photoId) => onAttach(photoId)));
+      const toAttach = [...selected].filter((photoId) => !attached.has(photoId));
+      await Promise.all(toAttach.map((photoId) => onAttach(photoId)));
       setSelected(new Set());
       setOpen(false);
     } catch (err) {
@@ -128,13 +135,20 @@ export default function PhotoPicker({
                   key={photo.id}
                   type="button"
                   onClick={() => toggle(photo.id)}
+                  disabled={attached.has(photo.id)}
                   aria-pressed={selected.has(photo.id)}
                   className={cn(
                     "relative aspect-square rounded-lg overflow-hidden border-2 transition-colors",
                     selected.has(photo.id) ? "border-brand" : "border-transparent",
+                    attached.has(photo.id) && "opacity-40 cursor-not-allowed",
                   )}
                 >
                   <PostImage src={photo.thumbUrl ?? photo.blobUrl} sizes="80px" />
+                  {attached.has(photo.id) && (
+                    <span className="absolute inset-x-0 bottom-0 bg-ink/70 text-center text-[10px] font-bold text-white">
+                      Added
+                    </span>
+                  )}
                   {selected.has(photo.id) && (
                     <span className="absolute inset-0 bg-brand/30" />
                   )}

@@ -129,6 +129,10 @@ export async function insertPhoto(
 // in between is an expected race, not an error. A thrown error here reaches
 // the browser as an opaque production "Server Components render" failure
 // (React error #441).
+// A photo already attached to this post/gallery isn't attached a second
+// time (post_media has no (post_id, photo_id) uniqueness, so this is the
+// only guard); the existing attachment is returned instead, and
+// MediaManager skips an id it already holds.
 export async function attachExistingPhoto(
   postId: string,
   photoId: string,
@@ -138,7 +142,11 @@ export async function attachExistingPhoto(
   const [photo] = await db.select().from(photos).where(eq(photos.id, photoId));
   if (!photo) return null;
 
-  const attachment = await attachAtNextPosition(postId, { photoId: photo.id });
+  const [existing] = await db
+    .select({ id: postMedia.id, position: postMedia.position })
+    .from(postMedia)
+    .where(and(eq(postMedia.postId, postId), eq(postMedia.photoId, photo.id)));
+  const attachment = existing ?? (await attachAtNextPosition(postId, { photoId: photo.id }));
   return {
     type: "photo",
     id: attachment.id,

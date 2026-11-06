@@ -236,7 +236,9 @@ export default function MediaManager({
     const attachment = mutationQueueRef.current.then(async () => {
       const item = await attachExistingPhoto(postId, photoId);
       if (!item) throw new Error("That photo was deleted and can't be added.");
-      setMedia((prev) => [...prev, item]);
+      // The server returns the existing attachment for a photo already in
+      // this post/gallery rather than adding it again.
+      setMedia((prev) => (prev.some((m) => m.id === item.id) ? prev : [...prev, item]));
     });
     mutationQueueRef.current = attachment.catch(() => {});
     return attachment;
@@ -495,7 +497,11 @@ export default function MediaManager({
         <FormError message={videoError ?? undefined} />
       </div>
 
-      <PhotoPicker excludeId={postId} onAttach={handleAttachExisting} />
+      <PhotoPicker
+        excludeId={postId}
+        attachedPhotoIds={media.flatMap((m) => (m.type === "photo" ? [m.photoId] : []))}
+        onAttach={handleAttachExisting}
+      />
 
       {jobs.length > 0 && (
         <ul className="flex flex-col gap-2">
