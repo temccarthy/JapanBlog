@@ -178,9 +178,14 @@ export default function MediaManager({
         claimTurn();
         const item = await attachment;
 
-        setMedia((prev) => [...prev, item]);
-        setJobs((prev) => prev.filter((j) => j.jobId !== job.jobId));
-        return;
+        // null = the photo was deleted after the hash lookup (delete and
+        // re-upload of the same file in quick succession). Fall through
+        // and upload it fresh.
+        if (item) {
+          setMedia((prev) => [...prev, item]);
+          setJobs((prev) => prev.filter((j) => j.jobId !== job.jobId));
+          return;
+        }
       }
 
       updateJob(job.jobId, { status: "encoding" });
@@ -232,6 +237,7 @@ export default function MediaManager({
   function handleAttachExisting(photoId: string): Promise<void> {
     const attachment = mutationQueueRef.current.then(async () => {
       const item = await attachExistingPhoto(postId, photoId);
+      if (!item) throw new Error("That photo was deleted and can't be added.");
       setMedia((prev) => [...prev, item]);
     });
     mutationQueueRef.current = attachment.catch(() => {});

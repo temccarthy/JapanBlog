@@ -124,11 +124,19 @@ export async function insertPhoto(
 // findPhotoByHash, or pulled in from another post/gallery through the
 // photo picker) to this post/gallery without a new blob upload or `photos`
 // row (010-galleries/plan.md §2, §6).
-export async function attachExistingPhoto(postId: string, photoId: string): Promise<MediaItem> {
+// Returns null (rather than throwing) when the photo is gone: the caller's
+// lookup and this attach aren't atomic, so a delete that orphaned the photo
+// in between is an expected race, not an error. A thrown error here reaches
+// the browser as an opaque production "Server Components render" failure
+// (React error #441).
+export async function attachExistingPhoto(
+  postId: string,
+  photoId: string,
+): Promise<MediaItem | null> {
   await requireAuthor();
 
   const [photo] = await db.select().from(photos).where(eq(photos.id, photoId));
-  if (!photo) throw new Error("Photo not found.");
+  if (!photo) return null;
 
   const attachment = await attachAtNextPosition(postId, { photoId: photo.id });
   return {
