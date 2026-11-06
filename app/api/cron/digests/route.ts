@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isValidBearer } from "@/lib/bearer";
 import { publishDueContent } from "@/lib/publishing";
 import { rearmUpcomingTimers } from "@/lib/schedule-timer";
 import {
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
   }
 
   const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${secret}`) {
+  if (!isValidBearer(authHeader, secret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

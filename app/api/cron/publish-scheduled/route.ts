@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isValidBearer } from "@/lib/bearer";
 import { publishDueContent } from "@/lib/publishing";
 
 // Hit by Upstash QStash at a scheduled post's time, never by a browser — no
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest) {
   }
 
   const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${secret}`) {
+  if (!isValidBearer(authHeader, secret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
