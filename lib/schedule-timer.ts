@@ -54,7 +54,9 @@ export async function armPublishTimer(at: Date): Promise<void> {
 
 // Daily: arm every draft scheduled within the window QStash accepts, so an
 // item picks up a timer about 5 to 6 days out even if a run is missed.
-// Duplicates are harmless (plan §4).
+// Duplicates are harmless (plan §4). Each item is armed on its own so one
+// failure doesn't strand the rest; it still throws at the end so the cron
+// route reports the rearm as failed.
 export async function rearmUpcomingTimers(): Promise<void> {
   const upcoming = await db
     .select({ scheduledAt: posts.scheduledAt })
@@ -68,7 +70,22 @@ export async function rearmUpcomingTimers(): Promise<void> {
       ),
     );
 
+  let failed = 0;
   for (const { scheduledAt } of upcoming) {
-    if (scheduledAt) await armPublishTimer(scheduledAt);
+    if (!scheduledAt) continue;
+    try {
+      await armPublishTimer(scheduledAt);
+    } catch (error) {
+      failed++;
+      console.error(
+        `Re-arming timer for ${scheduledAt.toISOString()} failed:`,
+        error,
+      );
+    }
+  }
+  if (failed > 0) {
+    throw new Error(
+      `Failed to re-arm ${failed} of ${upcoming.length} scheduled publish timers.`,
+    );
   }
 }
