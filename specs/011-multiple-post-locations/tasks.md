@@ -6,11 +6,11 @@ tasks in the same phase — everything else is sequential as listed.
 
 ## Phase 1: Schema + migration
 
-- [ ] T001 `lib/db/schema.ts` — add the `postLocations` table (`postId` with
+- [x] T001 `lib/db/schema.ts` — add the `postLocations` table (`postId` with
       `onDelete: "cascade"`, `latitude`/`longitude`/`locationLabel` all
       `notNull`, `position` integer) and remove `latitude`/`longitude`/
       `locationLabel` from `posts` (plan §1).
-- [ ] T002 `npx drizzle-kit generate`, then **hand-edit the generated SQL** to
+- [x] T002 `npx drizzle-kit generate`, then **hand-edit the generated SQL** to
       insert the `INSERT INTO post_locations … SELECT … FROM posts WHERE
       latitude IS NOT NULL` data carry-over between the `CREATE TABLE` and the
       `DROP COLUMN`s (plan §1). Nothing is applied yet.
@@ -21,35 +21,35 @@ tasks in the same phase — everything else is sequential as listed.
 
 Depends on Phase 1.
 
-- [ ] T004 `lib/posts.ts` — add `getPostLocations(postId)` (ordered by
+- [x] T004 `lib/posts.ts` — add `getPostLocations(postId)` (ordered by
       `position`) and `getPrimaryLocationsByPost(postIds)` (batched,
       `position = 0`, returns a `Map`, same shape as
       `getRepresentativePhotosByPost`) (plan §2).
-- [ ] T005 `lib/posts.ts` — repoint `getSavedLocations` at `post_locations`,
+- [x] T005 `lib/posts.ts` — repoint `getSavedLocations` at `post_locations`,
       dropping the position filter (every location ever pinned), keeping the
       coordinate dedup, `excludePostId`, and `desc(posts.updatedAt)` ordering
       via a join back to `posts` (plan §2).
-- [ ] T006 [P] `app/(authenticated)/posts/[id]/page.tsx` — call
+- [x] T006 [P] `app/(authenticated)/posts/[id]/page.tsx` — call
       `getPostLocations(id)` and pass `locations[0]?.locationLabel ?? null`
       into `PostContent`'s unchanged `locationLabel` prop (plan §2).
-- [ ] T007 [P] `app/(authenticated)/page.tsx` — add
+- [x] T007 [P] `app/(authenticated)/page.tsx` — add
       `getPrimaryLocationsByPost` to the existing `Promise.all` and read the
       label from the map instead of the post row (plan §2).
-- [ ] T008 [P] `app/(authenticated)/admin/page.tsx` — same change against its
+- [x] T008 [P] `app/(authenticated)/admin/page.tsx` — same change against its
       own `Promise.all` (plan §2).
 
 ## Phase 3: Write path
 
 Depends on Phase 1. Independent of Phase 2.
 
-- [ ] T009 `lib/location.ts` — replace `parseLocationFields` with
+- [x] T009 `lib/location.ts` — replace `parseLocationFields` with
       `parseLocationList`: empty-is-valid, rejects mismatched array lengths,
       per-entry range/label validation, returns the list in submitted order
       (plan §4).
-- [ ] T010 `tests/unit/location-validation.test.ts` — rewrite against
+- [x] T010 `tests/unit/location-validation.test.ts` — rewrite against
       `parseLocationList`, keeping today's per-entry cases and adding the
       list-shaped ones (plan §7).
-- [ ] T011 `lib/actions/content.ts`'s `saveOrPublishContent` — read the three
+- [x] T011 `lib/actions/content.ts`'s `saveOrPublishContent` — read the three
       repeated fields with `formData.getAll`, validate via
       `parseLocationList`, drop the three column writes from the `posts`
       update, and replace the post's locations wholesale via
@@ -60,16 +60,16 @@ Depends on Phase 1. Independent of Phase 2.
 
 Depends on Phase 3 (the fields it emits) and Phase 2 (the data it loads).
 
-- [ ] T012 `LocationPicker.tsx` — props become `LocationValue[]` /
+- [x] T012 `LocationPicker.tsx` — props become `LocationValue[]` /
       `onChange(list)`; one draggable marker per location; map click, search
       pick, and saved-location pick all **append** with auto-filled label,
       while dragging an existing marker keeps that entry's label; list UI
       below the map with per-row label input, Remove, and up/down reorder;
       first row tagged as the one shown on the post (plan §3).
-- [ ] T013 `EditPostClient.tsx` — hold the array (initial value from
+- [x] T013 `EditPostClient.tsx` — hold the array (initial value from
       `getPostLocations` via the edit page's props) and pass it through to
       both `LocationPicker` and `EditPostForm` (plan §3).
-- [ ] T014 `EditPostForm.tsx` — emit the three hidden fields per location, in
+- [x] T014 `EditPostForm.tsx` — emit the three hidden fields per location, in
       list order (plan §4); `app/(authenticated)/admin/posts/[id]/edit/
       page.tsx` passes the loaded location list down in place of the three
       scalar props.
@@ -78,11 +78,11 @@ Depends on Phase 3 (the fields it emits) and Phase 2 (the data it loads).
 
 Depends on Phase 1. Independent of Phases 3–4.
 
-- [ ] T015 `app/(authenticated)/map/page.tsx` — query `post_locations`
+- [x] T015 `app/(authenticated)/map/page.tsx` — query `post_locations`
       inner-joined to `posts`, keeping the `isNotNull(posts.publishedAt)`
       filter, selecting `position` for the deep-link case, and dropping the
       now-unneeded `as number` casts (plan §5).
-- [ ] T016 `components/MapView.tsx` — per-location `MapPost`/`PointProps`;
+- [x] T016 `components/MapView.tsx` — per-location `MapPost`/`PointProps`;
       popup renders the truncated, `title`-tooltipped location label under the
       post-title link; `openPostId` resolves to the post's `position = 0`
       location (plan §5).

@@ -119,8 +119,11 @@ email about an item that already notified them", since `notifiedAt` survives
 a move back to drafts. "Skip notification" is honored there too.
 
 A crash between the `UPDATE` and the claim leaves the item published with no
-email. This matches a Publish click today, where a missed notification is the
-accepted failure and a duplicate isn't.
+email. Notifications are at-most-once: if the function dies after the
+`UPDATE` commits but before `claimNotificationAndSend`, the item is live with
+no email, and nothing retries it (the next run's `WHERE` no longer matches).
+Accepted per the spec. This matches a Publish click today, where a missed
+notification is the accepted failure and a duplicate isn't.
 
 `originalPublishedAt` is deliberately left in place. §6 relies on it, and it
 means that if a scheduled item is later moved to drafts and published by
@@ -152,6 +155,10 @@ message rather than rely on it.
 - `rearmUpcomingTimers` runs in the daily cron and arms every draft scheduled
   within the next 6 days. An item therefore picks up a timer about 5 to 6 days
   out, even if a daily run is missed.
+
+`rearmUpcomingTimers` arms each item in its own try/catch and logs a failure
+with `console.error`, so one bad item doesn't strand the rest. If any failed it
+throws at the end, and the digests cron route reports `rearm` as `"error"`.
 
 The resulting duplicates are harmless per §1, at a handful of messages per
 scheduled post.
@@ -241,11 +248,13 @@ picker's value to a moment first (§8).
   Zero rows means a blank title or an item already published, such as from a
   stale tab, and each gets its own message after re-reading the row. The title
   guard stays in the `WHERE` for the reason given on `publishContent`.
-- If arming fails, the helper sets `scheduled_at` back to null and returns
-  "Couldn't schedule this. Your draft is saved, try again." The author is at
-  the screen and can retry now, which beats a post that quietly waits for the
-  daily sweep. A later reschedule is the same path, so a failed reschedule
-  also clears the old time, and the error says so.
+- If arming fails, the helper restores the previous `scheduled_at` (null for a
+  first schedule), only while the row is still an unpublished draft, and
+  returns "Couldn't schedule this. Your draft is saved, try again." The author
+  is at the screen and can retry now, which beats a post that quietly waits
+  for the daily sweep. A failed reschedule leaves the earlier time in place:
+  its timer is likely still armed, and past the 6-day window the daily sweep
+  covers it. The error says the earlier schedule is unchanged.
 - `cancelSchedule(kind, id)` is new and sets `scheduled_at = NULL` where
   `published_at IS NULL`. Content is untouched.
 - `publishContent` and the publish branch of `saveOrPublishContent` add
