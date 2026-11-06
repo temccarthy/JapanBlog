@@ -49,6 +49,12 @@ export function parseLocationList(raw: {
       return { ok: false, error: INVALID_LOCATION_ERROR };
     }
 
+    // Number("") and Number("  ") are 0, so a blank coordinate would
+    // otherwise be accepted as a real point at 0.
+    if (rawLat.trim() === "" || rawLng.trim() === "") {
+      return { ok: false, error: INVALID_LOCATION_ERROR };
+    }
+
     const latitude = Number(rawLat);
     const longitude = Number(rawLng);
     const locationLabel = rawLabel.trim();

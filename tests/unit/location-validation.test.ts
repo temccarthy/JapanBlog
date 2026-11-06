@@ -85,6 +85,17 @@ describe("parseLocationList", () => {
     expect(result.ok).toBe(false);
   });
 
+  it("rejects blank or whitespace-only coordinates", () => {
+    for (const blank of ["", "  "]) {
+      expect(
+        parseLocationList({ latitudes: [blank], longitudes: ["130.3"], locationLabels: ["X"] }).ok,
+      ).toBe(false);
+      expect(
+        parseLocationList({ latitudes: ["32.9"], longitudes: [blank], locationLabels: ["X"] }).ok,
+      ).toBe(false);
+    }
+  });
+
   it("accepts boundary values", () => {
     const result = parseLocationList({ latitudes: ["-90"], longitudes: ["180"], locationLabels: ["X"] });
     expect(result.ok).toBe(true);
