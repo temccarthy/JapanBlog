@@ -26,7 +26,8 @@ published gallery (`WHERE kind = 'gallery' AND published_at IS NOT NULL`).
 
 ## 5. Picker
 `getPostsWithPhotosForPicker(excludeId)` drops the `kind = 'post'` filter and
-returns `kind` per entry, skipping the gallery being edited. `PhotoPicker`
+returns `kind` per entry, skipping the item being edited. `MediaManager`
+renders the picker for posts as well as galleries. `PhotoPicker`
 shows a "Gallery" tag on gallery entries and its labels read "post or
 gallery". `fetchPostsForPicker` takes the id from `MediaManager`.
 

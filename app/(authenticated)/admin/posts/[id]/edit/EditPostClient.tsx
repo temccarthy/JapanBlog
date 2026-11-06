@@ -76,7 +76,6 @@ export default function EditPostClient({
         <MediaManager
           key={postId}
           postId={postId}
-          kind={kind}
           media={media}
           setMedia={setMedia}
           linkSync={

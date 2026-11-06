@@ -17,15 +17,15 @@ author can pull photos from other galleries, not only from posts.
 ## 3. Non-Goals
 - Pinning posts, or pinning anything on the home timeline.
 - A hand-ordered set of pins. The most recently pinned gallery goes first.
-- Pulling videos from other galleries (still not supported from posts either,
+- Pulling videos from other posts or galleries (still not supported from posts either,
   per [012-video-support](../012-video-support/spec.md)).
 
 ## 4. User Scenarios
 - As the author, I pin my "best photos" gallery and it jumps to the top of the
   Galleries tab with a pin on it.
 - As the author, I unpin it later and it drops back to its normal date order.
-- As the author, while building a gallery, I open the picker, choose photos
-  from another gallery, and add them without re-uploading.
+- As the author, while building a gallery or a post, I open the picker, choose
+  photos from another gallery or post, and add them without re-uploading.
 - As a reader, I open the Galleries tab and see the pinned galleries first,
   clearly marked.
 
@@ -38,8 +38,8 @@ The system must
 - show the pin state to the author in the admin gallery list
 - drop a gallery's pin when it is moved back to drafts, so republishing it
   doesn't silently re-pin it
-- list galleries alongside posts in the gallery editor's photo picker,
-  excluding the gallery being edited
+- offer the photo picker in both the post and the gallery editor, listing
+  posts and galleries alike, excluding the item being edited
 - attach a photo pulled from a gallery by reference, as with posts, leaving
   the source gallery untouched
 
@@ -57,5 +57,5 @@ author-only Server Actions that re-check the session themselves.
   pin, and unpinning puts it back.
 - Pinning two galleries shows both first, the later pin above the earlier.
 - Moving a pinned gallery to drafts and republishing leaves it unpinned.
-- The gallery editor's picker lists other galleries' photos, and adding them
-  works.
+- Both editors' pickers list other galleries' and posts' photos, and adding
+  them works.

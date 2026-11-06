@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createTestGallery, createTestPhoto, resetDb } from "./db-helpers";
+import { createTestGallery, createTestPhoto, createTestPost, resetDb } from "./db-helpers";
 import { loginAs } from "./login-helper";
 import { AUTHOR_PASSWORD, READER_PASSWORD } from "./fixtures";
 
@@ -54,5 +54,23 @@ test.describe("014-pinned-galleries", () => {
     await expect(page.getByText("Source gallery")).toBeVisible();
     await expect(page.getByText("Gallery", { exact: true })).toBeVisible();
     await expect(page.getByText("Target gallery")).toHaveCount(0);
+  });
+
+  test("a post editor's picker offers galleries and other posts, not itself", async ({
+    page,
+  }) => {
+    await resetDb();
+    const gallery = await createTestGallery({ title: "Source gallery" });
+    await createTestPhoto({ postId: gallery.id });
+    const other = await createTestPost({ title: "Other post" });
+    await createTestPhoto({ postId: other.id });
+    const target = await createTestPost({ title: "Target post", published: false });
+    await createTestPhoto({ postId: target.id });
+
+    await loginAs(page, AUTHOR_PASSWORD, `/admin/posts/${target.id}/edit`);
+    await page.getByRole("button", { name: "Pull from an existing post or gallery" }).click();
+    await expect(page.getByText("Source gallery")).toBeVisible();
+    await expect(page.getByText("Other post")).toBeVisible();
+    await expect(page.getByText("Target post", { exact: true })).toHaveCount(0);
   });
 });

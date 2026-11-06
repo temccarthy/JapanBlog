@@ -70,14 +70,12 @@ const POINTER_ACTIVATION_CONSTRAINT = { distance: 5 };
 // keep in sync via an effect.
 export default function MediaManager({
   postId,
-  kind = "post",
   media,
   setMedia,
   onLinkPhoto,
   linkSync,
 }: {
   postId: string;
-  kind?: "post" | "gallery";
   media: MediaItem[];
   setMedia: Dispatch<SetStateAction<MediaItem[]>>;
   // Reaches into EditPostForm's body textarea (a sibling, not an ancestor
@@ -497,7 +495,7 @@ export default function MediaManager({
         <FormError message={videoError ?? undefined} />
       </div>
 
-      {kind === "gallery" && <PhotoPicker galleryId={postId} onAttach={handleAttachExisting} />}
+      <PhotoPicker excludeId={postId} onAttach={handleAttachExisting} />
 
       {jobs.length > 0 && (
         <ul className="flex flex-col gap-2">

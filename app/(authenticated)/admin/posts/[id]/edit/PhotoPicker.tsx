@@ -18,17 +18,18 @@ interface PickerPost {
   photos: { id: string; blobUrl: string; thumbUrl: string | null }[];
 }
 
-// The gallery editor's "pull from an existing post" picker
+// The post and gallery editors' "pull from an existing post or gallery" picker
 // (010-galleries/plan.md §6) — a thumbnail grid grouped by post rather
 // than a bare title+date list, since picking photos is a visual-recall
 // task on a photo-focused site (resolving spec.md §9's open question in
 // favor of thumbnails).
 export default function PhotoPicker({
-  galleryId,
+  excludeId,
   onAttach,
 }: {
-  // The gallery being edited, left out of the list so it can't pull from itself.
-  galleryId: string;
+  // The post or gallery being edited, left out of the list so it can't pull
+  // from itself.
+  excludeId: string;
   // Provided by MediaManager, which queues this through its own
   // mutationQueueRef so an attach here can't race a concurrent upload's
   // position math.
@@ -45,7 +46,7 @@ export default function PhotoPicker({
     setOpen(true);
     if (posts !== null) return;
     setLoading(true);
-    fetchPostsForPicker(galleryId)
+    fetchPostsForPicker(excludeId)
       .then(setPosts)
       .catch((err) => setError(describeMutationError(err, "Couldn't load posts or galleries.")))
       .finally(() => setLoading(false));

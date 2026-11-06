@@ -266,14 +266,13 @@ export async function getRepresentativeMediaByPost(postIds: string[]): Promise<{
   return { mediaByPost, countByPost };
 }
 
-// Backs the gallery editor's "pull from an existing post" photo picker
-// (010-galleries/plan.md §6) — every post (published or draft, per spec
-// §4's scenario), each with its full photo list, one batched query rather
-// than an N+1 per post. Filtered to kind='post': the picker pulls photos
-// in from a post, not from another gallery (spec §2). Photo-only,
-// deliberately: pulling a video in from another post isn't in
-// 012-video-support/spec.md §5, and pasting the link again costs the
-// author nothing (012-video-support/plan.md §8).
+// Backs the post and gallery editors' "pull from an existing post or
+// gallery" photo picker (010-galleries/plan.md §6, 014-pinned-galleries/
+// plan.md §5) — every post and gallery (published or draft), each with its
+// full photo list, one batched query rather than an N+1. excludeId leaves
+// out the item being edited. Photo-only, deliberately: pulling a video in
+// from another post isn't in 012-video-support/spec.md §5, and pasting the
+// link again costs the author nothing (012-video-support/plan.md §8).
 export async function getPostsWithPhotosForPicker(excludeId?: string) {
   const rows = await db
     .select({
