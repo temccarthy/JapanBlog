@@ -170,15 +170,18 @@ async function applySchedule(
     } catch (error) {
       console.error(`Failed to arm publish timer for ${kind} ${id}:`, error);
       // A schedule with no timer would quietly wait for the daily sweep, and
-      // the author is right here to retry, so undo it.
+      // the author is right here to retry, so undo it. Back to the earlier
+      // schedule rather than none: its timer is likely still armed, and past
+      // MAX_ARM_AHEAD_MS the daily sweep covers it. Only while it's still an
+      // unpublished draft, so a publish that slipped in isn't touched.
       await db
         .update(posts)
-        .set({ scheduledAt: null, updatedAt: new Date() })
-        .where(eq(posts.id, id));
+        .set({ scheduledAt: before?.scheduledAt ?? null, updatedAt: new Date() })
+        .where(and(eq(posts.id, id), isNull(posts.publishedAt)));
       revalidateContentPaths(id, kind);
       return {
         error: before?.scheduledAt
-          ? "Couldn't schedule this, and the earlier schedule was cleared too. Your draft is saved, try again."
+          ? "Couldn't schedule this. Your draft is saved and the earlier schedule is unchanged, try again."
           : "Couldn't schedule this. Your draft is saved, try again.",
       };
     }
