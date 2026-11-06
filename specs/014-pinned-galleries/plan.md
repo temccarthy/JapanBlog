@@ -18,8 +18,8 @@ published gallery (`WHERE kind = 'gallery' AND published_at IS NOT NULL`).
 `revalidateContentPaths`.
 
 ## 4. UI
-- `PinBadge` component: a pin icon in a brand-colored pill at the card's top
-  left, plus a brand ring on the card image. Used by `/galleries`.
+- `PinBadge` component: a pin icon and a "Pinned" label in a brand-colored
+  pill at the card's top left, plus a brand ring on the card image. Used by `/galleries`.
 - Admin list: a "Pin gallery" / "Unpin gallery" item in the row overflow menu
   for published galleries, and a small pin marker in the row subtitle when
   pinned.
@@ -31,8 +31,16 @@ renders the picker for posts as well as galleries. `PhotoPicker`
 shows a "Gallery" tag on gallery entries and its labels read "post or
 gallery". `fetchPostsForPicker` takes the id from `MediaManager`.
 
+Duplicate guard: `post_media` has no `(post_id, photo_id)` uniqueness and no
+constraint is added. `attachExistingPhoto` skips the insert when the photo is
+already attached to that post and returns the existing attachment, which
+`MediaManager` ignores if it already holds that id. `PhotoPicker` gets the
+attached photo ids from `MediaManager` and shows those photos as disabled
+("Added"). The same photo under several source entries is one selection.
+
 ## 6. Verification
 Manual in a browser against the E2E branch (script `scripts/run-e2e-dev.sh`):
 pin, unpin, two pins, unpublish/republish, picker from a gallery. Lint, type
-check and unit tests must pass. No new e2e test: the paths are
-author-only and low-risk.
+check and unit tests must pass. E2E: `tests/e2e/gallery-pinning.spec.ts`
+covers pin order, reader view, unpin, and the picker offering other galleries'
+photos but not its own.

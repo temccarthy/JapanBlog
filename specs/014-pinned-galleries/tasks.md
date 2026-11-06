@@ -7,4 +7,5 @@
 - [x] T005 Admin list menu item and pin marker
 - [x] T006 Picker: galleries as a source
 - [x] T007 Manual browser check, lint, tsc, unit tests
-- [ ] T008 Bump version, commit; human runs `npm run db:migrate` for prod
+- [x] T008 Bump version, commit
+- [ ] T009 Human runs `npm run db:migrate` for prod and confirms the migration row counts match the E2E branch
