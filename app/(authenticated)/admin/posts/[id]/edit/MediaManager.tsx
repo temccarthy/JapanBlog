@@ -180,7 +180,9 @@ export default function MediaManager({
         // re-upload of the same file in quick succession). Fall through
         // and upload it fresh.
         if (item) {
-          setMedia((prev) => [...prev, item]);
+          // Re-uploading a file already in this post returns its existing
+          // attachment, which is already on screen.
+          setMedia((prev) => (prev.some((m) => m.id === item.id) ? prev : [...prev, item]));
           setJobs((prev) => prev.filter((j) => j.jobId !== job.jobId));
           return;
         }
