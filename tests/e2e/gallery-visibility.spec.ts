@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createTestGallery, createTestPost, resetDb } from "./db-helpers";
 import { loginAs } from "./login-helper";
+import { expectNotFoundPage } from "./not-found-helper";
 import { AUTHOR_PASSWORD, READER_PASSWORD } from "./fixtures";
 
 test.describe("010-galleries: gallery visibility", () => {
@@ -17,8 +18,8 @@ test.describe("010-galleries: gallery visibility", () => {
     await expect(page).toHaveURL("/galleries");
     await expect(page.getByText("Unpublished gallery")).not.toBeVisible();
 
-    const response = await page.goto(`/galleries/${gallery.id}`);
-    expect(response?.status()).toBe(404);
+    await page.goto(`/galleries/${gallery.id}`);
+    await expectNotFoundPage(page);
   });
 
   test("renders as a preview for the author", async ({ page }) => {
@@ -45,11 +46,11 @@ test.describe("010-galleries: gallery visibility", () => {
 
     await loginAs(page, READER_PASSWORD, "/");
 
-    const galleryUnderPosts = await page.goto(`/posts/${gallery.id}`);
-    expect(galleryUnderPosts?.status()).toBe(404);
+    await page.goto(`/posts/${gallery.id}`);
+    await expectNotFoundPage(page);
 
-    const postUnderGalleries = await page.goto(`/galleries/${post.id}`);
-    expect(postUnderGalleries?.status()).toBe(404);
+    await page.goto(`/galleries/${post.id}`);
+    await expectNotFoundPage(page);
   });
 });
 
@@ -67,7 +68,7 @@ test.describe("013-scheduled-posts: scheduled gallery visibility", () => {
     await loginAs(page, READER_PASSWORD, "/galleries");
     await expect(page.getByText("Scheduled gallery")).not.toBeVisible();
 
-    const response = await page.goto(`/galleries/${gallery.id}`);
-    expect(response?.status()).toBe(404);
+    await page.goto(`/galleries/${gallery.id}`);
+    await expectNotFoundPage(page);
   });
 });

@@ -34,6 +34,8 @@ test.describe("014-pinned-galleries", () => {
     await loginAs(page, AUTHOR_PASSWORD, "/admin?kind=gallery");
     await row.getByRole("button", { name: /More actions/ }).click();
     await row.getByRole("button", { name: "Unpin gallery" }).click();
+    // Let the action finish before navigating away and cancelling it.
+    await expect(row.getByText(/^Pinned · /)).toHaveCount(0);
     await page.goto("/galleries");
     await expect(page.getByRole("listitem").first()).toContainText("Newest gallery");
   });

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createTestPost, resetDb } from "./db-helpers";
 import { loginAs } from "./login-helper";
+import { expectNotFoundPage } from "./not-found-helper";
 import { AUTHOR_PASSWORD, READER_PASSWORD } from "./fixtures";
 
 test.describe("T051: unpublished post visibility", () => {
@@ -17,8 +18,8 @@ test.describe("T051: unpublished post visibility", () => {
     await expect(page).toHaveURL("/");
     await expect(page.getByText("T051 unpublished post")).not.toBeVisible();
 
-    const response = await page.goto(`/posts/${post.id}`);
-    expect(response?.status()).toBe(404);
+    await page.goto(`/posts/${post.id}`);
+    await expectNotFoundPage(page);
   });
 
   test("renders as a preview for the author", async ({ page }) => {
@@ -51,7 +52,7 @@ test.describe("013-scheduled-posts: scheduled draft visibility", () => {
     await loginAs(page, READER_PASSWORD, "/");
     await expect(page.getByText("Scheduled and hidden")).not.toBeVisible();
 
-    const response = await page.goto(`/posts/${post.id}`);
-    expect(response?.status()).toBe(404);
+    await page.goto(`/posts/${post.id}`);
+    await expectNotFoundPage(page);
   });
 });

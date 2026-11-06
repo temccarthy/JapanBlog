@@ -19,7 +19,9 @@ test.describe("T045: unauthenticated access redirects to /login", () => {
 
 test.describe("T046: wrong password is rejected", () => {
   test("shows an error and does not grant access", async ({ page }) => {
-    await loginAs(page, "definitely-not-the-right-password");
+    await loginAs(page, "definitely-not-the-right-password", undefined, {
+      expectSuccess: false,
+    });
     await expect(page.getByText("Incorrect password.")).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
