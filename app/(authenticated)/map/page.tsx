@@ -33,7 +33,7 @@ export default async function MapPage({
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-8 md:py-12">
       <h1 className="text-2xl font-extrabold mb-1">Map</h1>
-      <p className="text-subtle mb-6">A map of all of the places I&apos;ve been so far.</p>
+      <p className="text-subtle mb-6">Where I&apos;ve been so far.</p>
       {locations.length === 0 ? (
         <p className="text-subtle">No posts have a location yet.</p>
       ) : (

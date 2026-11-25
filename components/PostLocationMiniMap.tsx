@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Map as MapLibreMapCtor, Marker, type Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "@/lib/maplibre-worker-config";
+import { MAP_STYLE, onMapLoadFailure } from "@/lib/map-load-failure";
+import MapLoadError from "@/components/MapLoadError";
 
 // Same free, key-free stack as LocationPicker/MapView (008-post-
 // locations/plan.md §2/§5).
-const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const SINGLE_PIN_ZOOM = 13;
 const FIT_BOUNDS_PADDING = 24;
 
@@ -30,6 +31,7 @@ export default function PostLocationMiniMap({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     if (!containerRef.current || locations.length === 0) return;
@@ -43,6 +45,9 @@ export default function PostLocationMiniMap({
       attributionControl: false,
     });
     mapRef.current = map;
+    // No retry here: the mini map sits inside a link to the full map
+    // and takes no pointer events, so it just says it's unavailable.
+    onMapLoadFailure(map, () => setLoadFailed(true));
 
     for (const loc of locations) {
       new Marker({ color: "#dc2626" }).setLngLat([loc.longitude, loc.latitude]).addTo(map);
@@ -70,11 +75,14 @@ export default function PostLocationMiniMap({
   }, []);
 
   return (
-    <div
-      ref={containerRef}
-      // clip-path, not just overflow-hidden — see MapView.tsx's copy of
-      // this comment. 0.75rem matches rounded-xl.
-      className="h-40 w-full rounded-xl border-2 border-line overflow-hidden pointer-events-none [clip-path:inset(0_round_0.75rem)]"
-    />
+    <div className="relative">
+      <div
+        ref={containerRef}
+        // clip-path, not just overflow-hidden — see MapView.tsx's copy of
+        // this comment. 0.75rem matches rounded-xl.
+        className="h-40 w-full rounded-xl border-2 border-line overflow-hidden pointer-events-none [clip-path:inset(0_round_0.75rem)]"
+      />
+      {loadFailed && <MapLoadError className="rounded-xl" />}
+    </div>
   );
 }

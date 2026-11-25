@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Map as MapLibreMapCtor,
   Marker,
@@ -14,6 +14,8 @@ import Supercluster from "supercluster";
 import type { BBox } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "@/lib/maplibre-worker-config";
+import { MAP_STYLE, onMapLoadFailure, retryMapLoad } from "@/lib/map-load-failure";
+import MapLoadError from "@/components/MapLoadError";
 
 // maplibre-gl is imported statically (not via a runtime `await
 // import("maplibre-gl")`) so Turbopack can properly bundle its worker
@@ -24,9 +26,9 @@ import "@/lib/maplibre-worker-config";
 // `next/dynamic(..., { ssr: false })` at its import site
 // (app/(authenticated)/map/MapViewClient.tsx) — never on the server.
 //
-// OpenFreeMap's hosted "liberty" style — same free, key-free stack as
-// LocationPicker.tsx (008-post-locations/plan.md §2/§5).
-const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+// MAP_STYLE (OpenFreeMap's hosted "liberty" style) is shared with
+// LocationPicker.tsx via lib/map-load-failure.ts (008-post-locations/
+// plan.md §2/§5).
 const DEFAULT_CENTER: [number, number] = [130.3, 32.9];
 const DEFAULT_ZOOM = 6;
 const SINGLE_PIN_ZOOM = 12;
@@ -141,6 +143,7 @@ export default function MapView({
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<MapLibreMarker[]>([]);
   const popupRef = useRef<MapLibrePopup | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -172,6 +175,7 @@ export default function MapView({
       });
       map.addControl(new NavigationControl({ showCompass: false }), "top-right");
       mapRef.current = map;
+      onMapLoadFailure(map, () => setLoadFailed(true));
 
       function openPopupFor(points: PointProps[], lat: number, lng: number) {
         popupRef.current?.remove();
@@ -322,14 +326,25 @@ export default function MapView({
   }, []);
 
   return (
-    <div
-      ref={containerRef}
-      // clip-path, not just overflow-hidden: MapLibre's WebGL canvas
-      // doesn't reliably respect a rounded-corner overflow-hidden clip in
-      // every browser — its square corners peek out past the
-      // border-radius at the bottom edges otherwise. clip-path clips a
-      // composited canvas correctly regardless. 1rem matches rounded-2xl.
-      className="h-[70vh] min-h-[24rem] w-full rounded-2xl border-2 border-line overflow-hidden [clip-path:inset(0_round_1rem)]"
-    />
+    <div className="relative">
+      <div
+        ref={containerRef}
+        // clip-path, not just overflow-hidden: MapLibre's WebGL canvas
+        // doesn't reliably respect a rounded-corner overflow-hidden clip in
+        // every browser — its square corners peek out past the
+        // border-radius at the bottom edges otherwise. clip-path clips a
+        // composited canvas correctly regardless. 1rem matches rounded-2xl.
+        className="h-[70vh] min-h-[24rem] w-full rounded-2xl border-2 border-line overflow-hidden [clip-path:inset(0_round_1rem)]"
+      />
+      {loadFailed && (
+        <MapLoadError
+          className="rounded-2xl"
+          onRetry={() => {
+            setLoadFailed(false);
+            if (mapRef.current) retryMapLoad(mapRef.current);
+          }}
+        />
+      )}
+    </div>
   );
 }

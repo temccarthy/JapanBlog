@@ -10,14 +10,13 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "@/lib/maplibre-worker-config";
+import { MAP_STYLE, onMapLoadFailure, retryMapLoad } from "@/lib/map-load-failure";
+import MapLoadError from "@/components/MapLoadError";
 import { cn } from "@/lib/cn";
 import Button from "@/components/Button";
 import { CloseIcon, SearchIcon } from "@/components/icons";
 import type { ParsedLocation } from "@/lib/location";
 
-// OpenFreeMap's hosted "liberty" style — free, unlimited, no signup/API
-// key (008-post-locations/plan.md §2).
-const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 // Roughly rural Nagasaki — a reasonable default center for a post with no
 // location yet, not meant to be precise.
 const DEFAULT_CENTER: [number, number] = [130.3, 32.9];
@@ -82,6 +81,7 @@ export default function LocationPicker({
   const lastPositionKeyRef = useRef<string | null>(null);
 
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [mapLoadFailed, setMapLoadFailed] = useState(false);
 
   // Refs, not the render-scoped `value`/`onChange`/`selectedIndex`
   // directly — the map's click/dragend listeners are attached once, in
@@ -302,6 +302,7 @@ export default function LocationPicker({
       });
       map.addControl(new NavigationControl({ showCompass: false }), "top-right");
       mapRef.current = map;
+      onMapLoadFailure(map, () => setMapLoadFailed(true));
 
       // A map click moves whichever location is selected; with nothing
       // selected it drops a new one right there (and selects it, so the
@@ -480,12 +481,23 @@ export default function LocationPicker({
         </label>
       )}
 
-      <div
-        ref={containerRef}
-        // clip-path, not just overflow-hidden — see MapView.tsx's copy of
-        // this comment. 0.75rem matches rounded-xl.
-        className="h-52 md:h-80 w-full rounded-xl border-2 border-line overflow-hidden [clip-path:inset(0_round_0.75rem)]"
-      />
+      <div className="relative">
+        <div
+          ref={containerRef}
+          // clip-path, not just overflow-hidden — see MapView.tsx's copy of
+          // this comment. 0.75rem matches rounded-xl.
+          className="h-52 md:h-80 w-full rounded-xl border-2 border-line overflow-hidden [clip-path:inset(0_round_0.75rem)]"
+        />
+        {mapLoadFailed && (
+          <MapLoadError
+            className="rounded-xl"
+            onRetry={() => {
+              setMapLoadFailed(false);
+              if (mapRef.current) retryMapLoad(mapRef.current);
+            }}
+          />
+        )}
+      </div>
       <p className="text-xs text-subtle">
         {selectedIndex !== null
           ? "Tap the map to move the selected location, or drag its pin."
