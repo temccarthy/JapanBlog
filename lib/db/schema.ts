@@ -161,8 +161,8 @@ export const postMedia = pgTable("post_media", {
     .notNull()
     .references(() => posts.id, { onDelete: "cascade" }),
   // No onDelete cascade — a Photo/Video outliving any one post/gallery is
-  // the point. Orphan cleanup is reference-counted app code (lib/actions/
-  // media-refs.ts's derefPhotos/derefVideos), not a DB-level cascade.
+  // the point. Orphan cleanup is reference-counted app code
+  // (lib/media-attachments.ts), not a DB-level cascade.
   photoId: uuid("photo_id").references(() => photos.id),
   videoId: uuid("video_id").references(() => videos.id),
   position: integer("position").notNull(),

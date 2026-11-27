@@ -10,7 +10,7 @@ import { claimNotificationAndSend, revalidateContentPaths } from "@/lib/publishi
 import { parseLocationList } from "@/lib/location";
 import { parseScheduledAt } from "@/lib/schedule-time";
 import { armPublishTimer, MAX_ARM_AHEAD_MS } from "@/lib/schedule-timer";
-import { derefPhotos, derefVideos } from "@/lib/actions/media-refs";
+import { deletePostWithMedia } from "@/lib/media-attachments";
 
 // Shared core behind lib/actions/posts.ts and lib/actions/galleries.ts —
 // a Gallery is a `posts` row like any other (kind: "gallery"), and every
@@ -431,23 +431,7 @@ export async function saveOrPublishContent(
 export async function deleteContent(kind: ContentKind, id: string) {
   await requireAuthor();
 
-  const referencedMedia = await db
-    .select({ photoId: postMedia.photoId, videoId: postMedia.videoId })
-    .from(postMedia)
-    .where(eq(postMedia.postId, id));
-
-  // Row delete cascades to its post_media rows (schema FK) — the
-  // underlying Photo/Video rows (and Photo blobs) are only actually
-  // removed if nothing else still references them (derefPhotos/
-  // derefVideos, 010-galleries/plan.md §4, 012-video-support/plan.md §3),
-  // since the same photo/video can be shared by other posts/galleries.
-  await db.delete(posts).where(eq(posts.id, id));
-  await derefPhotos(
-    referencedMedia.flatMap((m) => (m.photoId ? [m.photoId] : [])),
-  );
-  await derefVideos(
-    referencedMedia.flatMap((m) => (m.videoId ? [m.videoId] : [])),
-  );
+  await deletePostWithMedia(id);
 
   revalidatePath("/admin");
   revalidatePath(listPath(kind));

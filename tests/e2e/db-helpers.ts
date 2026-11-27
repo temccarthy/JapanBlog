@@ -27,6 +27,8 @@ export async function resetDb() {
   // 010-galleries/plan.md §1b).
   await testDb.delete(schema.posts);
   await testDb.delete(schema.photos);
+  // Videos, like photos, outlive posts (no cascade from post_media).
+  await testDb.delete(schema.videos);
   // None of these are FK-linked to posts, so post deletion doesn't cascade
   // them away — each needs its own explicit clear.
   await testDb.delete(schema.commentAttempts);

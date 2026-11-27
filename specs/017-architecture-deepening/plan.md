@@ -156,6 +156,15 @@ deref imports go away.
   otherwise leak between runs.
 - Kept: all existing unit and e2e tests. Removed: none.
 
+### A5a. Deviations (as built)
+- The e2e spec counts "Delete video" buttons inside the sortable tile grid
+  (`[aria-roledescription="sortable"]`), not page-wide: unscoped, the page
+  reports two such buttons per tile, so "one button" would never hold. Same
+  intent (one tile), verified failing before (2 tiles) and passing after.
+- `package-lock.json`'s top-level version was stale at 1.21.0; set to 1.22.2.
+- `getOrCreate` rethrows the original 23505 when `findExisting` returns
+  nothing, as planned; `detach`/`deletePostWithMedia` as planned.
+
 ### A6. Risks
 - Moving `derefPhotos` must keep "DB rows first, then blobs" and "never
   `del()` a source URL". Move the bodies verbatim.

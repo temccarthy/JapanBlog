@@ -219,7 +219,9 @@ export default function MediaManager({
       claimTurn();
       const item = await insertion;
 
-      setMedia((prev) => [...prev, item]);
+      // The server returns the existing attachment when this photo is already
+      // in the post, so skip an id we already hold.
+      setMedia((prev) => (prev.some((m) => m.id === item.id) ? prev : [...prev, item]));
       setJobs((prev) => prev.filter((j) => j.jobId !== job.jobId));
     } catch (error) {
       // A job that fails before claiming its turn must still claim it —
