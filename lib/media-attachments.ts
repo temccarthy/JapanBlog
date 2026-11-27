@@ -333,8 +333,9 @@ export async function reorder(
 // nothing references it anymore (010-galleries/plan.md §4,
 // 012-video-support/plan.md §3), since the same photo/video can be shared
 // by other posts/galleries. Keyed on the post_media row id (the attachment),
-// not the photo's/video's own id (012-video-support/plan.md §2). Positions
-// aren't compacted; only the body's links are renumbered. No revalidatePath,
+// not the photo's/video's own id (012-video-support/plan.md §2). The remaining
+// items' positions are compacted to 0..n-1 in the same statement that
+// renumbers the body's links (changeOrder). No revalidatePath,
 // for the reason given above `attach`.
 export async function detach(
   postId: string,
@@ -399,8 +400,7 @@ async function derefPhotos(photoIds: string[]) {
     .from(photos)
     .where(inArray(photos.id, orphanedIds));
 
-  // DB rows first, then blobs — same ordering/reasoning as deletePost and
-  // deleteMedia: if a blob delete fails after this, only a hidden blob is
+  // DB rows first, then blobs: if a blob delete fails after this, only a hidden blob is
   // orphaned, versus a DB row still pointing at an already-deleted blobUrl.
   await db.delete(photos).where(inArray(photos.id, orphanedIds));
 

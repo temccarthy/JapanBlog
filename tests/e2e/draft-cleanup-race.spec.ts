@@ -28,23 +28,22 @@ test.describe("T052: new post survives the Strict Mode draft-cleanup race", () =
     // bug) would have already landed before we type anything.
     await page.waitForTimeout(3500);
 
+    const editUrl = page.url();
     await page.getByLabel("Title").fill("T052 fast publish");
     await page.getByRole("button", { name: "Publish" }).click();
-    // isPublished is a server-fetched prop, so the button's own label
-    // doesn't flip after success — pending resolving back to "Publish"
-    // (rather than staying on "Publishing…") is the client-side signal
-    // the submission finished.
-    await expect(page.getByRole("button", { name: "Publish" })).toBeVisible();
+    // A successful publish redirects to the post itself. Waiting for that
+    // is the real signal the action finished: the "Publish" button is
+    // already visible before the submit, so waiting on it proved nothing
+    // and let the edit-page reload below race the action.
+    await expect(page).toHaveURL(/\/posts\/[^/]+$/);
 
     await expect(
       page.getByText("This draft no longer exists"),
     ).not.toBeVisible();
 
-    // publishedAt is a server-fetched prop, not part of the action's
-    // returned state, so the edit page's own UI won't reflect the publish
-    // — a reload (re-fetching from the DB) and the public timeline are
-    // the real proof the row survived and is now published.
-    await page.reload();
+    // Back on the edit page (re-fetched from the DB) and the public
+    // timeline are the real proof the row survived and is now published.
+    await page.goto(editUrl);
     await expect(
       page.getByText("This draft no longer exists"),
     ).not.toBeVisible();

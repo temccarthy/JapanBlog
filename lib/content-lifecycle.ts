@@ -268,8 +268,8 @@ export async function cancelSchedule(id: string): Promise<void> {
 
 // Takes a published item back to a draft: readers get a 404 for it until it's
 // published again. notifiedAt is deliberately left set, so publishing it a
-// second time never re-emails subscribers (and restores its original date), and the subscriber email that
-// already went out can't be recalled either way.
+// second time never re-emails subscribers (and restores its original date),
+// and the subscriber email that already went out can't be recalled either way.
 export async function unpublish(id: string): Promise<void> {
   const [row] = await db
     .update(posts)

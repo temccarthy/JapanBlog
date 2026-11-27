@@ -143,6 +143,17 @@ export function useEditSession({
     for (const resolve of waiters) resolve();
   });
 
+  // Media changes in flight, counted synchronously. latestRef only catches up
+  // after a render, and a media change queued behind an upload starts from a
+  // network callback, so for up to a frame latestRef can still say none are
+  // running. An autosave in that gap would submit the locally renumbered body
+  // against the old server order. The save guards check both: this ref is
+  // ahead on the way in, the reducer's count is ahead on the way out (until
+  // mediaOpSettled renders, the form still holds the pre-change revision).
+  const mediaOpsInFlightRef = useRef(0);
+  const mediaBusy = () =>
+    mediaOpsInFlightRef.current > 0 || latestRef.current.state.mediaOps > 0;
+
   function waitForSaveIdle(): Promise<void> {
     if (!latestRef.current.pending) return Promise.resolve();
     return new Promise((resolve) => idleWaitersRef.current.push(resolve));
@@ -159,7 +170,7 @@ export function useEditSession({
         (requireDirty && !isDirty(latest.state)) ||
         latest.state.current.title.trim() === "" ||
         latest.pending ||
-        latest.state.mediaOps > 0 ||
+        mediaBusy() ||
         isConflicted(latest.state)
       ) {
         return;
@@ -182,7 +193,7 @@ export function useEditSession({
   function submitSchedule(iso: string): boolean {
     const latest = latestRef.current;
     const form = formRef.current;
-    if (!form || latest.pending || latest.state.mediaOps > 0 || isConflicted(latest.state)) {
+    if (!form || latest.pending || mediaBusy() || isConflicted(latest.state)) {
       return false;
     }
     const formData = new FormData(form);
@@ -209,7 +220,7 @@ export function useEditSession({
     async function check() {
       if (document.visibilityState !== "visible" || checking) return;
       const before = latestRef.current;
-      if (before.pending || before.state.mediaOps > 0) return;
+      if (before.pending || mediaBusy()) return;
 
       checking = true;
       let latest: number | null;
@@ -261,6 +272,7 @@ export function useEditSession({
     assumedOld: string[],
     run: () => Promise<MediaOrderChange | null>,
   ) {
+    mediaOpsInFlightRef.current += 1;
     dispatch({ type: "mediaOpStarted" });
     let change: MediaOrderChange | null = null;
     let ok = false;
@@ -269,6 +281,7 @@ export function useEditSession({
       change = await run();
       ok = true;
     } finally {
+      mediaOpsInFlightRef.current -= 1;
       dispatch(ok ? { type: "mediaOpSettled", assumedOld, change } : { type: "mediaOpFailed" });
     }
   }

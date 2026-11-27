@@ -23,9 +23,9 @@ than letting the e2e tooling load `.env.e2e`.
 - [x] A008 `npm run lint`, `npm test`, `npx tsc --noEmit`, `npm run build`
 - [x] A009 `npx playwright test tests/e2e/media-attach.spec.ts` passes; then `npx playwright test tests/e2e/draft-cleanup-race.spec.ts tests/e2e/access-control.spec.ts tests/e2e/gallery-pinning.spec.ts`; then full `npm run test:e2e`
 - [ ] A010 Browser check on `scripts/run-e2e-dev.sh` (fixture author password from `tests/e2e/fixtures.ts`): paste a YouTube link twice (one tile); paste an image link twice if an outside image URL is reachable (one tile); remove a video and a photo; delete a whole draft with media
-- [x] A011 Bump `package.json` to 1.22.2; commit ("Attach media through one module; stop duplicate videos") (bump done; commit left to the human/orchestrator)
+- [x] A011 Bump `package.json` to 1.22.2; commit ("Attach media through one module; stop duplicate videos")
 - [ ] A012 (Human, optional, read-only) see whether the bug already left duplicate attachments in prod: `SELECT post_id, video_id, count(*) FROM post_media WHERE video_id IS NOT NULL GROUP BY 1, 2 HAVING count(*) > 1;` Removing duplicates is a human call (each is a visible tile the author can delete in the editor)
-- [ ] A013 (Orchestrator) Thinker build-gate review of the Part A diff
+- [x] A013 (Orchestrator) Thinker build-gate review of the Part A diff (one combined review of 4527d8d..318d835: GO, no blockers; MINOR fixes in 1.22.6)
 
 ## Part B: Content lifecycle module (1.22.3)
 
@@ -38,8 +38,8 @@ than letting the e2e tooling load `.env.e2e`.
 - [x] B007 `npm run lint`, `npm test`, `npx tsc --noEmit`, `npm run build`
 - [x] B008 `npx playwright test tests/e2e/post-visibility.spec.ts tests/e2e/gallery-visibility.spec.ts tests/e2e/publish-notification-concurrency.spec.ts tests/e2e/edit-conflicts.spec.ts tests/e2e/gallery-pinning.spec.ts tests/e2e/access-control.spec.ts tests/e2e/draft-cleanup-race.spec.ts`; then full `npm run test:e2e`
 - [ ] B009 Browser check (plan B7): publish a gallery from the admin list and from its preview; schedule and cancel a post; move a published post to drafts and republish (original date restored); create and abandon an empty draft (cleaned up)
-- [x] B010 Bump to 1.22.3; commit ("Move content lifecycle into one module; read kind from the row") (bump done; commit left to the human/orchestrator)
-- [ ] B011 (Orchestrator) Thinker build-gate review of the Part B diff
+- [x] B010 Bump to 1.22.3; commit ("Move content lifecycle into one module; read kind from the row")
+- [x] B011 (Orchestrator) Thinker build-gate review of the Part B diff (one combined review of 4527d8d..318d835: GO, no blockers; MINOR fixes in 1.22.6)
 
 ## Part C: Photo links move with the media order (1.22.4)
 
@@ -56,8 +56,8 @@ than letting the e2e tooling load `.env.e2e`.
 - [x] C011 `npm run lint`, `npm test`, `npx tsc --noEmit`, `npm run build`
 - [x] C012 `npx playwright test tests/e2e/media-body-remap.spec.ts tests/e2e/edit-conflicts.spec.ts tests/e2e/media-attach.spec.ts`; then full `npm run test:e2e`
 - [ ] C013 Browser check (plan C9), including a drag while autosave is about to fire, and a keyboard reorder
-- [x] C014 Bump to 1.22.4; commit ("Renumber photo links on the server with the reorder") (bump done; commit left to the human/orchestrator)
-- [ ] C015 (Orchestrator) Thinker build-gate review of the Part C diff (concurrency/storage correctness: red team, not just review)
+- [x] C014 Bump to 1.22.4; commit ("Renumber photo links on the server with the reorder")
+- [x] C015 (Orchestrator) Thinker build-gate review of the Part C diff (concurrency/storage correctness: red team, not just review) (one combined review of 4527d8d..318d835: GO, no blockers; MINOR fixes in 1.22.6)
 
 ## Part D: Edit session module (1.22.5)
 
@@ -71,5 +71,5 @@ than letting the e2e tooling load `.env.e2e`.
 - [x] D008 `npm run lint`, `npm test`, `npx tsc --noEmit`, `npm run build`
 - [x] D009 `npx playwright test tests/e2e/edit-conflicts.spec.ts tests/e2e/media-body-remap.spec.ts tests/e2e/publish-notification-concurrency.spec.ts tests/e2e/draft-cleanup-race.spec.ts`; then full `npm run test:e2e`
 - [ ] D010 Browser check (plan D7), especially the saved-pin reload (fixed) and the unsaved-pin banner (unchanged)
-- [ ] D011 Bump to 1.22.5; commit ("Move edit-screen state into one session module")
-- [ ] D012 (Orchestrator) Thinker build-gate review of the Part D diff
+- [x] D011 Bump to 1.22.5; commit ("Move edit-screen state into one session module")
+- [x] D012 (Orchestrator) Thinker build-gate review of the Part D diff (one combined review of 4527d8d..318d835: GO, no blockers; MINOR fixes in 1.22.6)
