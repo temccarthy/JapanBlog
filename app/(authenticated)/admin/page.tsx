@@ -19,6 +19,7 @@ import DeletePostButton from "@/components/DeletePostButton";
 import OverflowMenu from "@/components/OverflowMenu";
 import { AdminPostRow, StopRowClick } from "@/components/AdminPostRow";
 import PostImage from "@/components/PostImage";
+import { editPath, publicPath, toContentKind } from "@/lib/content-kind";
 import VideoStill from "@/components/VideoStill";
 import { FileIcon, ImageIcon, MailIcon, MapPinIcon } from "@/components/icons";
 
@@ -272,12 +273,11 @@ export default async function AdminPage({
             <StopRowClick className="flex items-center justify-end gap-2 shrink-0">
               {/* A blank title can't sensibly be published — nothing to
                   show as the headline — so the row's own edit link is the
-                  only way in until a title exists. publishPost also
+                  only way in until a title exists. publish also
                   refuses server-side (WHERE title != ''), so this is a
                   display-layer convenience, not the actual guard. */}
               {!post.publishedAt && post.title !== "" && (
                 <PublishControls
-                  kind={kind}
                   postId={post.id}
                   scheduledAt={post.scheduledAt}
                 />
@@ -295,10 +295,8 @@ export default async function AdminPage({
                 <Link
                   href={
                     post.publishedAt
-                      ? kind === "gallery"
-                        ? `/galleries/${post.id}`
-                        : `/posts/${post.id}`
-                      : `/admin/posts/${post.id}/edit`
+                      ? publicPath(toContentKind(post.kind), post.id)
+                      : editPath(post.id)
                   }
                   className={buttonClasses({ variant: "ghost", size: "sm" })}
                 >

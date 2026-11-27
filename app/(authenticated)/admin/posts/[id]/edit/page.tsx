@@ -10,6 +10,7 @@ import { buttonClasses } from "@/components/Button";
 import DraftCleanupWatcher from "@/components/DraftCleanupWatcher";
 import DeletePostButton from "@/components/DeletePostButton";
 import { ChevronLeftIcon } from "@/components/icons";
+import { publicPath, toContentKind } from "@/lib/content-kind";
 import EditPostSync from "./EditPostSync";
 
 export default async function EditPostPage({
@@ -30,7 +31,7 @@ export default async function EditPostPage({
     getPostLocations(id),
   ]);
 
-  const kind = post.kind as "post" | "gallery";
+  const kind = toContentKind(post.kind);
   const noun = kind === "gallery" ? "gallery" : "post";
 
   return (
@@ -49,7 +50,7 @@ export default async function EditPostPage({
         </h1>
         {post.title !== "" && (
           <Link
-            href={kind === "gallery" ? `/galleries/${post.id}` : `/posts/${post.id}`}
+            href={publicPath(kind, post.id)}
             className={buttonClasses({ variant: "ghost", size: "sm" })}
           >
             View {noun}

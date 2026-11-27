@@ -3,7 +3,8 @@ import { formatDate } from "@/lib/format-date";
 import { getSession } from "@/lib/session";
 import { getPostMedia, getPostOrNotFound } from "@/lib/posts";
 import { getPostComments } from "@/lib/comments";
-import { publishGallery } from "@/lib/actions/galleries";
+import { publishContent } from "@/lib/actions/content";
+import { canViewContent } from "@/lib/content-kind";
 import Button from "@/components/Button";
 import ScheduledLabel from "@/components/ScheduledLabel";
 import SanitizedMarkdown from "@/lib/sanitize";
@@ -33,7 +34,7 @@ export default async function GalleryPage({
   }
 
   const isPublished = gallery.publishedAt !== null;
-  if (!isPublished && session.role !== "author") {
+  if (!canViewContent(gallery, session.role)) {
     notFound();
   }
 
@@ -55,7 +56,7 @@ export default async function GalleryPage({
             )}
           </div>
           {session.role === "author" && gallery.title !== "" && (
-            <form action={publishGallery.bind(null, gallery.id)}>
+            <form action={publishContent.bind(null, gallery.id)}>
               <Button type="submit" size="sm">
                 Publish
               </Button>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidBearer } from "@/lib/bearer";
-import { publishDueContent } from "@/lib/publishing";
+import { publishDueContent } from "@/lib/content-lifecycle";
 import { rearmUpcomingTimers } from "@/lib/schedule-timer";
 import {
   runAuthorCommentDigestIfDue,

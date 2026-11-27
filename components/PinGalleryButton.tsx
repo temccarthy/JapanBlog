@@ -1,6 +1,6 @@
 "use client";
 
-import { pinGallery, unpinGallery } from "@/lib/actions/galleries";
+import { pinGallery, unpinGallery } from "@/lib/actions/content";
 
 // Pin/unpin menu item for a published gallery in the admin list
 // (014-pinned-galleries/plan.md §4).

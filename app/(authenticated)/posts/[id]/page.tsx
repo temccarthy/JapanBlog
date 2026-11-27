@@ -8,7 +8,8 @@ import {
   getPostOrNotFound,
 } from "@/lib/posts";
 import { getPostComments } from "@/lib/comments";
-import { publishPost } from "@/lib/actions/posts";
+import { publishContent } from "@/lib/actions/content";
+import { canViewContent } from "@/lib/content-kind";
 import Button from "@/components/Button";
 import ScheduledLabel from "@/components/ScheduledLabel";
 import SanitizedMarkdown from "@/lib/sanitize";
@@ -40,7 +41,7 @@ export default async function PostPage({
   }
 
   const isPublished = post.publishedAt !== null;
-  if (!isPublished && session.role !== "author") {
+  if (!canViewContent(post, session.role)) {
     notFound();
   }
 
@@ -67,7 +68,7 @@ export default async function PostPage({
             )}
           </div>
           {session.role === "author" && post.title !== "" && (
-            <form action={publishPost.bind(null, post.id)}>
+            <form action={publishContent.bind(null, post.id)}>
               <Button type="submit" size="sm">
                 Publish
               </Button>

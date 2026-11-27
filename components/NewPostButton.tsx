@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { createDraftPost } from "@/lib/actions/posts";
-import { createDraftGallery } from "@/lib/actions/galleries";
+import { createDraftPost, createDraftGallery } from "@/lib/actions/content";
 import Button from "@/components/Button";
 import { PlusIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
@@ -11,7 +10,7 @@ import { cn } from "@/lib/cn";
 // useFormStatus has to be read by a child of the <form>, not the
 // component rendering the <form> itself — hence these two tiny submit
 // buttons instead of reading `pending` in NewPostButton directly. Without
-// this, a rapid double-click (or a slow network) fires createDraftContent
+// this, a rapid double-click (or a slow network) fires createDraft
 // twice before the first redirect lands, creating two empty drafts —
 // only one of which the browser actually navigates to, leaving the other
 // an orphan no DraftCleanupWatcher will ever mount for.

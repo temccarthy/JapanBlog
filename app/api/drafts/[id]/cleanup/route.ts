@@ -1,5 +1,5 @@
 import { NextResponse, after } from "next/server";
-import { deleteIfEmptyDraft } from "@/lib/actions/posts";
+import { deleteIfEmptyDraft } from "@/lib/actions/content";
 
 // A real HTTP endpoint (not a Server Action) because navigator.sendBeacon
 // needs a URL to POST to — it can't invoke a Server Action directly.

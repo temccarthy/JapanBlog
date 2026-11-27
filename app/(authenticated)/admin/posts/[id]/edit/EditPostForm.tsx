@@ -15,16 +15,11 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import {
-  saveOrPublishPost,
-  unpublishPost,
-  cancelPostSchedule,
-  type SavePostState,
-} from "@/lib/actions/posts";
-import {
-  saveOrPublishGallery,
-  unpublishGallery,
-  cancelGallerySchedule,
-} from "@/lib/actions/galleries";
+  saveOrPublishContent,
+  unpublishContent,
+  cancelContentSchedule,
+} from "@/lib/actions/content";
+import type { SaveContentState } from "@/lib/content-kind";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 import { useKeyboardLikelyOpen } from "@/lib/useKeyboardLikelyOpen";
 import Button from "@/components/Button";
@@ -40,7 +35,7 @@ import VideoStill from "@/components/VideoStill";
 import { LinkIcon } from "@/components/icons";
 import type { LocationValue } from "./LocationPicker";
 
-const initialState: SavePostState = {};
+const initialState: SaveContentState = {};
 
 // Exposed to EditPostClient so MediaManager's per-item "insert link"
 // button (which lives in a sibling component, not this one) can reach
@@ -117,15 +112,9 @@ export default function EditPostForm({
   onLoadLatest: () => void;
 }) {
   const isPublished = publishedAt !== null;
-  const boundSaveOrPublish = (kind === "gallery" ? saveOrPublishGallery : saveOrPublishPost).bind(
-    null,
-    postId,
-  );
-  const cancelSchedule = (kind === "gallery" ? cancelGallerySchedule : cancelPostSchedule).bind(
-    null,
-    postId,
-  );
-  const unpublish = (kind === "gallery" ? unpublishGallery : unpublishPost).bind(null, postId);
+  const boundSaveOrPublish = saveOrPublishContent.bind(null, postId);
+  const cancelSchedule = cancelContentSchedule.bind(null, postId);
+  const unpublish = unpublishContent.bind(null, postId);
   const keyboardLikelyOpen = useKeyboardLikelyOpen();
 
   const [state, formAction, pending] = useActionState(boundSaveOrPublish, initialState);
@@ -541,7 +530,7 @@ export default function EditPostForm({
       {!isPublished ? (
         // Only meaningful pre-publish — the notification (or lack of one)
         // fires exactly once, atomically, the moment this post first
-        // publishes (lib/actions/posts.ts's claimNotificationAndSend), so
+        // publishes (lib/content-lifecycle.ts's claimNotificationAndSend), so
         // there's nothing left for this checkbox to control afterward.
         <label className="flex items-center gap-2 text-sm font-semibold text-subtle">
           <input

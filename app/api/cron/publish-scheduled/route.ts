@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidBearer } from "@/lib/bearer";
-import { publishDueContent } from "@/lib/publishing";
+import { publishDueContent } from "@/lib/content-lifecycle";
 
 // Hit by Upstash QStash at a scheduled post's time, never by a browser — no
 // session, authenticated via the SCHEDULED_PUBLISH_SECRET bearer header QStash

@@ -380,6 +380,21 @@ The edit page's "View" link and the admin list's "View" link use
   not found" failure and a reload fixes it. Same as any deploy that
   renames an action.
 
+### B6a. Deviations (as built)
+- `save` reads the row's kind once more on the "no revision sent" early
+  return (one extra SELECT on a path that is already a conflict), because
+  that return happens before the UPDATE that would give it `RETURNING kind`.
+- `setGalleryPinned` revalidates only when its UPDATE matched a row
+  (`RETURNING id`; kind is "gallery" by its own WHERE).
+- Wrappers in `lib/actions/content.ts` import `SaveContentState` as a type
+  from `lib/content-kind` and do not re-export it; clients import it from
+  `lib/content-kind` directly.
+- `lib/content-lifecycle.ts` imports `parseScheduledAt` for `save`'s
+  schedule intent, so input parsing lives in both the action
+  (`scheduleContent`) and `save`, as it did before.
+- `publishDueContent` sets `updated_at` with `sql\`now()\`` (database clock)
+  as planned; the other writes keep `new Date()` as before.
+
 ### B7. Verification checklist
 - `npm run lint`, `npm test`, `npx tsc --noEmit`, `npm run build`
 - `npx playwright test tests/e2e/post-visibility.spec.ts tests/e2e/gallery-visibility.spec.ts tests/e2e/publish-notification-concurrency.spec.ts tests/e2e/edit-conflicts.spec.ts tests/e2e/gallery-pinning.spec.ts tests/e2e/access-control.spec.ts tests/e2e/draft-cleanup-race.spec.ts`

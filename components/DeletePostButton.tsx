@@ -1,7 +1,6 @@
 "use client";
 
-import { deletePost } from "@/lib/actions/posts";
-import { deleteGallery } from "@/lib/actions/galleries";
+import { deleteContent } from "@/lib/actions/content";
 
 // data-skip-unsaved-guard: this is a genuinely destructive action, not a
 // "leave the page" one — it gets its own confirm, worded for what it
@@ -20,11 +19,10 @@ export default function DeletePostButton({
   className?: string;
 }) {
   const noun = kind === "gallery" ? "gallery" : "post";
-  const action = kind === "gallery" ? deleteGallery : deletePost;
 
   return (
     <form
-      action={action.bind(null, postId)}
+      action={deleteContent.bind(null, postId)}
       data-skip-unsaved-guard
       onSubmit={(e) => {
         if (!window.confirm(`Delete this ${noun}? This can't be undone.`)) {
