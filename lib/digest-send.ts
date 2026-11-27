@@ -10,6 +10,7 @@ import { getOrCreateSettings } from "@/lib/notification-settings";
 import { isDigestDue, minElapsedMsForCadence } from "@/lib/digest-schedule";
 import { getRepresentativeMediaByPost } from "@/lib/posts";
 import { youtubeStillUrl } from "@/lib/youtube";
+import { emailPhotoUrl } from "@/lib/media";
 import { excerptFromMarkdown } from "@/lib/email-excerpt";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { sendBatch, sendOne } from "@/lib/email";
@@ -123,7 +124,7 @@ export async function runReaderDigestIfDue(now: Date): Promise<void> {
     const media = mediaByPost.get(post.id);
     const photoUrl =
       media?.type === "photo"
-        ? (media.thumbUrl ?? media.blobUrl)
+        ? emailPhotoUrl(media)
         : media?.type === "video"
           ? youtubeStillUrl(media.youtubeId)
           : undefined;

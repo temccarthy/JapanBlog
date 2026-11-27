@@ -31,8 +31,11 @@ export async function derefPhotos(photoIds: string[]) {
   // orphaned, versus a DB row still pointing at an already-deleted blobUrl.
   await db.delete(photos).where(inArray(photos.id, orphanedIds));
 
+  // An external image's bytes live at its source, not in our Blob store —
+  // there's nothing of ours to delete for it (016-external-images/plan.md
+  // §2), and its sourceUrl must never reach del().
   const blobUrls = orphanedPhotos.flatMap((photo) =>
-    photo.thumbUrl ? [photo.blobUrl, photo.thumbUrl] : [photo.blobUrl],
+    [photo.blobUrl, photo.thumbUrl].filter((url): url is string => url !== null),
   );
   const results = await Promise.allSettled(blobUrls.map((url) => del(url)));
   for (const result of results) {

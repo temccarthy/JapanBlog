@@ -127,6 +127,13 @@
       "when": 1795743704564,
       "tag": "0017_unusual_leo",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795745709498,
+      "tag": "0018_external_images",
+      "breakpoints": true
     }
   ]
 }

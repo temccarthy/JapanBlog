@@ -27,11 +27,13 @@ import {
   findPhotoByHash,
   attachExistingPhoto,
   attachVideo,
+  attachExternalImage,
 } from "@/lib/actions/media";
 import { describeMutationError } from "@/lib/mutation-error";
 import { parseYouTubeId } from "@/lib/youtube";
 import PostImage from "@/components/PostImage";
 import VideoStill from "@/components/VideoStill";
+import ExternalImageBadge from "@/components/ExternalImageBadge";
 import FormError from "@/components/FormError";
 import Button from "@/components/Button";
 import { CloseIcon, LinkIcon, PlusIcon } from "@/components/icons";
@@ -112,9 +114,9 @@ export default function MediaManager({
   // it.
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const [mutationError, setMutationError] = useState<string | null>(null);
-  const [videoUrl, setVideoUrl] = useState("");
-  const [videoError, setVideoError] = useState<string | null>(null);
-  const [addingVideo, setAddingVideo] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [addingLink, setAddingLink] = useState(false);
   // Serializes every DB-writing call (upload inserts, reorders, deletes) so
   // they land in the order they were made — each waits for the previous
   // network round-trip to finish before firing. This also keeps concurrent
@@ -265,30 +267,50 @@ export default function MediaManager({
     }
   }
 
-  // parseYouTubeId runs client-side first purely for immediate feedback —
-  // attachVideo re-checks it server-side as the actual authority
-  // (012-video-support/plan.md §4). Queued through mutationQueueRef so it
-  // can't race a concurrent upload/reorder's position math.
-  async function handleAddVideo() {
-    const url = videoUrl.trim();
+  // One box for both kinds of link (016-external-images/plan.md §4): a
+  // YouTube link becomes a video exactly as before (parseYouTubeId runs
+  // client-side only for immediate feedback; attachVideo re-checks it as
+  // the authority, 012-video-support/plan.md §4). Any other http(s) link is
+  // tried as an outside image — attachExternalImage fetches it server-side
+  // and is the only judge of whether it's really an image. Both are queued
+  // through mutationQueueRef so they can't race a concurrent upload/
+  // reorder's position math.
+  async function handleAddLink() {
+    const url = linkUrl.trim();
     if (!url) return;
-    if (!parseYouTubeId(url)) {
-      setVideoError("That doesn't look like a YouTube video link.");
+    const isYouTube = parseYouTubeId(url) !== null;
+    if (!isYouTube && !looksLikeHttpUrl(url)) {
+      setLinkError("That doesn't look like a YouTube or image link.");
       return;
     }
 
-    setAddingVideo(true);
-    setVideoError(null);
-    const attachment = mutationQueueRef.current.then(() => attachVideo(postId, url));
+    setAddingLink(true);
+    setLinkError(null);
+    const attachment = mutationQueueRef.current.then(async (): Promise<MediaItem | string> => {
+      if (isYouTube) return attachVideo(postId, url);
+      const result = await attachExternalImage(postId, url);
+      return result.ok ? result.item : result.error;
+    });
     mutationQueueRef.current = attachment.catch(() => {});
     try {
-      const item = await attachment;
-      setMedia((prev) => [...prev, item]);
-      setVideoUrl("");
+      const outcome = await attachment;
+      if (typeof outcome === "string") {
+        setLinkError(outcome);
+        return;
+      }
+      // The server returns the existing attachment for an image link
+      // already in this post/gallery rather than adding it again.
+      setMedia((prev) => (prev.some((m) => m.id === outcome.id) ? prev : [...prev, outcome]));
+      setLinkUrl("");
     } catch (error) {
-      setVideoError(describeMutationError(error, "Couldn't add that video."));
+      setLinkError(
+        describeMutationError(
+          error,
+          isYouTube ? "Couldn't add that video." : "Couldn't add that image.",
+        ),
+      );
     } finally {
-      setAddingVideo(false);
+      setAddingLink(false);
     }
   }
 
@@ -469,34 +491,36 @@ export default function MediaManager({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-bold text-subtle">Add a video</span>
+        <span className="text-sm font-bold text-subtle">Add from a link</span>
         <div className="flex gap-2">
           <input
             type="text"
-            value={videoUrl}
+            inputMode="url"
+            value={linkUrl}
             onChange={(e) => {
-              setVideoUrl(e.target.value);
-              setVideoError(null);
+              setLinkUrl(e.target.value);
+              setLinkError(null);
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                void handleAddVideo();
+                void handleAddLink();
               }
             }}
-            placeholder="Paste a YouTube link…"
+            placeholder="Paste a YouTube or image link…"
+            aria-label="YouTube or image link"
             className="rounded-xl border-2 border-line px-4 py-2.5 w-full text-sm outline-none focus:border-brand"
           />
           <button
             type="button"
-            onClick={() => void handleAddVideo()}
-            disabled={addingVideo || videoUrl.trim() === ""}
+            onClick={() => void handleAddLink()}
+            disabled={addingLink || linkUrl.trim() === ""}
             className="shrink-0 rounded-full bg-brand-tint text-brand-dark font-bold text-sm px-4 py-2.5 disabled:opacity-50"
           >
-            {addingVideo ? "Adding…" : "Add"}
+            {addingLink ? "Adding…" : "Add"}
           </button>
         </div>
-        <FormError message={videoError ?? undefined} />
+        <FormError message={linkError ?? undefined} />
       </div>
 
       <PhotoPicker
@@ -559,7 +583,14 @@ function SortableMediaTile({
       className="relative aspect-square rounded-xl overflow-hidden border border-line touch-none cursor-grab active:cursor-grabbing"
     >
       {item.type === "photo" ? (
-        <PostImage src={item.thumbUrl ?? item.blobUrl} sizes="(max-width: 640px) 33vw, 200px" />
+        <>
+          <PostImage
+            src={item.thumbUrl ?? item.blobUrl}
+            sizes="(max-width: 640px) 33vw, 200px"
+            seed={item.id}
+          />
+          {item.external && <ExternalImageBadge sourceUrl={item.sourceUrl} />}
+        </>
       ) : (
         <VideoStill
           youtubeId={item.youtubeId}
@@ -599,4 +630,15 @@ function SortableMediaTile({
       )}
     </div>
   );
+}
+
+// Client-side pre-check only — lib/external-image.ts's
+// parseExternalImageUrl, run server-side, is the authority.
+function looksLikeHttpUrl(input: string): boolean {
+  try {
+    const { protocol } = new URL(input);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
 }

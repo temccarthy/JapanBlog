@@ -60,8 +60,12 @@ async function main() {
       hashToPhotoId.set(photo.contentHash, photo.id);
       continue;
     }
+    // An external image (016-external-images) has no blob to hash. The DB's
+    // photos_hash_iff_blob CHECK means it never has a hash either.
+    if (!photo.blobUrl) continue;
+    const blobUrl = photo.blobUrl;
 
-    const hash = await hashUrl(photo.blobUrl);
+    const hash = await hashUrl(blobUrl);
     const existingId = hashToPhotoId.get(hash);
 
     if (existingId && existingId !== photo.id) {
@@ -77,8 +81,8 @@ async function main() {
           .where(eq(postMedia.photoId, photo.id));
         await db.delete(photos).where(eq(photos.id, photo.id));
         const blobUrls = photo.thumbUrl
-          ? [photo.blobUrl, photo.thumbUrl]
-          : [photo.blobUrl];
+          ? [blobUrl, photo.thumbUrl]
+          : [blobUrl];
         await Promise.allSettled(blobUrls.map((url) => del(url)));
       }
       continue;

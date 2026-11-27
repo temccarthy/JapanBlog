@@ -288,3 +288,15 @@ export function MessageIcon(props: IconProps) {
     </Icon>
   );
 }
+
+// "From outside this site" — a box with an arrow leaving it. Used only by
+// the editor's ExternalImageBadge (016-external-images/plan.md §7).
+export function ExternalIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M14 4.5h5.5V10" />
+      <path d="M19.5 4.5 11 13" />
+      <path d="M18 14v4.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1H10" />
+    </Icon>
+  );
+}

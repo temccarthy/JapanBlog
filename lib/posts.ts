@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { photos, postLocations, postMedia, posts, videos } from "@/lib/db/schema";
 import { buildSnippet, TIMELINE_PAGE_SIZE, type TimelineParams } from "@/lib/timeline";
 import type { ParsedLocation } from "@/lib/location";
-import type { MediaItem } from "@/lib/media";
+import { photoDisplayUrls, type MediaItem, type PhotoDisplay } from "@/lib/media";
 
 export { parseTimelineParams, TIMELINE_PAGE_SIZE } from "@/lib/timeline";
 export type { TimelineParams, TimelineSort } from "@/lib/timeline";
@@ -106,7 +106,12 @@ export async function getPrimaryLocationsByPost(
 // across multiple posts still counts once), independent of the admin
 // page's post/gallery tab filter since photos aren't scoped to one kind.
 export async function getTotalPhotoCount(): Promise<number> {
-  const [row] = await db.select({ count: sql<number>`count(*)` }).from(photos);
+  // Uploads only — an external image (016-external-images/plan.md §2) has
+  // no blob of its own.
+  const [row] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(photos)
+    .where(isNotNull(photos.blobUrl));
   return row?.count ?? 0;
 }
 
@@ -120,19 +125,27 @@ function toMediaItem(row: {
   photoId: string | null;
   photoBlobUrl: string | null;
   photoThumbUrl: string | null;
+  photoSourceUrl: string | null;
   videoId: string | null;
   videoYoutubeId: string | null;
   position: number;
 }): MediaItem | null {
-  if (row.photoId && row.photoBlobUrl) {
-    return {
-      type: "photo",
-      id: row.id,
-      photoId: row.photoId,
+  if (row.photoId) {
+    const display = photoDisplayUrls({
+      id: row.photoId,
       blobUrl: row.photoBlobUrl,
       thumbUrl: row.photoThumbUrl,
-      position: row.position,
-    };
+      sourceUrl: row.photoSourceUrl,
+    });
+    if (display) {
+      return {
+        type: "photo",
+        id: row.id,
+        photoId: row.photoId,
+        ...display,
+        position: row.position,
+      };
+    }
   }
   if (row.videoId && row.videoYoutubeId) {
     return {
@@ -154,6 +167,7 @@ export async function getPostMedia(postId: string): Promise<MediaItem[]> {
       photoId: photos.id,
       photoBlobUrl: photos.blobUrl,
       photoThumbUrl: photos.thumbUrl,
+      photoSourceUrl: photos.sourceUrl,
       videoId: videos.id,
       videoYoutubeId: videos.youtubeId,
       position: postMedia.position,
@@ -243,6 +257,7 @@ export async function getRepresentativeMediaByPost(postIds: string[]): Promise<{
           photoId: photos.id,
           photoBlobUrl: photos.blobUrl,
           photoThumbUrl: photos.thumbUrl,
+          photoSourceUrl: photos.sourceUrl,
           videoId: videos.id,
           videoYoutubeId: videos.youtubeId,
           position: postMedia.position,
@@ -273,6 +288,7 @@ export async function getRepresentativeMediaByPost(postIds: string[]): Promise<{
 // out the item being edited. Photo-only, deliberately: pulling a video in
 // from another post isn't in 012-video-support/spec.md §5, and pasting the
 // link again costs the author nothing (012-video-support/plan.md §8).
+// External images are photos, so they come along (016-external-images).
 export async function getPostsWithPhotosForPicker(excludeId?: string) {
   const rows = await db
     .select({
@@ -284,6 +300,7 @@ export async function getPostsWithPhotosForPicker(excludeId?: string) {
       photoId: photos.id,
       blobUrl: photos.blobUrl,
       thumbUrl: photos.thumbUrl,
+      sourceUrl: photos.sourceUrl,
     })
     .from(postMedia)
     .innerJoin(photos, eq(postMedia.photoId, photos.id))
@@ -299,7 +316,7 @@ export async function getPostsWithPhotosForPicker(excludeId?: string) {
       title: string;
       publishedAt: Date | null;
       createdAt: Date;
-      photos: { id: string; blobUrl: string; thumbUrl: string | null }[];
+      photos: ({ id: string } & PhotoDisplay)[];
     }
   >();
   for (const row of rows) {
@@ -315,7 +332,13 @@ export async function getPostsWithPhotosForPicker(excludeId?: string) {
       };
       postsById.set(row.postId, entry);
     }
-    entry.photos.push({ id: row.photoId, blobUrl: row.blobUrl, thumbUrl: row.thumbUrl });
+    const display = photoDisplayUrls({
+      id: row.photoId,
+      blobUrl: row.blobUrl,
+      thumbUrl: row.thumbUrl,
+      sourceUrl: row.sourceUrl,
+    });
+    if (display) entry.photos.push({ id: row.photoId, ...display });
   }
 
   return [...postsById.values()];

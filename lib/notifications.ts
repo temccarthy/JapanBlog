@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { comments, posts, subscriptions } from "@/lib/db/schema";
 import { getRepresentativeMediaByPost } from "@/lib/posts";
 import { youtubeStillUrl } from "@/lib/youtube";
+import { emailPhotoUrl } from "@/lib/media";
 import { excerptFromMarkdown } from "@/lib/email-excerpt";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { sendBatch } from "@/lib/email";
@@ -42,10 +43,11 @@ async function sendPublishNotifications(
   // Direct i.ytimg.com URL, not the gated proxy — an email client has no
   // session for the proxy to check, and fetching a remote image is
   // already a third-party fetch the reader opted into by opening the
-  // email (012-video-support/plan.md §2's deliberate exception).
+  // email (012-video-support/plan.md §2's deliberate exception). An
+  // external image likewise links its source URL (016-external-images §2).
   const photoUrl =
     media?.type === "photo"
-      ? (media.thumbUrl ?? media.blobUrl)
+      ? emailPhotoUrl(media)
       : media?.type === "video"
         ? youtubeStillUrl(media.youtubeId)
         : undefined;

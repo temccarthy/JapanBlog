@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createTestPost, resetDb, testDb } from "./db-helpers";
-import { posts } from "../../lib/db/schema";
+import { photos, posts } from "../../lib/db/schema";
 import { eq } from "drizzle-orm";
 import { loginAs } from "./login-helper";
 import { AUTHOR_PASSWORD, READER_PASSWORD, SCHEDULED_PUBLISH_SECRET } from "./fixtures";
@@ -76,5 +76,32 @@ test.describe("013-scheduled-posts: the publish route is gated by its secret", (
       headers: { authorization: `Bearer ${SCHEDULED_PUBLISH_SECRET}` },
     });
     expect(ok.status()).toBe(200);
+  });
+});
+
+test.describe("016-external-images: the image proxy is behind the password gate", () => {
+  test("refuses an unauthenticated request, and is reachable once logged in", async ({
+    page,
+    request,
+  }) => {
+    await resetDb();
+    // Never actually fetched: the unauthenticated request must be stopped
+    // before the route looks anything up.
+    const [photo] = await testDb
+      .insert(photos)
+      .values({ sourceUrl: "https://example.com/e2e-external.jpg" })
+      .returning();
+
+    const anon = await request.get(`/api/external-image/${photo.id}`, { maxRedirects: 0 });
+    expect(anon.status()).not.toBe(200);
+    expect(anon.headers()["content-type"] ?? "").not.toMatch(/^image\//);
+
+    // Logged in, the route itself answers (a 404 for an unknown photo, so
+    // this needs no outside network) — the refusal above was the gate.
+    await loginAs(page, READER_PASSWORD, "/");
+    const unknown = await page.request.get(
+      "/api/external-image/00000000-0000-4000-8000-000000000000",
+    );
+    expect(unknown.status()).toBe(404);
   });
 });

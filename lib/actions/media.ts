@@ -8,7 +8,12 @@ import { requireAuthor } from "@/lib/require-author";
 import { derefPhotos, derefVideos } from "@/lib/actions/media-refs";
 import { getPostsWithPhotosForPicker } from "@/lib/posts";
 import { parseYouTubeId } from "@/lib/youtube";
-import type { MediaItem } from "@/lib/media";
+import { photoDisplayUrls, type MediaItem } from "@/lib/media";
+import {
+  describeFetchFailure,
+  fetchExternalImage,
+  parseExternalImageUrl,
+} from "@/lib/external-image";
 
 // Client-callable wrapper — PhotoPicker.tsx (a client component) can't
 // import lib/posts.ts's query function directly, only a Server Action.
@@ -54,6 +59,24 @@ async function attachAtNextPosition(
   return row;
 }
 
+// Builds the photo MediaItem for an attachment from a `photos` row — via
+// photoDisplayUrls, the one place its nullable storage columns turn into a
+// browser URL (016-external-images/plan.md §2).
+function photoMediaItem(
+  photo: typeof photos.$inferSelect,
+  attachment: { id: string; position: number },
+): MediaItem {
+  const display = photoDisplayUrls(photo);
+  if (!display) throw new Error(`Photo ${photo.id} has neither a blob nor a source URL.`);
+  return {
+    type: "photo",
+    id: attachment.id,
+    photoId: photo.id,
+    ...display,
+    position: attachment.position,
+  };
+}
+
 // Looked up client-side before uploading a freshly-selected file, keyed on
 // a hash of its original (pre-re-encode) bytes — a hit means this exact
 // file is already stored somewhere and MediaManager can skip straight to
@@ -91,14 +114,7 @@ export async function insertPhoto(
         .where(eq(photos.contentHash, contentHash));
       if (!existing) throw error;
       const attachment = await attachAtNextPosition(postId, { photoId: existing.id });
-      return {
-        type: "photo",
-        id: attachment.id,
-        photoId: existing.id,
-        blobUrl: existing.blobUrl,
-        thumbUrl: existing.thumbUrl,
-        position: attachment.position,
-      };
+      return photoMediaItem(existing, attachment);
     }
     throw error;
   }
@@ -110,14 +126,7 @@ export async function insertPhoto(
   // an automatic re-reconciliation of the live view that fights
   // MediaManager's own client-owned state (it applies this result
   // directly) and was the actual source of a hydration-mismatch warning.
-  return {
-    type: "photo",
-    id: attachment.id,
-    photoId: photo.id,
-    blobUrl: photo.blobUrl,
-    thumbUrl: photo.thumbUrl,
-    position: attachment.position,
-  };
+  return photoMediaItem(photo, attachment);
 }
 
 // Attaches a photo already stored (a upload-time dedup hit from
@@ -147,14 +156,7 @@ export async function attachExistingPhoto(
     .from(postMedia)
     .where(and(eq(postMedia.postId, postId), eq(postMedia.photoId, photo.id)));
   const attachment = existing ?? (await attachAtNextPosition(postId, { photoId: photo.id }));
-  return {
-    type: "photo",
-    id: attachment.id,
-    photoId: photo.id,
-    blobUrl: photo.blobUrl,
-    thumbUrl: photo.thumbUrl,
-    position: attachment.position,
-  };
+  return photoMediaItem(photo, attachment);
 }
 
 // Adds a video by pasting a YouTube URL (spec §4) — parseYouTubeId is
@@ -194,6 +196,49 @@ export async function attachVideo(postId: string, rawUrl: string): Promise<Media
     youtubeId: video.youtubeId,
     position: attachment.position,
   };
+}
+
+// Adds an outside image by pasting its link (016-external-images/plan.md
+// §4) — an external image is a Photo whose bytes stay at sourceUrl. The
+// fetch here is the actual "is this really an image" authority (the
+// editor's own check is only "is it an http(s) URL"); the body is
+// discarded, since only the check matters at add time. Same 23505 reuse
+// path as insertPhoto/attachVideo for the same link pasted into a second
+// post, and the same already-attached guard as attachExistingPhoto.
+// A rejected link is returned, not thrown: this check is the author's
+// main feedback path, and production Next redacts a thrown Server Action
+// error's message down to an opaque generic one.
+export async function attachExternalImage(
+  postId: string,
+  rawUrl: string,
+): Promise<{ ok: true; item: MediaItem } | { ok: false; error: string }> {
+  await requireAuthor();
+
+  const url = parseExternalImageUrl(rawUrl);
+  if (!url) return { ok: false, error: describeFetchFailure("invalid-url") };
+  const sourceUrl = url.href;
+
+  const result = await fetchExternalImage(sourceUrl);
+  if (!result.ok) return { ok: false, error: describeFetchFailure(result.reason) };
+
+  let photo;
+  try {
+    [photo] = await db.insert(photos).values({ sourceUrl }).returning();
+  } catch (error) {
+    if (asNeonDbError(error)?.code === "23505") {
+      [photo] = await db.select().from(photos).where(eq(photos.sourceUrl, sourceUrl));
+      if (!photo) throw error;
+    } else {
+      throw error;
+    }
+  }
+
+  const [existing] = await db
+    .select({ id: postMedia.id, position: postMedia.position })
+    .from(postMedia)
+    .where(and(eq(postMedia.postId, postId), eq(postMedia.photoId, photo.id)));
+  const attachment = existing ?? (await attachAtNextPosition(postId, { photoId: photo.id }));
+  return { ok: true, item: photoMediaItem(photo, attachment) };
 }
 
 // Keyed on the post_media row id (the attachment), not the photo's/video's

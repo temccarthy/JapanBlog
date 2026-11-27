@@ -1,6 +1,7 @@
 import {
   type AnyPgColumn,
   boolean,
+  check,
   doublePrecision,
   integer,
   pgTable,
@@ -8,6 +9,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 
 // Excludes 0/O/1/I/l — the id shows up in URLs sent to friends and family,
@@ -91,18 +93,43 @@ export const postLocations = pgTable("post_locations", {
 // `postId`/`position` pair on this table), until that ownership moved to
 // post_media and scripts/backfill-photo-hashes.ts hashed every
 // pre-existing row.
-export const photos = pgTable("photos", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  blobUrl: text("blob_url").notNull(),
-  // Nullable: photos uploaded before this column existed have no
-  // thumbnail and fall back to blobUrl at every read site — not worth a
-  // backfill migration for a handful of old photos.
-  thumbUrl: text("thumb_url"),
-  // SHA-256 of the originally-uploaded file's bytes, hex-encoded — lets
-  // insertPhoto silently reuse an existing blob instead of storing a
-  // byte-identical duplicate (010-galleries/plan.md §2).
-  contentHash: text("content_hash").notNull().unique(),
-});
+//
+// A Photo's bytes live in exactly one place: Vercel Blob (an upload —
+// blobUrl + contentHash set) or an outside URL the author pasted (an
+// external image — sourceUrl set, 016-external-images/plan.md §1). Unlike
+// post_media's photoId/videoId, this exactly-one-of rule IS enforced by the
+// DB (the two CHECKs below): blob_url/content_hash used to be NOT NULL, and
+// relaxing them shouldn't take away a guarantee every upload already had.
+export const photos = pgTable(
+  "photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    blobUrl: text("blob_url"),
+    // Nullable: photos uploaded before this column existed have no
+    // thumbnail and fall back to blobUrl at every read site — not worth a
+    // backfill migration for a handful of old photos. Always null for an
+    // external image (no thumbnails are made of those).
+    thumbUrl: text("thumb_url"),
+    // SHA-256 of the originally-uploaded file's bytes, hex-encoded — lets
+    // insertPhoto silently reuse an existing blob instead of storing a
+    // byte-identical duplicate (010-galleries/plan.md §2).
+    contentHash: text("content_hash").unique(),
+    // The pasted outside link, for an external image only. Unique, so the
+    // same link added to a second post reuses this row — the role
+    // contentHash plays for uploads.
+    sourceUrl: text("source_url").unique(),
+  },
+  (table) => [
+    check(
+      "photos_blob_xor_source",
+      sql`(${table.blobUrl} IS NULL) <> (${table.sourceUrl} IS NULL)`,
+    ),
+    check(
+      "photos_hash_iff_blob",
+      sql`(${table.contentHash} IS NULL) = (${table.blobUrl} IS NULL)`,
+    ),
+  ],
+);
 
 // A Video is a reference to a YouTube video — an id plus its derived still
 // image, no bytes of its own (012-video-support/plan.md §1). Like a Photo it

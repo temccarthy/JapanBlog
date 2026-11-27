@@ -6,6 +6,7 @@ import { fetchPostsForPicker } from "@/lib/actions/media";
 import { describeMutationError } from "@/lib/mutation-error";
 import { cn } from "@/lib/cn";
 import PostImage from "@/components/PostImage";
+import ExternalImageBadge from "@/components/ExternalImageBadge";
 import Button from "@/components/Button";
 import FormError from "@/components/FormError";
 
@@ -15,7 +16,13 @@ interface PickerPost {
   title: string;
   publishedAt: Date | null;
   createdAt: Date;
-  photos: { id: string; blobUrl: string; thumbUrl: string | null }[];
+  photos: {
+    id: string;
+    blobUrl: string;
+    thumbUrl: string | null;
+    external: boolean;
+    sourceUrl: string | null;
+  }[];
 }
 
 // The post and gallery editors' "pull from an existing post or gallery" picker
@@ -144,6 +151,12 @@ export default function PhotoPicker({
                   )}
                 >
                   <PostImage src={photo.thumbUrl ?? photo.blobUrl} sizes="80px" />
+                  {photo.external && (
+                    <ExternalImageBadge
+                      sourceUrl={photo.sourceUrl}
+                      className="top-1 left-1 size-5"
+                    />
+                  )}
                   {attached.has(photo.id) && (
                     <span className="absolute inset-x-0 bottom-0 bg-ink/70 text-center text-[10px] font-bold text-white">
                       Added
