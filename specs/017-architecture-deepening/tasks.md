@@ -61,15 +61,15 @@ than letting the e2e tooling load `.env.e2e`.
 
 ## Part D: Edit session module (1.22.5)
 
-- [ ] D001 Move `LocationValue` to `lib/location.ts`; re-export it as a type from `LocationPicker.tsx`
-- [ ] D002 `lib/content-lifecycle.ts` `save` and `lib/content-kind.ts` `SaveContentState`: add `savedLocations` to every result that has `savedTitle` (plan D3)
-- [ ] D003 Create `lib/edit-session.ts` (plan D2, D3): state, events, `initEditSession`, `editSessionReducer`, `isDirty`, `hasUnsavedLocations`, `isConflicted`, `normalizeNewlines` with its comment
-- [ ] D004 Write `tests/unit/edit-session.test.ts` (plan D5); `npm test` green
-- [ ] D005 Create `app/(authenticated)/admin/posts/[id]/edit/useEditSession.ts` (plan D3 hook list): reducer, action state, one `latestRef`, autosave, freshness listener and `reloadTo` effect, `waitForSaveIdle`, `commitMediaChange`, unsaved-changes guard
-- [ ] D006 `EditPostClient.tsx`: call `useEditSession`; drop its locations state, freshness effect and `stale` state; pass session pieces to `EditPostForm`, `MediaManager` (`mediaSync`) and `LocationPicker` (`value`/`onChange`)
-- [ ] D007 `EditPostForm.tsx`: render from the session; keep only view state (tab, link picker, pending intent, keyboard) and DOM refs; `EditPostFormHandle` keeps only `insertPhotoLink`, which dispatches through the session; delete the mirrored refs, baseline state and `stale` prop
-- [ ] D008 `npm run lint`, `npm test`, `npx tsc --noEmit`, `npm run build`
-- [ ] D009 `npx playwright test tests/e2e/edit-conflicts.spec.ts tests/e2e/media-body-remap.spec.ts tests/e2e/publish-notification-concurrency.spec.ts tests/e2e/draft-cleanup-race.spec.ts`; then full `npm run test:e2e`
+- [x] D001 Move `LocationValue` to `lib/location.ts`; re-export it as a type from `LocationPicker.tsx`
+- [x] D002 `lib/content-lifecycle.ts` `save` and `lib/content-kind.ts` `SaveContentState`: add `savedLocations` to every result that has `savedTitle` (plan D3)
+- [x] D003 Create `lib/edit-session.ts` (plan D2, D3): state, events, `initEditSession`, `editSessionReducer`, `isDirty`, `hasUnsavedLocations`, `isConflicted`, `normalizeNewlines` with its comment
+- [x] D004 Write `tests/unit/edit-session.test.ts` (plan D5); `npm test` green
+- [x] D005 Create `app/(authenticated)/admin/posts/[id]/edit/useEditSession.ts` (plan D3 hook list): reducer, action state, one `latestRef`, autosave, freshness listener and `reloadTo` effect, `waitForSaveIdle`, `commitMediaChange`, unsaved-changes guard
+- [x] D006 `EditPostClient.tsx`: call `useEditSession`; drop its locations state, freshness effect and `stale` state; pass session pieces to `EditPostForm`, `MediaManager` (`mediaSync`) and `LocationPicker` (`value`/`onChange`)
+- [x] D007 `EditPostForm.tsx`: render from the session; keep only view state (tab, link picker, pending intent, keyboard) and DOM refs; `EditPostFormHandle` keeps only `insertPhotoLink`, which dispatches through the session; delete the mirrored refs, baseline state and `stale` prop
+- [x] D008 `npm run lint`, `npm test`, `npx tsc --noEmit`, `npm run build`
+- [x] D009 `npx playwright test tests/e2e/edit-conflicts.spec.ts tests/e2e/media-body-remap.spec.ts tests/e2e/publish-notification-concurrency.spec.ts tests/e2e/draft-cleanup-race.spec.ts`; then full `npm run test:e2e`
 - [ ] D010 Browser check (plan D7), especially the saved-pin reload (fixed) and the unsaved-pin banner (unchanged)
 - [ ] D011 Bump to 1.22.5; commit ("Move edit-screen state into one session module")
 - [ ] D012 (Orchestrator) Thinker build-gate review of the Part D diff

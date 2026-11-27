@@ -847,6 +847,28 @@ so existing imports keep working. `lib/edit-session.ts` imports it from
 - Kept: `edit-conflicts`, `media-body-remap`, `photo-link` unit tests,
   `location-validation` unit tests. Removed: none.
 
+### D5a. Deviations (as built)
+- `isConflicted(state)` takes no `stale` argument: the `stale` flag no longer
+  exists, since a "newer" conflict lives in `state.conflict`.
+- Conflict precedence: a refused save's message is never downgraded to
+  "newer" by a later freshness check or media conflict. A successful
+  `saveSettled` clears a refused conflict (as the old per-result
+  `state.conflict` did) and leaves a "newer" one.
+- `useEditSession` returns `actionState` too (for `FormError`'s message) and
+  `submitSchedule` returns whether a submission started, so the form sets its
+  "schedule" button label only when it did (as before, when the guards passed).
+- `mediaOpSettled` uses the prefix check from C5a (`previousOrder` starts with
+  `assumedOld`), not strict equality as D3 words it.
+- `remapLocal` dispatches under `flushSync`, as the old handle did.
+- The textarea ref and form ref live in the hook (returned as `textareaRef`,
+  `formRef`); `EditPostForm` no longer has any `useRef`.
+- `latestRef` is synced in an effect, so a `mediaOpStarted` dispatch is seen
+  by autosave one commit later than the old synchronous `mediaOpsRef`. The
+  media change is dispatched before the wait, in the same event, so the gap
+  is one render, not a window an autosave tick can realistically hit.
+- D010 (browser check) and D012 (Thinker review) not done by the build seat.
+- `package-lock.json` top-level version fields set to 1.22.5.
+
 ### D6. Risks
 - Timing of `saveSettled` vs. `pending`: React commits the new action state
   and `pending = false` in the same render. Dispatching `saveSettled` from

@@ -446,13 +446,19 @@ export async function save(id: string, formData: FormData): Promise<SaveContentS
         savedTitle: trimmedTitle,
         savedBody: body,
         savedRevision: updated.revision,
+        savedLocations: locations,
       };
     }
     // Lands on the author-only preview, which confirms the schedule.
     redirect(publicPath(kind, id));
   }
 
-  return { savedTitle: trimmedTitle, savedBody: body, savedRevision: updated.revision };
+  return {
+    savedTitle: trimmedTitle,
+    savedBody: body,
+    savedRevision: updated.revision,
+    savedLocations: locations,
+  };
 }
 
 export async function deleteContent(id: string): Promise<never> {

@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import EditPostForm, { type EditPostFormHandle } from "./EditPostForm";
 import MediaManager from "./MediaManager";
-import { type LocationValue } from "./LocationPicker";
+import { useEditSession } from "./useEditSession";
 import type { MediaItem } from "@/lib/media";
 import type { ParsedLocation } from "@/lib/location";
-import { getContentRevision } from "@/lib/actions/content";
 
 // ssr: false — maplibre-gl (used inside LocationPicker) touches `window`
 // at module load, and this is the only way to keep it off the server
@@ -15,15 +14,17 @@ import { getContentRevision } from "@/lib/actions/content";
 // comment on why it's a static, not runtime-dynamic, import internally).
 const LocationPicker = dynamic(() => import("./LocationPicker"), { ssr: false });
 
-// Holds the one thing EditPostForm and MediaManager both need: the current
-// media list. MediaManager is a fully controlled component here — it owns
-// none of this state itself, just the upload/reorder/delete mutations
-// against it — so the body editor's markdown preview always reads exactly
-// what MediaManager last wrote, with no separate mirrored copy to drift.
-// Locations work the same way: LocationPicker owns the map/markers, but
-// the actual list lives here so EditPostForm can submit it as hidden
-// fields on the same save/publish submission (011-multiple-post-locations/
-// plan.md §3-4).
+// Wires the edit session (useEditSession: every typed field, the saved
+// baseline, conflicts, autosave, the freshness check) to the three things
+// that render it. It also holds the one other thing EditPostForm and
+// MediaManager both need: the current media list. MediaManager is a fully
+// controlled component here — it owns none of this state itself, just the
+// upload/reorder/delete mutations against it — so the body editor's
+// markdown preview always reads exactly what MediaManager last wrote, with
+// no separate mirrored copy to drift. Locations work the same way:
+// LocationPicker owns the map/markers, but the actual list lives in the
+// session so EditPostForm can submit it as hidden fields on the same
+// save/publish submission (011-multiple-post-locations/plan.md §3-4).
 export default function EditPostClient({
   postId,
   kind = "post",
@@ -56,89 +57,28 @@ export default function EditPostClient({
   onLoadLatest: (latestRevision: number | null) => void;
 }) {
   const [media, setMedia] = useState(initialMedia);
-  const [locations, setLocations] = useState<LocationValue[]>(() =>
-    initialLocations.map((loc) => ({
-      latitude: loc.latitude,
-      longitude: loc.longitude,
-      label: loc.locationLabel,
-    })),
-  );
-  const formRef = useRef<EditPostFormHandle>(null);
-  const [stale, setStale] = useState(false);
-
-  // Locations aren't part of the form's own dirty check, so compare them
-  // against what this mount loaded. Conservative: a location change that
-  // was since saved still counts, which only means a banner instead of a
-  // silent reload.
-  const [loadedLocationsKey] = useState(() => JSON.stringify(locations));
-  const locationsKeyRef = useRef(loadedLocationsKey);
-  useEffect(() => {
-    locationsKeyRef.current = JSON.stringify(locations);
+  const session = useEditSession({
+    postId,
+    title,
+    body,
+    locations: initialLocations,
+    revision,
+    onLoadLatest,
   });
-
-  // When the tab comes back into view, check whether another device saved
-  // a newer version (015-edit-conflicts/plan.md §3). Clean → reload in
-  // place. Unsaved changes → the conflict banner, never a silent replace.
-  useEffect(() => {
-    let checking = false;
-
-    async function check() {
-      if (document.visibilityState !== "visible" || checking) return;
-      const before = formRef.current?.syncState();
-      if (!before || before.pending) return;
-
-      checking = true;
-      let latest: number | null;
-      try {
-        latest = await getContentRevision(postId);
-      } catch {
-        // Offline or the session lapsed; the save-time gate still holds.
-        return;
-      } finally {
-        checking = false;
-      }
-      if (latest === null) return;
-
-      // Re-read after the await: a save of this tab's own that started or
-      // finished meanwhile would otherwise look like another device's.
-      const now = formRef.current?.syncState();
-      if (!now || now.pending || latest <= now.revision) return;
-
-      const locationsChanged = locationsKeyRef.current !== loadedLocationsKey;
-      if (now.dirty || locationsChanged) {
-        setStale(true);
-      } else {
-        onLoadLatest(latest);
-      }
-    }
-
-    function onPageShow(e: PageTransitionEvent) {
-      if (e.persisted) check();
-    }
-
-    document.addEventListener("visibilitychange", check);
-    window.addEventListener("pageshow", onPageShow);
-    return () => {
-      document.removeEventListener("visibilitychange", check);
-      window.removeEventListener("pageshow", onPageShow);
-    };
-  }, [postId, loadedLocationsKey, onLoadLatest]);
+  const formHandleRef = useRef<EditPostFormHandle>(null);
 
   return (
     <>
       <EditPostForm
-        ref={formRef}
+        ref={formHandleRef}
+        session={session}
         postId={postId}
         kind={kind}
         title={title}
-        body={body}
         publishedAt={publishedAt}
         scheduledAt={scheduledAt}
         skipNotification={skipNotification}
         media={media}
-        locations={locations}
-        revision={revision}
-        stale={stale}
         loadingLatest={loadingLatest}
         onLoadLatest={() => onLoadLatest(null)}
       />
@@ -151,14 +91,9 @@ export default function EditPostClient({
           media={media}
           setMedia={setMedia}
           mediaSync={{
-            linkedCaptions:
-              kind === "gallery" ? undefined : (n) => formRef.current?.linkedCaptions(n) ?? [],
-            remapLocal: (oldIds, newIds) => formRef.current?.remapLocal(oldIds, newIds),
-            commitMediaChange: async (assumedOld, run) => {
-              // The form is always mounted alongside this; if not, just run.
-              if (formRef.current) await formRef.current.commitMediaChange(assumedOld, run);
-              else await run();
-            },
+            ...session.mediaSync,
+            // A gallery shows no link warning.
+            linkedCaptions: kind === "gallery" ? undefined : session.mediaSync.linkedCaptions,
           }}
           onLinkPhoto={
             // No long-form body to link photos into on a gallery
@@ -166,7 +101,7 @@ export default function EditPostClient({
             // link-icon affordance entirely when this is undefined.
             kind === "gallery"
               ? undefined
-              : (mediaIndex) => formRef.current?.insertPhotoLink(mediaIndex)
+              : (mediaIndex) => formHandleRef.current?.insertPhotoLink(mediaIndex)
           }
         />
       </div>
@@ -175,8 +110,8 @@ export default function EditPostClient({
         <div className="mt-8 pt-6 border-t border-line">
           <h2 className="text-lg font-extrabold mb-4">Location</h2>
           <LocationPicker
-            value={locations}
-            onChange={setLocations}
+            value={session.state.current.locations}
+            onChange={session.setLocations}
             savedLocations={savedLocations}
           />
         </div>

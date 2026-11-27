@@ -3,6 +3,8 @@
 // components and pages can use it freely (017-architecture-deepening/
 // plan.md §B2).
 
+import type { ParsedLocation } from "@/lib/location";
+
 // A Gallery is a `posts` row like any other (kind: "gallery"), and every
 // piece of the lifecycle logic (draft creation, save/publish, the
 // notification claim, deletion) is identical either way except for which
@@ -52,6 +54,9 @@ export interface SaveContentState {
   // The revision this save produced, which the tab's next save must send
   // back (015-edit-conflicts/plan.md §2).
   savedRevision?: number;
+  // The locations that save wrote, so the client can treat them as the saved
+  // baseline too (017-architecture-deepening/plan.md Part D).
+  savedLocations?: ParsedLocation[];
   // Set when the save was refused because the row changed since this tab
   // loaded it. Nothing was written.
   conflict?: boolean;

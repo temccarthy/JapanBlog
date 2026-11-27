@@ -1,0 +1,303 @@
+"use client";
+
+import {
+  startTransition,
+  useActionState,
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
+import { flushSync } from "react-dom";
+import { getContentRevision, saveOrPublishContent } from "@/lib/actions/content";
+import type { SaveContentState } from "@/lib/content-kind";
+import {
+  editSessionReducer,
+  initEditSession,
+  isConflicted,
+  isDirty,
+  type EditSessionState,
+} from "@/lib/edit-session";
+import type { LocationValue, ParsedLocation } from "@/lib/location";
+import type { MediaOrderChange } from "@/lib/media";
+import { linkedCaptions as linkedCaptionsIn } from "@/lib/photo-link";
+import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
+
+const initialActionState: SaveContentState = {};
+
+// Losing typed progress to a surprise redirect (mobile Safari can evict
+// the (deliberately non-persistent, see lib/session.ts) session cookie
+// under memory pressure while the tab's backgrounded, which sends the
+// very next Save/Publish click straight to /login and unmounts this whole
+// form) is worse than the cost of a periodic background save, so this
+// polls for unsaved changes and saves them on the same interval
+// regardless of whether the author happens to pause typing.
+const AUTOSAVE_INTERVAL_MS = 10_000;
+
+export interface EditSession {
+  state: EditSessionState;
+  // The last save/publish result, for its error message.
+  actionState: SaveContentState;
+  dirty: boolean;
+  conflicted: boolean;
+  // A save/publish is in flight (one action, one transition, both buttons).
+  pending: boolean;
+  // A media change (reorder/remove) is being written; Save/Publish/Schedule
+  // stay off meanwhile so this tab's own save can't race it.
+  mediaSyncing: boolean;
+  formRef: React.RefObject<HTMLFormElement | null>;
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+  formAction: (formData: FormData) => void;
+  setTitle: (value: string) => void;
+  setBody: (value: string) => void;
+  setLocations: (locations: LocationValue[]) => void;
+  insertPhotoLinkEdit: (value: string, undo: { value: string; cursor: number }) => void;
+  undoPhotoLink: () => void;
+  submitSave: (opts: { requireDirty: boolean }) => void;
+  // Returns whether a submission started.
+  submitSchedule: (iso: string) => boolean;
+  mediaSync: {
+    linkedCaptions: (mediaNumber: number) => string[];
+    remapLocal: (oldIds: string[], newIds: string[]) => void;
+    // Runs a reorder/remove (`assumedOld` = the order the caller assumed)
+    // once no save is in flight, with saving paused meanwhile, then adopts
+    // the stored body and revision as the saved baseline, or flags a
+    // conflict when another device changed the item since this tab last
+    // synced. Errors from `run` propagate to the caller.
+    commitMediaChange: (
+      assumedOld: string[],
+      run: () => Promise<MediaOrderChange | null>,
+    ) => Promise<void>;
+  };
+}
+
+// All of the edit screen's state and the work around it: the pure reducer in
+// lib/edit-session.ts, the save action, autosave, the freshness check and
+// the wait-for-save used by media changes. The components render from this.
+export function useEditSession({
+  postId,
+  title,
+  body,
+  locations,
+  revision,
+  onLoadLatest,
+}: {
+  postId: string;
+  title: string;
+  body: string;
+  locations: ParsedLocation[];
+  revision: number;
+  // Asks EditPostSync to reload the latest version in place, once the server
+  // has reached `latestRevision`.
+  onLoadLatest: (latestRevision: number | null) => void;
+}): EditSession {
+  const [state, dispatch] = useReducer(
+    editSessionReducer,
+    { title, body, locations, revision },
+    initEditSession,
+  );
+  const [actionState, formAction, pending] = useActionState(
+    saveOrPublishContent.bind(null, postId),
+    initialActionState,
+  );
+
+  // Folds each new save result into the session. React's documented "adjust
+  // state during rendering" pattern, not an effect: an effect would leave one
+  // render where `pending` is already false but the baseline is still the old
+  // one, which waitForSaveIdle and the freshness check must never see.
+  // Guarded by comparing against the previous result so it only fires when
+  // the action result actually changes.
+  const [lastSeenResult, setLastSeenResult] = useState(actionState);
+  if (actionState !== lastSeenResult) {
+    setLastSeenResult(actionState);
+    dispatch({ type: "saveSettled", result: actionState });
+  }
+
+  const dirty = isDirty(state);
+  const conflicted = isConflicted(state);
+  const mediaSyncing = state.mediaOps > 0;
+
+  useUnsavedChangesGuard(dirty);
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // The one place long-lived callbacks (the autosave interval, the
+  // visibility listener) read the latest values from: they're set up once
+  // so they aren't torn down and recreated every keystroke, and reading
+  // through a ref at fire time always sees what's current instead of what
+  // it was on mount. Same pattern as LocationPicker.tsx's valueRef.
+  const latestRef = useRef({ state, pending });
+  useEffect(() => {
+    latestRef.current = { state, pending };
+  });
+
+  // Releases commitMediaChange calls waiting for an in-flight save. Declared
+  // after the latestRef sync so a waiter reads the settled state.
+  const idleWaitersRef = useRef<(() => void)[]>([]);
+  useEffect(() => {
+    if (pending || idleWaitersRef.current.length === 0) return;
+    const waiters = idleWaitersRef.current;
+    idleWaitersRef.current = [];
+    for (const resolve of waiters) resolve();
+  });
+
+  function waitForSaveIdle(): Promise<void> {
+    if (!latestRef.current.pending) return Promise.resolve();
+    return new Promise((resolve) => idleWaitersRef.current.push(resolve));
+  }
+
+  // Submits the form as a plain Save. Skipped with no title (the server
+  // rejects an empty one outright), while a save/publish or a media change
+  // is in flight, or while conflicted, so a second submission never stacks
+  // on top of one in progress.
+  const submitSave = useCallback(
+    ({ requireDirty }: { requireDirty: boolean }) => {
+      const latest = latestRef.current;
+      if (
+        (requireDirty && !isDirty(latest.state)) ||
+        latest.state.current.title.trim() === "" ||
+        latest.pending ||
+        latest.state.mediaOps > 0 ||
+        isConflicted(latest.state)
+      ) {
+        return;
+      }
+      const form = formRef.current;
+      if (!form) return;
+      const formData = new FormData(form);
+      formData.set("intent", "save");
+      startTransition(() => {
+        formAction(formData);
+      });
+    },
+    [formAction],
+  );
+
+  // The schedule dialog's confirm. Submits the same form as Save and Publish
+  // (so whatever is typed gets saved first) with intent=schedule; the moment
+  // is added here rather than as a form field so Save and autosave never
+  // carry it.
+  function submitSchedule(iso: string): boolean {
+    const latest = latestRef.current;
+    const form = formRef.current;
+    if (!form || latest.pending || latest.state.mediaOps > 0 || isConflicted(latest.state)) {
+      return false;
+    }
+    const formData = new FormData(form);
+    formData.set("intent", "schedule");
+    formData.set("scheduledAt", iso);
+    startTransition(() => {
+      formAction(formData);
+    });
+    return true;
+  }
+
+  useEffect(() => {
+    const interval = setInterval(() => submitSave({ requireDirty: true }), AUTOSAVE_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [submitSave]);
+
+  // When the tab comes back into view, check whether another device saved
+  // a newer version (015-edit-conflicts/plan.md §3). The decision itself is
+  // the reducer's: clean → reloadTo (below), unsaved changes → the conflict
+  // banner, never a silent replace.
+  useEffect(() => {
+    let checking = false;
+
+    async function check() {
+      if (document.visibilityState !== "visible" || checking) return;
+      const before = latestRef.current;
+      if (before.pending || before.state.mediaOps > 0) return;
+
+      checking = true;
+      let latest: number | null;
+      try {
+        latest = await getContentRevision(postId);
+      } catch {
+        // Offline or the session lapsed; the save-time gate still holds.
+        return;
+      } finally {
+        checking = false;
+      }
+      if (latest === null) return;
+
+      // `pending` is re-read after the await: a save of this tab's own that
+      // started or finished meanwhile would otherwise look like another
+      // device's. The reducer compares against the baseline as it is now.
+      dispatch({ type: "freshnessChecked", latest, pending: latestRef.current.pending });
+    }
+
+    function onPageShow(e: PageTransitionEvent) {
+      if (e.persisted) check();
+    }
+
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [postId]);
+
+  const { reloadTo } = state;
+  useEffect(() => {
+    if (reloadTo === null) return;
+    onLoadLatest(reloadTo);
+    dispatch({ type: "reloadStarted" });
+  }, [reloadTo, onLoadLatest]);
+
+  const setLocations = useCallback(
+    (next: LocationValue[]) => dispatch({ type: "locationsChanged", locations: next }),
+    [],
+  );
+
+  // The tab's own save and its own media change must never overlap, or the
+  // revision this change is based on could be one the save is about to
+  // replace and a false conflict would follow. Counting starts before the
+  // wait so autosave and Save skip from the first moment.
+  async function commitMediaChange(
+    assumedOld: string[],
+    run: () => Promise<MediaOrderChange | null>,
+  ) {
+    dispatch({ type: "mediaOpStarted" });
+    let change: MediaOrderChange | null = null;
+    let ok = false;
+    try {
+      await waitForSaveIdle();
+      change = await run();
+      ok = true;
+    } finally {
+      dispatch(ok ? { type: "mediaOpSettled", assumedOld, change } : { type: "mediaOpFailed" });
+    }
+  }
+
+  return {
+    state,
+    actionState,
+    dirty,
+    conflicted,
+    pending,
+    mediaSyncing,
+    formRef,
+    textareaRef,
+    formAction,
+    setTitle: (value) => dispatch({ type: "titleTyped", value }),
+    setBody: (value) => dispatch({ type: "bodyTyped", value }),
+    setLocations,
+    insertPhotoLinkEdit: (value, undo) => dispatch({ type: "photoLinkInserted", value, undo }),
+    undoPhotoLink: () => dispatch({ type: "photoLinkUndone" }),
+    submitSave,
+    submitSchedule,
+    mediaSync: {
+      linkedCaptions: (mediaNumber) =>
+        linkedCaptionsIn(textareaRef.current?.value ?? state.current.body, mediaNumber),
+      // flushSync so the typed text is renumbered on screen before the
+      // server call that follows.
+      remapLocal: (oldIds, newIds) =>
+        flushSync(() => dispatch({ type: "mediaRemappedLocally", oldIds, newIds })),
+      commitMediaChange,
+    },
+  };
+}

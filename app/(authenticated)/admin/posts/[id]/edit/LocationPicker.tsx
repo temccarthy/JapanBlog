@@ -15,7 +15,7 @@ import MapLoadError from "@/components/MapLoadError";
 import { cn } from "@/lib/cn";
 import Button from "@/components/Button";
 import { CloseIcon, SearchIcon } from "@/components/icons";
-import type { ParsedLocation } from "@/lib/location";
+import type { LocationValue, ParsedLocation } from "@/lib/location";
 
 // Roughly rural Nagasaki — a reasonable default center for a post with no
 // location yet, not meant to be precise.
@@ -26,11 +26,9 @@ const SEARCH_DEBOUNCE_MS = 300;
 const SELECTED_MARKER_FILTER =
   "drop-shadow(0 0 5px rgba(37,99,235,0.95)) drop-shadow(0 0 2px rgba(37,99,235,0.95))";
 
-export interface LocationValue {
-  latitude: number;
-  longitude: number;
-  label: string;
-}
+// Lives in lib/location.ts (pure, shared with lib/edit-session.ts); re-exported
+// so existing imports from here keep working.
+export type { LocationValue };
 
 interface SearchResult {
   display_name: string;
