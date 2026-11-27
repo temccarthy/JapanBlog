@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
 
@@ -37,16 +37,13 @@ export default function PostImage({
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const failed = failedSrc === src;
-  const imgRef = useRef<HTMLImageElement>(null);
+  // An image that fails before hydration is still caught: next/image
+  // replays a pre-hydration error to onError whenever one is set (it
+  // re-assigns img.src in its ref callback), so no separate mount-time
+  // `complete && naturalWidth === 0` check is needed — and that check would
+  // risk false placeholders on browsers that report a not-yet-loaded lazy
+  // image as complete.
   const markFailed = () => setFailedSrc(src);
-
-  // onError can fire before hydration attaches the handler (a server-
-  // rendered <img> that fails fast), and then never fires again — so check
-  // once on mount whether it already finished loading with no pixels.
-  useEffect(() => {
-    const img = imgRef.current;
-    if (img && img.complete && img.naturalWidth === 0) setFailedSrc(src);
-  }, [src]);
 
   if (failed) {
     return (
@@ -78,7 +75,6 @@ export default function PostImage({
           className="object-contain"
           unoptimized
           priority={priority}
-          ref={imgRef}
           onError={markFailed}
         />
       </>
@@ -93,7 +89,6 @@ export default function PostImage({
       className="object-cover"
       unoptimized
       priority={priority}
-      ref={imgRef}
       onError={markFailed}
     />
   );

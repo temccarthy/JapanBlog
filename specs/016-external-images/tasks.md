@@ -9,4 +9,5 @@
 - [x] T007 `PostImage` placeholder fallback; link box accepts YouTube or image links; `ExternalImageBadge` in the editor grid and picker
 - [x] T008 Browser check on the E2E dev server (add/refuse cases, dedup, badges, no outside-host requests from reader pages, dead-link placeholder after reload, orphan cleanup), lint, tsc, unit tests, full e2e suite, production build
 - [x] T009 Bump version, commit
-- [ ] T010 Human runs `npm run db:migrate` for prod before deploying, and confirms the migration row counts match the E2E branch (both 19)
+- [x] T010 Human runs `npm run db:migrate` for prod before deploying (done 2026-11-27); E2E branch has 19 migration rows
+- [x] T011 Thinker build-gate review: GO; fixed its nits (dropped PostImage's redundant mount check, placeholder in the lightbox)

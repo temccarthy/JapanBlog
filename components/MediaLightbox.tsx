@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { placeholderGradientFor } from "@/lib/placeholderGradient";
 import SwipeableStage, { type SwipeableStageHandle } from "@/components/SwipeableStage";
 import VideoSlide, { type VideoSlideHandle } from "@/components/VideoSlide";
 import {
@@ -48,6 +49,10 @@ export default function MediaLightbox({
   // settling. Skipping the transition for that one frame removes the race
   // instead of trying to choreograph two animations to line up.
   const [suppressZoomTransition, setSuppressZoomTransition] = useState(false);
+  // Photos that failed to load (most likely an external image whose source
+  // is gone, 016-external-images/plan.md §6) show the placeholder gradient
+  // instead of a blank/broken frame — same fallback PostImage uses inline.
+  const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(() => new Set());
   // Pointer Events (not separate touch/mouse handlers) so a single finger
   // drag, a mouse drag, and a stylus drag all pan the same way — pointer
   // capture (below) keeps move/up events targeting this element even once
@@ -317,20 +322,27 @@ export default function MediaLightbox({
                   transformOrigin: isActive ? origin : "50% 50%",
                 }}
               >
-                <Image
-                  src={item.blobUrl}
-                  alt=""
-                  fill
-                  sizes="100vw"
-                  className="object-contain"
-                  unoptimized
-                  // An <img> is natively draggable by default — without
-                  // this, a mouse drag here starts the browser's own
-                  // image-drag-out gesture (the "drag to save/paste this
-                  // picture" ghost-image cursor) instead of reaching our
-                  // pointermove pan handler above.
-                  draggable={false}
-                />
+                {failedIds.has(item.id) ? (
+                  <div
+                    className={`absolute inset-0 bg-gradient-to-br ${placeholderGradientFor(item.id)}`}
+                  />
+                ) : (
+                  <Image
+                    src={item.blobUrl}
+                    alt=""
+                    fill
+                    sizes="100vw"
+                    className="object-contain"
+                    unoptimized
+                    // An <img> is natively draggable by default — without
+                    // this, a mouse drag here starts the browser's own
+                    // image-drag-out gesture (the "drag to save/paste this
+                    // picture" ghost-image cursor) instead of reaching our
+                    // pointermove pan handler above.
+                    draggable={false}
+                    onError={() => setFailedIds((prev) => new Set(prev).add(item.id))}
+                  />
+                )}
               </div>
             </div>
           );
