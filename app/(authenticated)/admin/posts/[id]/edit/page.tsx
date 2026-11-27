@@ -10,7 +10,7 @@ import { buttonClasses } from "@/components/Button";
 import DraftCleanupWatcher from "@/components/DraftCleanupWatcher";
 import DeletePostButton from "@/components/DeletePostButton";
 import { ChevronLeftIcon } from "@/components/icons";
-import EditPostClient from "./EditPostClient";
+import EditPostSync from "./EditPostSync";
 
 export default async function EditPostPage({
   params,
@@ -56,7 +56,7 @@ export default async function EditPostPage({
           </Link>
         )}
       </div>
-      <EditPostClient
+      <EditPostSync
         postId={post.id}
         kind={kind}
         title={post.title}
@@ -67,6 +67,7 @@ export default async function EditPostPage({
         media={postMedia}
         locations={locations}
         savedLocations={savedLocations}
+        revision={post.revision}
       />
 
       <div className="mt-8 pt-6 border-t border-line">

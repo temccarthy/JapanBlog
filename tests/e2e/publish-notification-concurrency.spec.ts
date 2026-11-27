@@ -14,7 +14,7 @@ import { eq } from "drizzle-orm";
 // there was for comments. This is regression/robustness coverage for that
 // claim holding under concurrent Publish clicks, not the pursuit of a
 // known bug.
-test("concurrent Publish clicks on the same draft don't crash and notifiedAt ends up set", async () => {
+test("concurrent Publish clicks on the same draft: one publishes, none crash, notifiedAt set", async () => {
   test.setTimeout(60_000);
   await resetDb();
   const post = await createTestPost({ title: "Concurrency notify test", published: false });
@@ -42,16 +42,30 @@ test("concurrent Publish clicks on the same draft don't crash and notifiedAt end
       page.locator('button[name="intent"][value="publish"]').click(),
     ),
   );
-  await Promise.all(
-    pages.map((page) => page.waitForURL(`/posts/${post.id}`, { timeout: 15_000 })),
-  );
-
-  // Every tab landed on the published post with no error page — a crash
+  // Every tab loaded the same revision, so the revision gate lets exactly
+  // one publish through and refuses the rest as stale
+  // (015-edit-conflicts/plan.md §2). Either way, no tab may crash: a crash
   // in claimNotificationAndSend (e.g. an unhandled send failure) would
-  // have broken the publish/redirect itself, not just the notification.
-  for (const page of pages) {
-    await expect(page.getByRole("heading", { name: "Concurrency notify test" })).toBeVisible();
-  }
+  // have broken the winner's publish/redirect itself.
+  const outcomes = await Promise.all(
+    pages.map(async (page) => {
+      const conflict = page
+        .getByRole("alert")
+        .filter({ hasText: "changed on another device" });
+      await expect
+        .poll(
+          async () =>
+            new URL(page.url()).pathname === `/posts/${post.id}` ||
+            (await conflict.isVisible()),
+          { timeout: 15_000 },
+        )
+        .toBe(true);
+      return new URL(page.url()).pathname === `/posts/${post.id}` ? "published" : "refused";
+    }),
+  );
+  expect(outcomes.filter((o) => o === "published")).toHaveLength(1);
+  const winner = pages[outcomes.indexOf("published")];
+  await expect(winner.getByRole("heading", { name: "Concurrency notify test" })).toBeVisible();
 
   const [updated] = await testDb.select().from(posts).where(eq(posts.id, post.id));
   expect(updated.publishedAt).not.toBeNull();

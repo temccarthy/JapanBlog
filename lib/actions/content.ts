@@ -260,6 +260,32 @@ export interface SaveContentState {
   // its own current field values against these on every render instead.
   savedTitle?: string;
   savedBody?: string;
+  // The revision this save produced, which the tab's next save must send
+  // back (015-edit-conflicts/plan.md §2).
+  savedRevision?: number;
+  // Set when the save was refused because the row changed since this tab
+  // loaded it. Nothing was written.
+  conflict?: boolean;
+}
+
+function conflictState(kind: ContentKind): SaveContentState {
+  return {
+    conflict: true,
+    error: `This ${kind} was changed on another device, so this change wasn't saved. Copy anything you want to keep, then load the latest version.`,
+  };
+}
+
+// Polled by the edit page when it comes back into view, so a tab left open
+// on another device can pick up newer writing before it ever tries to save
+// over it (015-edit-conflicts/plan.md §3). Null when the row is gone.
+export async function getContentRevision(id: string): Promise<number | null> {
+  await requireAuthor();
+
+  const [row] = await db
+    .select({ revision: posts.revision })
+    .from(posts)
+    .where(eq(posts.id, id));
+  return row?.revision ?? null;
 }
 
 // Handles both the Save and Publish buttons on the edit page, which share
@@ -305,6 +331,12 @@ export async function saveOrPublishContent(
   }
   const { locations } = locationResult;
 
+  // A tab opened before revisions existed sends none; treat it as stale
+  // rather than letting it write blind.
+  const rawRevision = formData.get("revision");
+  const expectedRevision = typeof rawRevision === "string" ? Number(rawRevision) : NaN;
+  if (!Number.isInteger(expectedRevision)) return conflictState(kind);
+
   // Before any write, so a bad time saves nothing.
   let scheduleAt: Date | null = null;
   if (schedule) {
@@ -328,9 +360,13 @@ export async function saveOrPublishContent(
           }
         : {}),
       updatedAt: new Date(),
+      revision: sql`${posts.revision} + 1`,
     })
-    .where(eq(posts.id, id))
-    .returning({ id: posts.id });
+    // The revision match is the conflict gate, in the UPDATE itself rather
+    // than a separate read, so two saves racing from the same revision
+    // can't both win: whichever lands second matches zero rows.
+    .where(and(eq(posts.id, id), eq(posts.revision, expectedRevision)))
+    .returning({ id: posts.id, revision: posts.revision });
 
   // A fresh, still-empty-titled draft can be deleted out from under this
   // exact submission by deleteIfEmptyDraft (see its own comment) — an
@@ -338,6 +374,11 @@ export async function saveOrPublishContent(
   // the author would see "Saved" for content that was silently never
   // written anywhere.
   if (updated.length === 0) {
+    const [stillThere] = await db
+      .select({ id: posts.id })
+      .from(posts)
+      .where(eq(posts.id, id));
+    if (stillThere) return conflictState(kind);
     return {
       error:
         "This draft no longer exists — it looks like it was cleaned up as empty. Start a new post to keep this content.",
@@ -377,13 +418,14 @@ export async function saveOrPublishContent(
         error: scheduled.error,
         savedTitle: trimmedTitle,
         savedBody: body,
+        savedRevision: updated[0].revision,
       };
     }
     // Lands on the author-only preview, which confirms the schedule.
     redirect(publicPath(kind, id));
   }
 
-  return { savedTitle: trimmedTitle, savedBody: body };
+  return { savedTitle: trimmedTitle, savedBody: body, savedRevision: updated[0].revision };
 }
 
 export async function deleteContent(kind: ContentKind, id: string) {

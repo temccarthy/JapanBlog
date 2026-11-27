@@ -54,6 +54,8 @@ export interface EditPostFormHandle {
   // then saves right away so readers of a published post never see links
   // pointing at the wrong photo.
   remapPhotoLinks: (oldIds: string[], newIds: string[]) => void;
+  // Read by EditPostClient's freshness check (015-edit-conflicts/plan.md §3).
+  syncState: () => { revision: number; dirty: boolean; pending: boolean };
 }
 
 const fieldClass =
@@ -91,6 +93,10 @@ export default function EditPostForm({
   skipNotification,
   media,
   locations,
+  revision,
+  stale = false,
+  loadingLatest = false,
+  onLoadLatest,
 }: {
   ref?: Ref<EditPostFormHandle>;
   postId: string;
@@ -102,6 +108,13 @@ export default function EditPostForm({
   skipNotification: boolean;
   media: MarkdownMedia[];
   locations: LocationValue[];
+  revision: number;
+  // Another device saved a newer version while this tab had unsaved changes.
+  stale?: boolean;
+  // A reload of the latest version is in flight; fields are read-only so
+  // nothing typed in the meantime is lost when it lands.
+  loadingLatest?: boolean;
+  onLoadLatest: () => void;
 }) {
   const isPublished = publishedAt !== null;
   const boundSaveOrPublish = (kind === "gallery" ? saveOrPublishGallery : saveOrPublishPost).bind(
@@ -142,6 +155,7 @@ export default function EditPostForm({
   const [baseline, setBaseline] = useState({
     title,
     body: normalizeNewlines(body),
+    revision,
   });
   const [lastSeenState, setLastSeenState] = useState(state);
   if (state !== lastSeenState) {
@@ -150,6 +164,7 @@ export default function EditPostForm({
       setBaseline({
         title: state.savedTitle,
         body: normalizeNewlines(state.savedBody ?? ""),
+        revision: state.savedRevision ?? baseline.revision,
       });
     }
   }
@@ -160,6 +175,11 @@ export default function EditPostForm({
   const dirty = titleValue.trim() !== baseline.title || bodyValue !== baseline.body;
 
   useUnsavedChangesGuard(dirty);
+
+  // A refused save leaves state.conflict set, and with saving disabled
+  // below nothing replaces that state until the form remounts on the latest
+  // version, so it stays conflicted until then.
+  const conflicted = state.conflict === true || stale;
 
   const formRef = useRef<HTMLFormElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -172,10 +192,14 @@ export default function EditPostForm({
   const dirtyRef = useRef(dirty);
   const titleValueRef = useRef(titleValue);
   const pendingRef = useRef(pending);
+  const conflictedRef = useRef(conflicted);
+  const revisionRef = useRef(baseline.revision);
   useEffect(() => {
     dirtyRef.current = dirty;
     titleValueRef.current = titleValue;
     pendingRef.current = pending;
+    conflictedRef.current = conflicted;
+    revisionRef.current = baseline.revision;
   });
 
   // Submits the form as a plain Save. Skipped with no title (the server
@@ -186,7 +210,8 @@ export default function EditPostForm({
       if (
         (requireDirty && !dirtyRef.current) ||
         titleValueRef.current.trim() === "" ||
-        pendingRef.current
+        pendingRef.current ||
+        conflictedRef.current
       ) {
         return;
       }
@@ -207,7 +232,7 @@ export default function EditPostForm({
   // carry it.
   function submitSchedule(iso: string) {
     const form = formRef.current;
-    if (!form || pendingRef.current) return;
+    if (!form || pendingRef.current || conflictedRef.current) return;
     const formData = new FormData(form);
     formData.set("intent", "schedule");
     formData.set("scheduledAt", iso);
@@ -321,7 +346,24 @@ export default function EditPostForm({
     linkedCaptions: (mediaNumber) =>
       linkedCaptions(textareaRef.current?.value ?? bodyValue, mediaNumber),
     remapPhotoLinks: remapLinks,
+    syncState: () => ({
+      revision: revisionRef.current,
+      dirty: dirtyRef.current,
+      pending: pendingRef.current,
+    }),
   }));
+
+  function loadLatest() {
+    if (
+      dirty &&
+      !window.confirm(
+        `Load the latest version? What you've typed on this device since it was last saved will be replaced.`,
+      )
+    ) {
+      return;
+    }
+    onLoadLatest();
+  }
 
   return (
     // Save and Publish are the same action, distinguished by which
@@ -339,6 +381,7 @@ export default function EditPostForm({
           value={titleValue}
           onChange={(e) => setTitleValue(e.target.value)}
           required
+          readOnly={loadingLatest}
           autoFocus={title === ""}
           className={fieldClass}
         />
@@ -350,6 +393,9 @@ export default function EditPostForm({
           <input type="hidden" name="locationLabel" value={loc.label} />
         </Fragment>
       ))}
+      {/* The version this tab's text is based on; the server refuses the
+          save if it no longer matches (015-edit-conflicts/plan.md §2). */}
+      <input type="hidden" name="revision" value={baseline.revision} />
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
           <span className="text-sm font-bold text-subtle">
@@ -453,6 +499,7 @@ export default function EditPostForm({
             }
           }}
           rows={16}
+          readOnly={loadingLatest}
           // text-base, not text-sm, below md: iOS Safari auto-zooms the
           // whole page on focusing any input/textarea with a computed
           // font-size under 16px, which text-sm's 14px triggers — jarring
@@ -525,7 +572,30 @@ export default function EditPostForm({
         )}
       >
         <div className="mx-auto max-w-lg md:max-w-3xl px-4 md:px-6 py-3 flex flex-col gap-2">
-          <FormError message={state.error} />
+          {conflicted ? (
+            <div
+              role="alert"
+              className="flex flex-col gap-2 rounded-lg bg-brand-tint px-3 py-2 text-sm text-ink"
+            >
+              <p>
+                {state.conflict
+                  ? state.error
+                  : `This ${kind} was changed on another device. Copy anything you want to keep from here, then load the latest version.`}
+              </p>
+              <div>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={loadingLatest}
+                  onClick={loadLatest}
+                >
+                  {loadingLatest ? "Loading…" : "Load latest version"}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <FormError message={state.error} />
+          )}
           {scheduledAt && !isPublished && (
             <p className="text-sm font-semibold text-subtle">
               <ScheduledLabel scheduledAt={scheduledAt} />
@@ -556,7 +626,7 @@ export default function EditPostForm({
               value="save"
               variant="ghost"
               size="sm"
-              disabled={pending}
+              disabled={pending || conflicted}
               onClick={() => setPendingIntent("save")}
             >
               {pending && pendingIntent === "save" ? "Saving…" : "Save"}
@@ -568,14 +638,14 @@ export default function EditPostForm({
                   name="intent"
                   value="publish"
                   className={splitMainClass}
-                  disabled={pending}
+                  disabled={pending || conflicted}
                   onClick={() => setPendingIntent("publish")}
                 >
                   {pending && pendingIntent === "publish" ? "Publishing…" : "Publish"}
                 </button>
                 <ScheduleDialog
                   scheduledAt={scheduledAt}
-                  disabled={pending || titleValue.trim() === ""}
+                  disabled={pending || conflicted || titleValue.trim() === ""}
                   onSchedule={submitSchedule}
                   onCancelSchedule={() =>
                     startTransition(async () => {

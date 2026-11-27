@@ -57,6 +57,12 @@ export const posts = pgTable("posts", {
   // simply unused/null for a gallery row rather than needing conditional
   // columns — none of them required a schema change to accommodate this.
   kind: text("kind").notNull().default("post"),
+  // Bumped by one on every content save (title, body, locations,
+  // notification setting) and checked by the next one, so a tab that loaded
+  // an older version can't overwrite newer writing from another device
+  // (015-edit-conflicts/plan.md §1-2). Not updatedAt: publish/schedule/
+  // unpublish bump that too, which would flag false conflicts.
+  revision: integer("revision").notNull().default(0),
 });
 
 // A Location (011-multiple-post-locations/plan.md §1) — a post has zero or

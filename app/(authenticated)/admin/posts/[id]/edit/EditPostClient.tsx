@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import EditPostForm, { type EditPostFormHandle } from "./EditPostForm";
 import MediaManager from "./MediaManager";
 import { type LocationValue } from "./LocationPicker";
 import type { MediaItem } from "@/lib/media";
 import type { ParsedLocation } from "@/lib/location";
+import { getContentRevision } from "@/lib/actions/content";
 
 // ssr: false — maplibre-gl (used inside LocationPicker) touches `window`
 // at module load, and this is the only way to keep it off the server
@@ -34,6 +35,9 @@ export default function EditPostClient({
   media: initialMedia,
   locations: initialLocations,
   savedLocations,
+  revision,
+  loadingLatest,
+  onLoadLatest,
 }: {
   postId: string;
   kind?: "post" | "gallery";
@@ -45,6 +49,11 @@ export default function EditPostClient({
   media: MediaItem[];
   locations: ParsedLocation[];
   savedLocations: ParsedLocation[];
+  revision: number;
+  loadingLatest: boolean;
+  // Asks EditPostSync to reload this item's latest version in place, once
+  // the server has reached `latestRevision`.
+  onLoadLatest: (latestRevision: number | null) => void;
 }) {
   const [media, setMedia] = useState(initialMedia);
   const [locations, setLocations] = useState<LocationValue[]>(() =>
@@ -55,6 +64,65 @@ export default function EditPostClient({
     })),
   );
   const formRef = useRef<EditPostFormHandle>(null);
+  const [stale, setStale] = useState(false);
+
+  // Locations aren't part of the form's own dirty check, so compare them
+  // against what this mount loaded. Conservative: a location change that
+  // was since saved still counts, which only means a banner instead of a
+  // silent reload.
+  const [loadedLocationsKey] = useState(() => JSON.stringify(locations));
+  const locationsKeyRef = useRef(loadedLocationsKey);
+  useEffect(() => {
+    locationsKeyRef.current = JSON.stringify(locations);
+  });
+
+  // When the tab comes back into view, check whether another device saved
+  // a newer version (015-edit-conflicts/plan.md §3). Clean → reload in
+  // place. Unsaved changes → the conflict banner, never a silent replace.
+  useEffect(() => {
+    let checking = false;
+
+    async function check() {
+      if (document.visibilityState !== "visible" || checking) return;
+      const before = formRef.current?.syncState();
+      if (!before || before.pending) return;
+
+      checking = true;
+      let latest: number | null;
+      try {
+        latest = await getContentRevision(postId);
+      } catch {
+        // Offline or the session lapsed; the save-time gate still holds.
+        return;
+      } finally {
+        checking = false;
+      }
+      if (latest === null) return;
+
+      // Re-read after the await: a save of this tab's own that started or
+      // finished meanwhile would otherwise look like another device's.
+      const now = formRef.current?.syncState();
+      if (!now || now.pending || latest <= now.revision) return;
+
+      const locationsChanged = locationsKeyRef.current !== loadedLocationsKey;
+      if (now.dirty || locationsChanged) {
+        setStale(true);
+      } else {
+        onLoadLatest(latest);
+      }
+    }
+
+    function onPageShow(e: PageTransitionEvent) {
+      if (e.persisted) check();
+    }
+
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [postId, loadedLocationsKey, onLoadLatest]);
 
   return (
     <>
@@ -69,6 +137,10 @@ export default function EditPostClient({
         skipNotification={skipNotification}
         media={media}
         locations={locations}
+        revision={revision}
+        stale={stale}
+        loadingLatest={loadingLatest}
+        onLoadLatest={() => onLoadLatest(null)}
       />
 
       <div className="mt-8 pt-6 border-t border-line">
