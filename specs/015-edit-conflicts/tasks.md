@@ -7,4 +7,4 @@
 - [x] T005 e2e spec for stale-save refusal and in-place refresh
 - [x] T006 Browser check (via the e2e spec in Chromium), lint, tsc, unit tests, full e2e suite
 - [x] T007 Bump version, commit
-- [ ] T008 Human runs `npm run db:migrate` for prod before deploying, and confirms the migration row counts match the E2E branch
+- [x] T008 Human runs `npm run db:migrate` for prod before deploying, and confirms the migration row counts match the E2E branch (both 18, checked 2026-11-27)
