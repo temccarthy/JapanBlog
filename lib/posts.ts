@@ -176,7 +176,9 @@ export async function getPostMedia(postId: string): Promise<MediaItem[]> {
     .leftJoin(photos, eq(postMedia.photoId, photos.id))
     .leftJoin(videos, eq(postMedia.videoId, videos.id))
     .where(eq(postMedia.postId, postId))
-    .orderBy(asc(postMedia.position));
+    // id breaks a position tie so "photo N" means the same item here as in
+    // lib/media-attachments.ts's changeOrder.
+    .orderBy(asc(postMedia.position), asc(postMedia.id));
 
   return rows.map(toMediaItem).filter((item) => item !== null);
 }

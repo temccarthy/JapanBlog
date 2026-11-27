@@ -596,6 +596,29 @@ Changes to `MediaManager.tsx`:
 
 `EditPostClient.tsx` wires `mediaSync` from the form ref for both kinds.
 
+### C5a. Deviations (as built)
+- `commitMediaChange` increments `mediaOpsRef` and sets `mediaSyncing`
+  BEFORE `waitForSaveIdle()`, not after, so autosave and Save skip from the
+  first moment instead of leaving a gap between the wait resolving and the
+  increment.
+- The "same order the tab assumed" check is a prefix check: the stored
+  `previousOrder` must start with `assumedOld`. An upload that landed
+  between the drag and the server call only appends, renumbers no link, and
+  would otherwise cause a false conflict.
+- `syncState().pending` also reports true while a media change is in flight,
+  so the freshness check (015) can't read the revision the server bumped for
+  this tab's own remap as another device's save.
+- `EditPostClient` always passes `mediaSync` (both kinds); `linkedCaptions`
+  inside it is undefined for galleries. Its `commitMediaChange` runs `run()`
+  directly if the form ref is somehow unset.
+- e2e: the delete button is scoped to the sortable tile grid (as in
+  media-attach.spec.ts), and test 3's second page waits for hydration before
+  `fill`. As written, tests 2 and 3 fail on the old code (the stored body and
+  the second tab keep the old numbers); test 1 passes on old code, as the
+  plan expected.
+- `package-lock.json` top-level version fields set to 1.22.4.
+- Not done here: C013 browser check and C015 Thinker review.
+
 ### C6. What is deleted
 - The `submitSave({ requireDirty: false })` call in `remapLinks`, and the
   "then saves right away" sentence in the handle's comment.

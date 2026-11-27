@@ -2,9 +2,10 @@ import type { MediaItem } from "@/lib/media";
 
 // A body link `[caption](photo:N)` points at the Nth attached photo or video
 // (1-based, in the post's current order). Nothing in the database ties it to
-// the media item, so the editor rewrites the numbers whenever media is
-// reordered or removed (remapPhotoLinks below) to keep each link on the
-// photo it was written for.
+// the media item, so the numbers are rewritten whenever media is reordered or
+// removed (remapPhotoLinks below): the server rewrites the stored body in the
+// same statement as the reorder or remove (lib/media-attachments.ts), and the
+// editor applies the same remap to its unsaved text.
 export const PHOTO_LINK_PATTERN = /^photo:(\d+)$/;
 
 export type PhotoLinkResolution =

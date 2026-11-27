@@ -38,7 +38,7 @@ import FormError from "@/components/FormError";
 import Button from "@/components/Button";
 import { CloseIcon, LinkIcon, PlusIcon } from "@/components/icons";
 import PhotoPicker from "./PhotoPicker";
-import type { MediaItem } from "@/lib/media";
+import type { MediaItem, MediaOrderChange } from "@/lib/media";
 
 interface UploadJob {
   jobId: string;
@@ -75,7 +75,7 @@ export default function MediaManager({
   media,
   setMedia,
   onLinkPhoto,
-  linkSync,
+  mediaSync,
 }: {
   postId: string;
   media: MediaItem[];
@@ -87,13 +87,20 @@ export default function MediaManager({
   // (010-galleries/plan.md §6) — the link button/helper text below just
   // don't render without it.
   onLinkPhoto?: (mediaIndex: number) => void;
-  // Keeps the body's [caption](photo:N) links on their photos when media is
-  // reordered or removed: `linkedCaptions` lists the links to item N (to
-  // warn before removing it), `remap` rewrites the body for a change from
-  // one id order to another. Omitted for a gallery, like onLinkPhoto.
-  linkSync?: {
-    linkedCaptions: (mediaNumber: number) => string[];
-    remap: (oldIds: string[], newIds: string[]) => void;
+  // Keeps the editor and the stored body's [caption](photo:N) links on their
+  // photos when media is reordered or removed. `remapLocal` rewrites the
+  // typed text at once; `commitMediaChange` runs the server call with saving
+  // paused and adopts the body/revision it stored (the server renumbers the
+  // stored body itself, in the same statement). `linkedCaptions` lists the
+  // links to item N, to warn before removing it; it's passed only for a post
+  // (a gallery shows no link warning).
+  mediaSync?: {
+    linkedCaptions?: (mediaNumber: number) => string[];
+    remapLocal: (oldIds: string[], newIds: string[]) => void;
+    commitMediaChange: (
+      assumedOld: string[],
+      run: () => Promise<MediaOrderChange | null>,
+    ) => Promise<void>;
   };
 }) {
   // The ids in their current order, readable from async rollbacks (which
@@ -335,19 +342,16 @@ export default function MediaManager({
     const reordered = arrayMove(media, fromIndex, toIndex);
     setMedia(reordered);
     setMutationError(null);
-    linkSync?.remap(
-      media.map((m) => m.id),
-      reordered.map((m) => m.id),
-    );
+    const oldIds = media.map((m) => m.id);
+    const newIds = reordered.map((m) => m.id);
+    mediaSync?.remapLocal(oldIds, newIds);
 
     // Chained on the queue (not just started fresh) so this drag's network
     // call waits for any earlier one still in flight, guaranteeing they
     // resolve — and land in the DB — in the order they were made.
+    const commit = () => reorderMedia(postId, newIds);
     mutationQueueRef.current = mutationQueueRef.current.then(() =>
-      reorderMedia(
-        postId,
-        reordered.map((m) => m.id),
-      ).catch((error) => {
+      (mediaSync ? mediaSync.commitMediaChange(oldIds, commit) : commit().then(() => {})).catch((error) => {
         const message = describeMutationError(error, "Reorder failed.");
         // Undo just this drag, against whatever's current — not a snapshot
         // from before the drag. A snapshot would also discard any other
@@ -361,7 +365,7 @@ export default function MediaManager({
         const ids = mediaIdsRef.current;
         const from = ids.findIndex((id) => id === active.id);
         const to = ids.findIndex((id) => id === over.id);
-        if (from !== -1 && to !== -1) linkSync?.remap(ids, arrayMove(ids, from, to));
+        if (from !== -1 && to !== -1) mediaSync?.remapLocal(ids, arrayMove(ids, from, to));
         setMutationError(message);
       }),
     );
@@ -373,7 +377,7 @@ export default function MediaManager({
 
     // Removing a linked photo turns its body links into plain text (there's
     // nothing left for them to point at), so say so first.
-    const captions = linkSync?.linkedCaptions(originalIndex + 1) ?? [];
+    const captions = mediaSync?.linkedCaptions?.(originalIndex + 1) ?? [];
     if (captions.length > 0) {
       const shown = captions.slice(0, 3).map((c) => `"${c}"`);
       const more = captions.length > 3 ? ` and ${captions.length - 3} more` : "";
@@ -389,13 +393,14 @@ export default function MediaManager({
     const idsBefore = media.map((m) => m.id);
     setMedia((prev) => prev.filter((m) => m.id !== mediaId));
     setMutationError(null);
-    linkSync?.remap(
+    mediaSync?.remapLocal(
       idsBefore,
       idsBefore.filter((id) => id !== mediaId),
     );
 
+    const commit = () => deleteMedia(postId, mediaId);
     mutationQueueRef.current = mutationQueueRef.current.then(() =>
-      deleteMedia(postId, mediaId).catch((error) => {
+      (mediaSync ? mediaSync.commitMediaChange(idsBefore, commit) : commit().then(() => {})).catch((error) => {
         // requireAuthor() inside deleteMedia redirects to /login on a stale
         // session via a thrown NEXT_REDIRECT error. describeMutationError
         // rethrows that so it reaches Next's own boundary and actually
@@ -411,12 +416,14 @@ export default function MediaManager({
           return next;
         });
         // Puts the numbers of the links after it back. The removed photo's
-        // own links were already turned into plain text and stay that way.
+        // own links were already turned into plain text locally and stay
+        // that way: the server changed nothing (the stored body is
+        // untouched), and the next save writes the local text.
         const ids = mediaIdsRef.current;
         if (!ids.includes(mediaId)) {
           const restored = [...ids];
           restored.splice(Math.min(originalIndex, restored.length), 0, mediaId);
-          linkSync?.remap(ids, restored);
+          mediaSync?.remapLocal(ids, restored);
         }
         setMutationError(message);
       }),

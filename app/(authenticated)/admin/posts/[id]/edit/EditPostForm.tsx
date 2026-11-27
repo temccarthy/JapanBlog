@@ -30,6 +30,7 @@ import FormError from "@/components/FormError";
 import SanitizedMarkdown, { type MarkdownMedia } from "@/lib/sanitize";
 import { cn } from "@/lib/cn";
 import { linkedCaptions, remapPhotoLinks } from "@/lib/photo-link";
+import type { MediaOrderChange } from "@/lib/media";
 import PostImage from "@/components/PostImage";
 import VideoStill from "@/components/VideoStill";
 import { LinkIcon } from "@/components/icons";
@@ -45,10 +46,19 @@ export interface EditPostFormHandle {
   insertPhotoLink: (photoIndex: number) => void;
   // Captions of the body's links to media item `mediaNumber` (1-based).
   linkedCaptions: (mediaNumber: number) => string[];
-  // Rewrites the body's photo links after media went from oldIds to newIds,
-  // then saves right away so readers of a published post never see links
-  // pointing at the wrong photo.
-  remapPhotoLinks: (oldIds: string[], newIds: string[]) => void;
+  // Rewrites the typed body's photo links after media went from oldIds to
+  // newIds. Local only: the server renumbers the stored body in the same
+  // statement as the reorder/remove (lib/media-attachments.ts).
+  remapLocal: (oldIds: string[], newIds: string[]) => void;
+  // Runs a reorder/remove (`assumedOld` = the order the caller assumed) once
+  // no save is in flight, with saving paused meanwhile, then adopts the
+  // stored body and revision as the saved baseline, or flags a conflict when
+  // another device changed the item since this tab last synced. Errors from
+  // `run` propagate to the caller.
+  commitMediaChange: (
+    assumedOld: string[],
+    run: () => Promise<MediaOrderChange | null>,
+  ) => Promise<void>;
   // Read by EditPostClient's freshness check (015-edit-conflicts/plan.md §3).
   syncState: () => { revision: number; dirty: boolean; pending: boolean };
 }
@@ -120,6 +130,13 @@ export default function EditPostForm({
   const [state, formAction, pending] = useActionState(boundSaveOrPublish, initialState);
   // pending is shared across both buttons (one action, one transition); this
   // tracks which one was clicked so only that button's label changes.
+  // Media changes (reorder/remove) in flight, so this tab's own save can't
+  // overlap them: see commitMediaChange.
+  const mediaOpsRef = useRef(0);
+  const [mediaSyncing, setMediaSyncing] = useState(false);
+  // A media change found the stored item newer than this tab's baseline.
+  const [mediaConflict, setMediaConflict] = useState(false);
+  const idleWaitersRef = useRef<(() => void)[]>([]);
   const [pendingIntent, setPendingIntent] = useState<"save" | "publish" | "schedule" | null>(null);
 
   const [titleValue, setTitleValue] = useState(title);
@@ -168,7 +185,7 @@ export default function EditPostForm({
   // A refused save leaves state.conflict set, and with saving disabled
   // below nothing replaces that state until the form remounts on the latest
   // version, so it stays conflicted until then.
-  const conflicted = state.conflict === true || stale;
+  const conflicted = state.conflict === true || stale || mediaConflict;
 
   const formRef = useRef<HTMLFormElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -191,6 +208,21 @@ export default function EditPostForm({
     revisionRef.current = baseline.revision;
   });
 
+  // Releases commitMediaChange calls waiting for an in-flight save. Declared
+  // after the ref-sync effect so revisionRef already holds the post-save
+  // revision when the waiter reads it.
+  useEffect(() => {
+    if (pending || idleWaitersRef.current.length === 0) return;
+    const waiters = idleWaitersRef.current;
+    idleWaitersRef.current = [];
+    for (const resolve of waiters) resolve();
+  });
+
+  function waitForSaveIdle(): Promise<void> {
+    if (!pendingRef.current) return Promise.resolve();
+    return new Promise((resolve) => idleWaitersRef.current.push(resolve));
+  }
+
   // Submits the form as a plain Save. Skipped with no title (the server
   // rejects an empty one outright) or while a save/publish is already in
   // flight, so a second submission never stacks on top of one in progress.
@@ -200,6 +232,7 @@ export default function EditPostForm({
         (requireDirty && !dirtyRef.current) ||
         titleValueRef.current.trim() === "" ||
         pendingRef.current ||
+        mediaOpsRef.current > 0 ||
         conflictedRef.current
       ) {
         return;
@@ -221,7 +254,7 @@ export default function EditPostForm({
   // carry it.
   function submitSchedule(iso: string) {
     const form = formRef.current;
-    if (!form || pendingRef.current || conflictedRef.current) return;
+    if (!form || pendingRef.current || mediaOpsRef.current > 0 || conflictedRef.current) return;
     const formData = new FormData(form);
     formData.set("intent", "schedule");
     formData.set("scheduledAt", iso);
@@ -315,30 +348,65 @@ export default function EditPostForm({
     }
   }
 
-  function remapLinks(oldIds: string[], newIds: string[]) {
+  function remapLocal(oldIds: string[], newIds: string[]) {
     const el = textareaRef.current;
     const current = el?.value ?? bodyValue;
     const { body: remapped } = remapPhotoLinks(current, oldIds, newIds);
     if (remapped === current) return;
 
-    // flushSync so the textarea holds the rewritten body before the save
-    // below reads the form.
     flushSync(() => {
       setBodyValue(remapped);
       setPendingUndo(null);
     });
-    submitSave({ requireDirty: false });
+  }
+
+  // The tab's own save and its own media change must never overlap, or the
+  // revision this change is based on could be one the save is about to
+  // replace and a false conflict would follow. Counting starts before the
+  // wait so autosave and Save skip from the first moment.
+  async function commitMediaChange(
+    assumedOld: string[],
+    run: () => Promise<MediaOrderChange | null>,
+  ) {
+    mediaOpsRef.current += 1;
+    setMediaSyncing(true);
+    try {
+      await waitForSaveIdle();
+      const change = await run();
+      if (!change) return;
+      // Adopt only when nothing else changed the item since this tab last
+      // synced. Items other uploads appended since `assumedOld` was taken
+      // don't renumber any link, so a longer stored order is fine.
+      const sameStart = assumedOld.every((id, i) => change.previousOrder[i] === id);
+      if (change.basedOn === revisionRef.current && sameStart) {
+        setBaseline((prev) => ({
+          ...prev,
+          body: normalizeNewlines(change.body),
+          revision: change.revision,
+        }));
+      } else {
+        // Another device changed this item. The remapped local text stays on
+        // screen; its next save would be refused anyway.
+        setMediaConflict(true);
+      }
+    } finally {
+      mediaOpsRef.current -= 1;
+      if (mediaOpsRef.current === 0) setMediaSyncing(false);
+    }
   }
 
   useImperativeHandle(ref, () => ({
     insertPhotoLink,
     linkedCaptions: (mediaNumber) =>
       linkedCaptions(textareaRef.current?.value ?? bodyValue, mediaNumber),
-    remapPhotoLinks: remapLinks,
+    remapLocal,
+    commitMediaChange,
     syncState: () => ({
       revision: revisionRef.current,
       dirty: dirtyRef.current,
-      pending: pendingRef.current,
+      // A media change in flight counts: the stored revision may be ahead of
+      // the baseline until it's adopted, which isn't another device's save.
+      pending: pendingRef.current || mediaOpsRef.current > 0,
     }),
   }));
 
@@ -615,7 +683,7 @@ export default function EditPostForm({
               value="save"
               variant="ghost"
               size="sm"
-              disabled={pending || conflicted}
+              disabled={pending || conflicted || mediaSyncing}
               onClick={() => setPendingIntent("save")}
             >
               {pending && pendingIntent === "save" ? "Saving…" : "Save"}
@@ -627,14 +695,14 @@ export default function EditPostForm({
                   name="intent"
                   value="publish"
                   className={splitMainClass}
-                  disabled={pending || conflicted}
+                  disabled={pending || conflicted || mediaSyncing}
                   onClick={() => setPendingIntent("publish")}
                 >
                   {pending && pendingIntent === "publish" ? "Publishing…" : "Publish"}
                 </button>
                 <ScheduleDialog
                   scheduledAt={scheduledAt}
-                  disabled={pending || conflicted || titleValue.trim() === ""}
+                  disabled={pending || conflicted || mediaSyncing || titleValue.trim() === ""}
                   onSchedule={submitSchedule}
                   onCancelSchedule={() =>
                     startTransition(async () => {

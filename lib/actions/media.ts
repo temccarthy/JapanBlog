@@ -1,10 +1,10 @@
 "use server";
 
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { photos, postMedia } from "@/lib/db/schema";
+import { photos } from "@/lib/db/schema";
 import { requireAuthor } from "@/lib/require-author";
-import { attach, detach } from "@/lib/media-attachments";
+import { attach, detach, reorder } from "@/lib/media-attachments";
 import { getPostsWithPhotosForPicker } from "@/lib/posts";
 import type { MediaItem } from "@/lib/media";
 
@@ -87,23 +87,14 @@ export async function attachExternalImage(
 }
 
 // Keyed on the post_media row id (the attachment), not the photo's/video's
-// own id — the same photo or video can be attached to a post more than
-// once isn't possible today, but the attachment id is the honest key
-// regardless (012-video-support/plan.md §2).
+// own id (012-video-support/plan.md §2). Returns what's now stored (order,
+// body, revision) so the open tab can adopt it; null means the post is gone.
 export async function reorderMedia(postId: string, orderedMediaIds: string[]) {
   await requireAuthor();
-
-  await Promise.all(
-    orderedMediaIds.map((mediaId, position) =>
-      db
-        .update(postMedia)
-        .set({ position })
-        .where(and(eq(postMedia.id, mediaId), eq(postMedia.postId, postId))),
-    ),
-  );
+  return reorder(postId, orderedMediaIds);
 }
 
 export async function deleteMedia(postId: string, mediaId: string) {
   await requireAuthor();
-  await detach(postId, mediaId);
+  return detach(postId, mediaId);
 }

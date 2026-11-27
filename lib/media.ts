@@ -72,3 +72,29 @@ export function photoDisplayUrls(row: {
 export function emailPhotoUrl(item: Extract<MediaItem, { type: "photo" }>): string {
   return item.sourceUrl ?? item.thumbUrl ?? item.blobUrl;
 }
+
+// The outcome of a reorder or remove, as stored
+// (017-architecture-deepening/plan.md Part C).
+export interface MediaOrderChange {
+  previousOrder: string[]; // attachment ids, as stored before this change
+  order: string[]; // as stored after
+  body: string; // the stored body after (photo links remapped if it had any)
+  revision: number; // posts.revision after
+  basedOn: number; // posts.revision this change read; equals revision when the body didn't change
+}
+
+// Requested order, made safe against the stored list: ids not attached are
+// dropped, a repeated id keeps its first place, and attached ids missing
+// from the request keep their relative order at the end.
+export function reconcileMediaOrder(current: string[], requested: string[]): string[] {
+  const attached = new Set(current);
+  const seen = new Set<string>();
+  const order: string[] = [];
+  for (const id of requested) {
+    if (!attached.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    order.push(id);
+  }
+  for (const id of current) if (!seen.has(id)) order.push(id);
+  return order;
+}

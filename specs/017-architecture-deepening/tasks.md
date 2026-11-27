@@ -43,20 +43,20 @@ than letting the e2e tooling load `.env.e2e`.
 
 ## Part C: Photo links move with the media order (1.22.4)
 
-- [ ] C001 `lib/media.ts`: add `MediaOrderChange` and `reconcileMediaOrder` (plan C3)
-- [ ] C002 Write `tests/unit/media-order.test.ts` (plan C7); `npm test`
-- [ ] C003 Write `tests/e2e/media-body-remap.spec.ts` (plan C7, all three tests). Run it on current code and confirm test 3 FAILS (stored body not remapped after a remove in a conflicted tab); tests 1 and 2 may pass already
-- [ ] C004 `lib/media-attachments.ts`: add private `changeOrder` (plan C4, steps 1 to 6, the CTE through `rawSql`, max 3 tries); export `reorder`; change `detach` to return `MediaOrderChange | null`
-- [ ] C005 `lib/actions/media.ts`: `reorderMedia` and `deleteMedia` return the module's result
-- [ ] C006 `lib/posts.ts` `getPostMedia`: order by `position`, then `id`
-- [ ] C007 `EditPostForm.tsx` (plan C5): `remapLocal`, `commitMediaChange`, `waitForSaveIdle`, `mediaOpsRef`, `mediaSyncing`, `mediaConflict`; `submitSave`/`submitSchedule` skip during a media change; three buttons disabled while `mediaSyncing`; remove the save from the remap path; update the handle's comments
-- [ ] C008 `MediaManager.tsx` (plan C5): `linkSync` becomes `mediaSync`; `handleDragEnd` and `handleDelete` call `remapLocal` immediately and queue `commitMediaChange`; keep tile rollbacks and inverse local remaps; update comments
-- [ ] C009 `EditPostClient.tsx`: pass `mediaSync` for both kinds, `linkedCaptions` only for posts
-- [ ] C010 `lib/photo-link.ts`: update the header comment (plan C6)
-- [ ] C011 `npm run lint`, `npm test`, `npx tsc --noEmit`, `npm run build`
-- [ ] C012 `npx playwright test tests/e2e/media-body-remap.spec.ts tests/e2e/edit-conflicts.spec.ts tests/e2e/media-attach.spec.ts`; then full `npm run test:e2e`
+- [x] C001 `lib/media.ts`: add `MediaOrderChange` and `reconcileMediaOrder` (plan C3)
+- [x] C002 Write `tests/unit/media-order.test.ts` (plan C7); `npm test`
+- [x] C003 Write `tests/e2e/media-body-remap.spec.ts` (plan C7, all three tests). Run it on current code and confirm test 3 FAILS (stored body not remapped after a remove in a conflicted tab); tests 1 and 2 may pass already
+- [x] C004 `lib/media-attachments.ts`: add private `changeOrder` (plan C4, steps 1 to 6, the CTE through `rawSql`, max 3 tries); export `reorder`; change `detach` to return `MediaOrderChange | null`
+- [x] C005 `lib/actions/media.ts`: `reorderMedia` and `deleteMedia` return the module's result
+- [x] C006 `lib/posts.ts` `getPostMedia`: order by `position`, then `id`
+- [x] C007 `EditPostForm.tsx` (plan C5): `remapLocal`, `commitMediaChange`, `waitForSaveIdle`, `mediaOpsRef`, `mediaSyncing`, `mediaConflict`; `submitSave`/`submitSchedule` skip during a media change; three buttons disabled while `mediaSyncing`; remove the save from the remap path; update the handle's comments
+- [x] C008 `MediaManager.tsx` (plan C5): `linkSync` becomes `mediaSync`; `handleDragEnd` and `handleDelete` call `remapLocal` immediately and queue `commitMediaChange`; keep tile rollbacks and inverse local remaps; update comments
+- [x] C009 `EditPostClient.tsx`: pass `mediaSync` for both kinds, `linkedCaptions` only for posts
+- [x] C010 `lib/photo-link.ts`: update the header comment (plan C6)
+- [x] C011 `npm run lint`, `npm test`, `npx tsc --noEmit`, `npm run build`
+- [x] C012 `npx playwright test tests/e2e/media-body-remap.spec.ts tests/e2e/edit-conflicts.spec.ts tests/e2e/media-attach.spec.ts`; then full `npm run test:e2e`
 - [ ] C013 Browser check (plan C9), including a drag while autosave is about to fire, and a keyboard reorder
-- [ ] C014 Bump to 1.22.4; commit ("Renumber photo links on the server with the reorder")
+- [x] C014 Bump to 1.22.4; commit ("Renumber photo links on the server with the reorder") (bump done; commit left to the human/orchestrator)
 - [ ] C015 (Orchestrator) Thinker build-gate review of the Part C diff (concurrency/storage correctness: red team, not just review)
 
 ## Part D: Edit session module (1.22.5)

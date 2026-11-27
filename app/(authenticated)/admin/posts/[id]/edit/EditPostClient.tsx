@@ -150,14 +150,16 @@ export default function EditPostClient({
           postId={postId}
           media={media}
           setMedia={setMedia}
-          linkSync={
-            kind === "gallery"
-              ? undefined
-              : {
-                  linkedCaptions: (n) => formRef.current?.linkedCaptions(n) ?? [],
-                  remap: (oldIds, newIds) => formRef.current?.remapPhotoLinks(oldIds, newIds),
-                }
-          }
+          mediaSync={{
+            linkedCaptions:
+              kind === "gallery" ? undefined : (n) => formRef.current?.linkedCaptions(n) ?? [],
+            remapLocal: (oldIds, newIds) => formRef.current?.remapLocal(oldIds, newIds),
+            commitMediaChange: async (assumedOld, run) => {
+              // The form is always mounted alongside this; if not, just run.
+              if (formRef.current) await formRef.current.commitMediaChange(assumedOld, run);
+              else await run();
+            },
+          }}
           onLinkPhoto={
             // No long-form body to link photos into on a gallery
             // (010-galleries/plan.md §6) — MediaManager hides the

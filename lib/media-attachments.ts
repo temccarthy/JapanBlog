@@ -1,10 +1,16 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { del } from "@vercel/blob";
-import { db } from "@/lib/db";
+import { db, rawSql } from "@/lib/db";
 import { asNeonDbError } from "@/lib/db-error";
 import { photos, postMedia, posts, videos } from "@/lib/db/schema";
 import { parseYouTubeId } from "@/lib/youtube";
-import { photoDisplayUrls, type MediaItem } from "@/lib/media";
+import {
+  photoDisplayUrls,
+  reconcileMediaOrder,
+  type MediaItem,
+  type MediaOrderChange,
+} from "@/lib/media";
+import { remapPhotoLinks } from "@/lib/photo-link";
 import {
   describeFetchFailure,
   fetchExternalImage,
@@ -223,25 +229,122 @@ export async function attach(postId: string, source: AttachSource): Promise<Atta
   }
 }
 
+const MAX_ORDER_TRIES = 3;
+
+// The one place media order changes (017-architecture-deepening/plan.md
+// Part C). Body links `[caption](photo:N)` are positional, so the stored body
+// is renumbered in the same statement that reorders or removes the media:
+// stored body and stored order can't drift, whatever the editor does or skips.
+//
+// The statement is gated on the posts.revision it read. If a save landed in
+// between, nothing in it writes (the remap was computed against a body that
+// is no longer there) and we re-read and try again. A change that doesn't
+// touch the body doesn't bump the revision (015: media-only changes don't
+// cause edit conflicts); one that does counts as a content save, so other
+// tabs see the newer revision. Data-modifying CTEs all run to completion and
+// share one snapshot, so the three sub-statements land together or not at all.
+async function changeOrder(
+  postId: string,
+  nextOrder: (current: string[]) => string[],
+  removeId?: string,
+): Promise<MediaOrderChange | null> {
+  for (let attempt = 0; attempt < MAX_ORDER_TRIES; attempt++) {
+    const [[post], attached] = await Promise.all([
+      db.select({ body: posts.body, revision: posts.revision }).from(posts).where(eq(posts.id, postId)),
+      db
+        .select({ id: postMedia.id })
+        .from(postMedia)
+        .where(eq(postMedia.postId, postId))
+        // Same order getPostMedia reads, so "photo N" means the same item.
+        .orderBy(asc(postMedia.position), asc(postMedia.id)),
+    ]);
+    if (!post) return null;
+    const current = attached.map((row) => row.id);
+
+    if (removeId !== undefined && !current.includes(removeId)) {
+      return {
+        previousOrder: current,
+        order: current,
+        body: post.body,
+        revision: post.revision,
+        basedOn: post.revision,
+      };
+    }
+
+    const order = nextOrder(current);
+    const { body: next } = remapPhotoLinks(post.body, current, order);
+    const bump = next !== post.body ? 1 : 0;
+
+    const rows = await rawSql`
+      WITH gate AS (
+        UPDATE posts
+        SET body = ${next},
+            revision = revision + ${bump}::int,
+            updated_at = CASE WHEN ${bump}::int = 1 THEN now() ELSE updated_at END
+        WHERE id = ${postId} AND revision = ${post.revision}
+        RETURNING revision
+      ),
+      moved AS (
+        UPDATE post_media AS pm
+        SET position = v.ord - 1
+        FROM unnest(${order}::uuid[]) WITH ORDINALITY AS v(id, ord)
+        WHERE pm.id = v.id AND pm.post_id = ${postId} AND EXISTS (SELECT 1 FROM gate)
+      ),
+      removed AS (
+        DELETE FROM post_media
+        WHERE id = ${removeId ?? null}::uuid AND post_id = ${postId} AND EXISTS (SELECT 1 FROM gate)
+        RETURNING photo_id, video_id
+      )
+      SELECT (SELECT revision FROM gate) AS revision,
+             (SELECT photo_id FROM removed) AS photo_id,
+             (SELECT video_id FROM removed) AS video_id
+    `;
+    const result = rows[0] as
+      | { revision: number | null; photo_id: string | null; video_id: string | null }
+      | undefined;
+    // A save landed since we read: go round again.
+    if (!result || result.revision === null) continue;
+
+    if (removeId !== undefined) {
+      await release([{ photoId: result.photo_id, videoId: result.video_id }]);
+    }
+    return {
+      previousOrder: current,
+      order,
+      body: next,
+      revision: result.revision,
+      basedOn: post.revision,
+    };
+  }
+  throw new Error("Couldn't update the photo order, try again.");
+}
+
+// `requested` is made safe against what's stored (see reconcileMediaOrder).
+// No revalidatePath, for the reason given above `attach`.
+export async function reorder(
+  postId: string,
+  requested: string[],
+): Promise<MediaOrderChange | null> {
+  return changeOrder(postId, (current) => reconcileMediaOrder(current, requested));
+}
+
 // Removes one item from this post/gallery's media list — the underlying
 // Photo/Video (and its blob, for a photo) is only actually deleted once
 // nothing references it anymore (010-galleries/plan.md §4,
 // 012-video-support/plan.md §3), since the same photo/video can be shared
-// by other posts/galleries. Reads the row first to know which side it
-// pointed at. Keyed on the post_media row id (the attachment), not the
-// photo's/video's own id (012-video-support/plan.md §2).
-export async function detach(postId: string, attachmentId: string): Promise<void> {
-  const [row] = await db
-    .select({ photoId: postMedia.photoId, videoId: postMedia.videoId })
-    .from(postMedia)
-    .where(and(eq(postMedia.id, attachmentId), eq(postMedia.postId, postId)));
-  if (!row) return;
-
-  await db
-    .delete(postMedia)
-    .where(and(eq(postMedia.id, attachmentId), eq(postMedia.postId, postId)));
-
-  await release([row]);
+// by other posts/galleries. Keyed on the post_media row id (the attachment),
+// not the photo's/video's own id (012-video-support/plan.md §2). Positions
+// aren't compacted; only the body's links are renumbered. No revalidatePath,
+// for the reason given above `attach`.
+export async function detach(
+  postId: string,
+  attachmentId: string,
+): Promise<MediaOrderChange | null> {
+  return changeOrder(
+    postId,
+    (current) => current.filter((id) => id !== attachmentId),
+    attachmentId,
+  );
 }
 
 // Deletes a post/gallery along with whatever media only it was using.
