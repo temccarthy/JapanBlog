@@ -40,6 +40,7 @@ export default function CommentForm({
   autoFocus,
   submitLabel = "Post comment",
   onPosted,
+  onCancel,
   isAuthor,
 }: {
   postId: string;
@@ -47,6 +48,9 @@ export default function CommentForm({
   autoFocus?: boolean;
   submitLabel?: string;
   onPosted?: () => void;
+  // Only reply forms pass this. They open on demand, so they need a way to
+  // close without posting. The top-level form is always shown.
+  onCancel?: () => void;
   isAuthor?: boolean;
 }) {
   const createCommentForPost = createComment.bind(null, postId);
@@ -119,9 +123,22 @@ export default function CommentForm({
         />
       </label>
       <FormError message={state.error} />
-      <Button type="submit" disabled={pending} size="sm" className="self-start">
-        {pending ? "Posting…" : submitLabel}
-      </Button>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending} size="sm">
+          {pending ? "Posting…" : submitLabel}
+        </Button>
+        {onCancel && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={pending}
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+        )}
+      </div>
     </form>
   );
 }
