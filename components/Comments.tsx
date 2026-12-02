@@ -1,7 +1,7 @@
 "use client";
 
 import { formatDateTimeJapan, formatRelative } from "@/lib/format-date";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteComment, markCommentUnread } from "@/lib/actions/comments";
 import { groupComments, type Comment } from "@/lib/group-comments";
@@ -150,6 +150,20 @@ export default function Comments({
   isPublished: boolean;
 }) {
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
+
+  // Scroll to a #comment-{id} target once the comments have actually
+  // rendered. The browser/Next can't be relied on for this: on a client
+  // navigation (e.g. the bell dropdown) Next looks for the hash target while
+  // posts/[id]/loading.tsx's skeleton is still on screen, finds nothing and
+  // stays at the top; on a hard load the native jump races the streamed
+  // content. Keyed on postId so navigating between posts re-runs it. Same-
+  // page hash links need nothing extra (no loading state, Next scrolls).
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash.startsWith("#comment-")) return;
+    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+  }, [postId]);
+
   // Collapsed state is purely local/ephemeral — resets on reload, which is
   // fine (and simpler than persisting it) since it's a reading aid, not
   // data. Collapsing a comment hides its body and, for a top-level
@@ -236,6 +250,7 @@ export default function Comments({
                     autoFocus
                     submitLabel="Post reply"
                     onPosted={() => setReplyingToId(null)}
+                    onCancel={() => setReplyingToId(null)}
                     isAuthor={isAuthor}
                   />
                 </div>
@@ -265,6 +280,7 @@ export default function Comments({
                               autoFocus
                               submitLabel="Post reply"
                               onPosted={() => setReplyingToId(null)}
+                              onCancel={() => setReplyingToId(null)}
                               isAuthor={isAuthor}
                             />
                           </div>
