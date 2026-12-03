@@ -9,6 +9,7 @@ import {
 } from "@/lib/actions/comments";
 import { BellIcon, CloseIcon } from "@/components/icons";
 import type { UnreadThread } from "@/lib/notifications";
+import { smoothScrollToCommentHash } from "@/lib/smooth-scroll";
 
 export default function NotificationBell({
   threads: initialThreads,
@@ -67,6 +68,22 @@ export default function NotificationBell({
   if (pathname !== lastPathname) {
     setLastPathname(pathname);
     setOpen(false);
+  }
+
+  // Already on that post: Next would jump straight to the hash (and the
+  // page never remounts, so Comments' own scroll-on-mount doesn't run).
+  // Turn Next's scroll off and animate there instead, same as arriving
+  // from another page.
+  function commentLinkProps(postId: string, commentId: string) {
+    const samePage = pathname === `/posts/${postId}`;
+    return {
+      href: `/posts/${postId}#comment-${commentId}`,
+      scroll: !samePage,
+      onClick: () => {
+        setOpen(false);
+        if (samePage) smoothScrollToCommentHash(`#comment-${commentId}`);
+      },
+    };
   }
 
   const unreadCount = threads.reduce((sum, t) => sum + t.items.length, 0);
@@ -136,8 +153,7 @@ export default function NotificationBell({
               {threads.map((thread) => (
                 <li key={`${thread.postId}-${thread.topLevelId}`} className="p-3">
                   <Link
-                    href={`/posts/${thread.postId}#comment-${thread.topLevelId}`}
-                    onClick={() => setOpen(false)}
+                    {...commentLinkProps(thread.postId, thread.topLevelId)}
                     className="block text-xs font-bold text-subtle uppercase tracking-wide mb-1.5 hover:text-brand-dark truncate"
                   >
                     {thread.postTitle}
@@ -146,8 +162,7 @@ export default function NotificationBell({
                     {thread.items.map((item) => (
                       <li key={item.id}>
                         <Link
-                          href={`/posts/${thread.postId}#comment-${item.id}`}
-                          onClick={() => setOpen(false)}
+                          {...commentLinkProps(thread.postId, item.id)}
                           className="block rounded-lg px-2 py-1.5 -mx-2 transition-colors hover:bg-hover"
                         >
                           <p className="text-sm font-bold truncate">

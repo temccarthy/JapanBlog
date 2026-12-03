@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { deleteComment, markCommentUnread } from "@/lib/actions/comments";
 import { groupComments, type Comment } from "@/lib/group-comments";
 import CommentForm from "@/components/CommentForm";
+import { smoothScrollToCommentHash } from "@/lib/smooth-scroll";
 import UnreadCommentTracker from "@/components/UnreadCommentTracker";
 
 function CommentRow({
@@ -157,11 +158,9 @@ export default function Comments({
   // posts/[id]/loading.tsx's skeleton is still on screen, finds nothing and
   // stays at the top; on a hard load the native jump races the streamed
   // content. Keyed on postId so navigating between posts re-runs it. Same-
-  // page hash links need nothing extra (no loading state, Next scrolls).
+  // page bell links are handled in NotificationBell (this doesn't re-run).
   useEffect(() => {
-    const hash = window.location.hash;
-    if (!hash.startsWith("#comment-")) return;
-    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+    smoothScrollToCommentHash(window.location.hash);
   }, [postId]);
 
   // Collapsed state is purely local/ephemeral — resets on reload, which is
