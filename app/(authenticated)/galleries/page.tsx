@@ -96,7 +96,7 @@ export default async function GalleriesPage({
                     {gallery.pinnedAt && <PinBadge />}
                     <MediaCountBadge count={mediaCountByPost.get(gallery.id) ?? 0} />
                   </div>
-                  <p className="font-bold leading-snug truncate group-hover:text-brand-dark transition-colors">
+                  <p className="font-display font-bold text-lg leading-snug line-clamp-2 text-pretty group-hover:text-brand-dark transition-colors">
                     {gallery.title}
                   </p>
                   <p className="text-sm text-subtle">

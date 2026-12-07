@@ -78,7 +78,7 @@ export default function PostContent({
           media={media}
           seed={seed}
           overlay={
-            <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
+            <h1 className="text-[1.75rem] md:text-4xl font-bold leading-snug text-balance drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
               {title}
             </h1>
           }
@@ -206,7 +206,7 @@ export default function PostContent({
           />
 
           {!isAuthor && (
-            <p className="mt-8 text-center text-sm text-subtle">
+            <p className="mt-8 text-center text-sm text-subtle text-balance">
               Don&apos;t want to miss a post?{" "}
               <Link href="/subscriptions" className="font-semibold text-brand hover:text-brand-dark">
                 Subscribe

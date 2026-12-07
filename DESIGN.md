@@ -19,32 +19,32 @@ colors:
   danger: "#dc2626"
 typography:
   display:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.875rem"
-    fontWeight: 800
-    lineHeight: 1.25
+    fontFamily: "Shippori Mincho, Hiragino Mincho ProN, Yu Mincho, serif"
+    fontSize: "2.25rem"
+    fontWeight: 700
+    lineHeight: 1.375
   headline:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.5rem"
-    fontWeight: 800
-    lineHeight: 1.25
+    fontFamily: "Shippori Mincho, Hiragino Mincho ProN, Yu Mincho, serif"
+    fontSize: "1.75rem"
+    fontWeight: 700
+    lineHeight: 1.375
   title:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.0625rem"
+    fontFamily: "Shippori Mincho, Hiragino Mincho ProN, Yu Mincho, serif"
+    fontSize: "1.125rem"
     fontWeight: 700
     lineHeight: 1.375
   body:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "17px"
+    fontFamily: "Zen Kaku Gothic New, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.0625rem"
     fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: 1.75
   label:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Zen Kaku Gothic New, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
-    fontWeight: 600
+    fontWeight: 500
     lineHeight: 1.43
   caption:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Zen Kaku Gothic New, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 700
     lineHeight: 1.33
@@ -106,7 +106,7 @@ components:
     padding: "4px 12px"
 ---
 
-<!-- BASELINE: records the look as of v1.22.10 (Dec 2026), before the impeccable redesign. The palette and font here are placeholders and are expected to be replaced; treat this file as the "before" picture, not as a system to extend. -->
+<!-- BASELINE: records the look as of v1.22.10 (Dec 2026), before the impeccable redesign. Typography was replaced in v1.23.0 (Shippori Mincho + Zen Kaku Gothic New, chosen by Tim); colour, shape and layout below are still the placeholder baseline and are expected to be replaced. -->
 
 # Design System: Tim goes to Japan
 
@@ -122,7 +122,7 @@ The globals.css comments mark this palette as "placeholder values, swapped for f
 
 **Key Characteristics:**
 - One saturated blue accent on cool, blue-tinted neutrals
-- Geist sans everywhere, leaning on bold and extrabold for hierarchy
+- Shippori Mincho titles over a Zen Kaku Gothic reading face (since v1.23.0)
 - White bordered cards (16px corners) on a pale blue-grey canvas
 - Pill buttons; 12px-cornered inputs, thumbnails and banners
 - Flat surfaces; shadows only on overlays and floating controls
@@ -159,22 +159,24 @@ Cool and bright: one clear blue does almost all the work, over neutrals tinted t
 
 ## Typography
 
-**Display Font:** Geist (with system sans fallback)
-**Body Font:** Geist
-**Label/Mono Font:** Geist Mono is loaded (not preloaded) but barely used.
+**Display Font:** Shippori Mincho 700 (with Hiragino Mincho / Yu Mincho, then serif)
+**Body Font:** Zen Kaku Gothic New 400/500/700 (with system sans)
+**Label/Mono Font:** labels use the body face; code uses the system monospace.
 
-**Character:** A neutral, engineered grotesk carried entirely by weight. Hierarchy comes from bold and extrabold rather than size or family contrast, which gives the site an app-like, slightly shouty voice for a personal journal.
+**Character:** Calm, modern Japan. A Japanese-designed mincho (serif) for every title and heading gives the site a quiet, printed-letter voice; a Japanese gothic carries the reading and the interface. Both include Japanese glyphs, so place names like 長崎 sit in the same faces as the English around them. Chosen by Tim from a side-by-side proof, Dec 2026.
 
 ### Hierarchy
-- **Display** (800, 1.25rem on mobile to 1.875rem on desktop, 1.25): featured-post title on the timeline, with `text-balance`; over photos it gets a double drop shadow.
-- **Headline** (800, 1.5rem, 1.25): page titles; Markdown h1–h3 in posts are 800 at 1.5/1.3/1.1em.
-- **Title** (700, 17px, 1.375): post titles in timeline cards, button text, nav brand (18px).
-- **Body** (400, 17px, 1.6): post bodies and general text. Post bodies use the `.markdown-body` rules in globals.css (1.1em paragraph spacing, disc/decimal lists, blue underlined bold links).
-- **Label** (600–700, 0.875rem): dates, locations, form labels, nav links. The single most common size (about 100 uses).
-- **Caption** (700, 0.75rem, sometimes 10–11px): badges, counts, status pills.
+- **Display** (700, 1.75rem on phones to 2.25rem from 768px, 1.375): post, gallery and featured-post titles, with `text-balance`.
+- **Headline** (700): page titles. In-post Markdown h1/h2/h3 are 1.4em/1.25em/1.1em of the 1.0625rem body, so the post title always outranks them.
+- **Title** (700, 1.125rem, 1.375): timeline and gallery card titles and Older/Newer cards; wraps to 2 lines (`line-clamp-2`, `text-pretty`), never single-line truncated. The nav wordmark is the title face at 1.25rem.
+- **Body** (400, 1.0625rem, 1.75): post bodies and comment bodies alike (`text-body` utility). Post bodies cap at 62ch (about 75 characters in this face) with `text-wrap: pretty`.
+- **Label** (500–700, 0.875rem): dates, places, form labels, nav links, comment meta and Reply.
+- **Caption** (700, 0.75rem): badges and pills. Nothing reader-facing goes below 0.75rem.
 
 ### Named Rules
-**The Weight-Is-Hierarchy Rule.** Sizes barely change between levels; weight does the work. Two-thirds of all text styling is `font-bold` or heavier.
+**The rem-Only Rule.** Every text size is rem-based so it follows the reader's browser text-size setting; no px font sizes, ever (some readers use larger text).
+**The Mincho-for-Titles Rule.** Mincho sets titles and headings only (all h1–h3 by default, `font-display` for non-heading titles). Everything a reader reads at length or taps is in the gothic.
+**The One-Weight Display Rule.** Mincho loads one weight (700); heavier utilities on headings resolve to it. Hierarchy comes from size steps of at least 1.25×, not extra weight.
 
 ## Layout
 
@@ -247,5 +249,5 @@ The featured post: a full-bleed photo clipped to 16px corners, a black gradient 
 - **Do** keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); it's the one part of this baseline Tim has chosen to keep. Its blue colour is still a placeholder.
 
 ### Don't:
-- **Don't** add new uses of the placeholder blue, Geist, or the pastel accents; they are slated for replacement.
+- **Don't** add new uses of the placeholder blue or the pastel accents; they are slated for replacement.
 - **Don't** add one-off hex colours in components (the existing draft and notice text colours and the red error are already debt).

@@ -2,7 +2,7 @@ import { ImageIcon } from "@/components/icons";
 
 const sizeClasses = {
   md: "bottom-2 right-2 gap-1 text-xs px-2 py-1",
-  sm: "bottom-1 right-1 gap-0.5 text-[10px] px-1.5 py-0.5",
+  sm: "bottom-1 right-1 gap-0.5 text-xs px-1.5 py-0.5",
 };
 const iconSizeClasses = {
   md: "size-3.5",

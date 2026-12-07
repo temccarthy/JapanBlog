@@ -91,7 +91,7 @@ export default async function TimelinePage({
               </span>
             </p>
           )}
-          <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance">
+          <h1 className="text-[1.75rem] md:text-4xl font-bold leading-snug text-balance">
             {featured.title}
           </h1>
           {excerptFromMarkdown(featured.body, 160) && (
@@ -149,7 +149,7 @@ export default async function TimelinePage({
                 </span>
               </p>
             )}
-            <h1 className="text-xl md:text-3xl font-extrabold leading-tight text-balance drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
+            <h1 className="text-[1.75rem] md:text-4xl font-bold leading-snug text-balance drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
               {featured.title}
             </h1>
             {featured.searchSnippet && parsedParams.q && (
@@ -188,7 +188,7 @@ export default async function TimelinePage({
                     <MediaCountBadge count={mediaCountByPost.get(post.id) ?? 0} size="sm" />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-bold leading-snug truncate">{post.title}</p>
+                    <p className="font-display font-bold text-lg leading-snug line-clamp-2 text-pretty">{post.title}</p>
                     <p className="text-sm text-subtle">
                       {post.publishedAt && formatDate(post.publishedAt)}
                     </p>

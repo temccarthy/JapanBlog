@@ -35,7 +35,7 @@ function Card({
           {direction === "older" ? "Older" : "Newer"}
           {direction === "newer" && <ChevronRightIcon className="size-3.5" />}
         </p>
-        <p className="font-bold leading-snug line-clamp-2">{post.title}</p>
+        <p className="font-display font-bold text-lg leading-snug line-clamp-2 text-pretty">{post.title}</p>
       </div>
     </Link>
   );

@@ -11,8 +11,14 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-zen-kaku), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-shippori-mincho), "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Reading size for post bodies and comments: one step above Tailwind's
+     text-base, in rem so it follows the reader's browser text-size setting. */
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.75;
 
   /* Design tokens — placeholder values, swapped for final brand colors later. */
   --color-brand: #2e6fde;
@@ -30,11 +36,24 @@
   --color-butter: #ffd873;
 }
 
+/* rem, never px: a px body ignores the reader's browser text-size setting,
+   so post text stayed put while everything rem-sized around it grew. */
 body {
   background: var(--background);
   color: var(--foreground);
-  font-size: 17px;
-  line-height: 1.6;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+
+/* Every heading is set in the Mincho title face. Non-heading titles
+   (timeline cards, the nav wordmark) opt in with the `font-display` utility.
+   In the base layer so a utility class on a heading still wins. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
 }
 
 /* Preflight resets button cursor to default — every clickable button
@@ -53,21 +72,31 @@ button:disabled {
 .markdown-body p {
   margin: 0 0 1.1em;
 }
+/* Scale: body 1.0625rem -> h2 x1.25 -> post title 1.75rem (phones), so the
+   title always outranks an in-body heading and each step reads as a step.
+   Measure capped near 75 characters (Zen Kaku sets narrower than its "0"). */
+.markdown-body {
+  max-width: 62ch;
+}
 .markdown-body h1,
 .markdown-body h2,
 .markdown-body h3 {
-  font-weight: 800;
-  line-height: 1.25;
-  margin: 1.4em 0 0.5em;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 1.6em 0 0.5em;
 }
 .markdown-body h1 {
-  font-size: 1.5em;
+  font-size: 1.4em;
 }
 .markdown-body h2 {
-  font-size: 1.3em;
+  font-size: 1.25em;
 }
 .markdown-body h3 {
   font-size: 1.1em;
+}
+.markdown-body p,
+.markdown-body li {
+  text-wrap: pretty;
 }
 .markdown-body ul,
 .markdown-body ol {

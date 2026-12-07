@@ -72,7 +72,7 @@ export function TopNav({
         <Link
           href="/"
           onClick={() => setMenuOpen(false)}
-          className="flex items-center gap-2 font-extrabold text-lg shrink-0"
+          className="flex items-center gap-2 font-display font-bold text-xl shrink-0"
         >
           <TorriIcon className="size-6 text-brand" />
           <span className="truncate">Tim goes to Japan</span>

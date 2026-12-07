@@ -59,23 +59,23 @@ function CommentRow({
           >
             {isCollapsed ? "+" : "−"}
           </button>
-          <p className="font-bold text-sm truncate">
+          <p className="font-bold truncate">
             {isDeleted ? "[deleted]" : comment.authorName}
           </p>
           {!isDeleted && comment.byAuthor && (
-            <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-brand bg-brand-tint rounded-full px-1.5 py-0.5">
+            <span className="shrink-0 text-xs font-bold text-brand bg-brand-tint rounded-full px-2 py-0.5">
               Author
             </span>
           )}
           {isCollapsed && !!replyCount && (
-            <span className="text-xs text-subtle shrink-0">
+            <span className="text-sm text-subtle shrink-0">
               ({replyCount} {replyCount === 1 ? "reply" : "replies"})
             </span>
           )}
         </div>
         <div className="flex items-center gap-3 shrink-0">
           <time
-            className="text-xs text-subtle"
+            className="text-sm text-subtle"
             dateTime={comment.createdAt.toISOString()}
             title={formatDateTimeJapan(comment.createdAt)}
             suppressHydrationWarning
@@ -121,14 +121,14 @@ function CommentRow({
       </div>
       {!isCollapsed && (
         <>
-          <p className="text-sm whitespace-pre-wrap">
+          <p className="text-body whitespace-pre-wrap">
             {isDeleted ? "[deleted]" : comment.body}
           </p>
           {!isDeleted && onReply && (
             <button
               type="button"
               onClick={onReply}
-              className="mt-2 text-xs font-bold text-brand hover:text-brand-dark transition-colors"
+              className="mt-2 text-sm font-bold text-brand hover:text-brand-dark transition-colors"
             >
               Reply
             </button>
