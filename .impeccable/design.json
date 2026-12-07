@@ -1,0 +1,399 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T08:52:58.853Z",
+  "title": "Design System: Tim goes to Japan",
+  "extensions": {
+    "colorMeta": {
+      "brand": {
+        "role": "primary",
+        "displayName": "Clear Signal Blue",
+        "canonical": "oklch(56.3% 0.182 260.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.036 260.4)",
+          "oklch(27.0% 0.124 260.4)",
+          "oklch(39.0% 0.182 260.4)",
+          "oklch(51.0% 0.182 260.4)",
+          "oklch(63.0% 0.182 260.4)",
+          "oklch(75.0% 0.168 260.4)",
+          "oklch(86.0% 0.088 260.4)",
+          "oklch(95.0% 0.027 260.4)"
+        ]
+      },
+      "brand-dark": {
+        "role": "primary",
+        "displayName": "Deep Signal Blue",
+        "canonical": "oklch(47.2% 0.154 261.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.031 261.0)",
+          "oklch(27.0% 0.104 261.0)",
+          "oklch(39.0% 0.154 261.0)",
+          "oklch(51.0% 0.154 261.0)",
+          "oklch(63.0% 0.154 261.0)",
+          "oklch(75.0% 0.141 261.0)",
+          "oklch(86.0% 0.074 261.0)",
+          "oklch(95.0% 0.023 261.0)"
+        ]
+      },
+      "brand-tint": {
+        "role": "primary",
+        "displayName": "Blue Mist",
+        "canonical": "oklch(95.9% 0.018 258.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 258.4)",
+          "oklch(27.0% 0.012 258.4)",
+          "oklch(39.0% 0.018 258.4)",
+          "oklch(51.0% 0.018 258.4)",
+          "oklch(63.0% 0.018 258.4)",
+          "oklch(75.0% 0.017 258.4)",
+          "oklch(86.0% 0.009 258.4)",
+          "oklch(95.0% 0.003 258.4)"
+        ]
+      },
+      "brand-tint-hover": {
+        "role": "primary",
+        "displayName": "Blue Mist Pressed",
+        "canonical": "oklch(92.3% 0.035 256.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 256.3)",
+          "oklch(27.0% 0.024 256.3)",
+          "oklch(39.0% 0.035 256.3)",
+          "oklch(51.0% 0.035 256.3)",
+          "oklch(63.0% 0.035 256.3)",
+          "oklch(75.0% 0.032 256.3)",
+          "oklch(86.0% 0.017 256.3)",
+          "oklch(95.0% 0.005 256.3)"
+        ]
+      },
+      "mint": {
+        "role": "secondary",
+        "displayName": "Pale Mint",
+        "canonical": "oklch(83.1% 0.080 174.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.016 174.5)",
+          "oklch(27.0% 0.054 174.5)",
+          "oklch(39.0% 0.080 174.5)",
+          "oklch(51.0% 0.080 174.5)",
+          "oklch(63.0% 0.080 174.5)",
+          "oklch(75.0% 0.073 174.5)",
+          "oklch(86.0% 0.038 174.5)",
+          "oklch(95.0% 0.012 174.5)"
+        ]
+      },
+      "mint-ink": {
+        "role": "secondary",
+        "displayName": "Pine Ink",
+        "canonical": "oklch(47.1% 0.090 169.7)",
+        "tonalRamp": [
+          "oklch(15.0% 0.018 169.7)",
+          "oklch(27.0% 0.061 169.7)",
+          "oklch(39.0% 0.090 169.7)",
+          "oklch(51.0% 0.090 169.7)",
+          "oklch(63.0% 0.090 169.7)",
+          "oklch(75.0% 0.083 169.7)",
+          "oklch(86.0% 0.043 169.7)",
+          "oklch(95.0% 0.013 169.7)"
+        ]
+      },
+      "coral": {
+        "role": "tertiary",
+        "displayName": "Soft Coral",
+        "canonical": "oklch(79.3% 0.123 38.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.025 38.6)",
+          "oklch(27.0% 0.084 38.6)",
+          "oklch(39.0% 0.123 38.6)",
+          "oklch(51.0% 0.123 38.6)",
+          "oklch(63.0% 0.123 38.6)",
+          "oklch(75.0% 0.113 38.6)",
+          "oklch(86.0% 0.059 38.6)",
+          "oklch(95.0% 0.018 38.6)"
+        ]
+      },
+      "butter": {
+        "role": "tertiary",
+        "displayName": "Butter",
+        "canonical": "oklch(89.5% 0.128 88.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.026 88.6)",
+          "oklch(27.0% 0.087 88.6)",
+          "oklch(39.0% 0.128 88.6)",
+          "oklch(51.0% 0.128 88.6)",
+          "oklch(63.0% 0.128 88.6)",
+          "oklch(75.0% 0.117 88.6)",
+          "oklch(86.0% 0.061 88.6)",
+          "oklch(95.0% 0.019 88.6)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "oklch(25.7% 0.026 255.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 255.8)",
+          "oklch(27.0% 0.018 255.8)",
+          "oklch(39.0% 0.026 255.8)",
+          "oklch(51.0% 0.026 255.8)",
+          "oklch(63.0% 0.026 255.8)",
+          "oklch(75.0% 0.024 255.8)",
+          "oklch(86.0% 0.013 255.8)",
+          "oklch(95.0% 0.004 255.8)"
+        ]
+      },
+      "subtle": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "canonical": "oklch(52.1% 0.033 250.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 250.0)",
+          "oklch(27.0% 0.023 250.0)",
+          "oklch(39.0% 0.033 250.0)",
+          "oklch(51.0% 0.033 250.0)",
+          "oklch(63.0% 0.033 250.0)",
+          "oklch(75.0% 0.031 250.0)",
+          "oklch(86.0% 0.016 250.0)",
+          "oklch(95.0% 0.005 250.0)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Frost Line",
+        "canonical": "oklch(92.8% 0.013 251.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 251.6)",
+          "oklch(27.0% 0.009 251.6)",
+          "oklch(39.0% 0.013 251.6)",
+          "oklch(51.0% 0.013 251.6)",
+          "oklch(63.0% 0.013 251.6)",
+          "oklch(75.0% 0.012 251.6)",
+          "oklch(86.0% 0.006 251.6)",
+          "oklch(95.0% 0.002 251.6)"
+        ]
+      },
+      "shell": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "oklch(97.5% 0.006 255.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 255.5)",
+          "oklch(27.0% 0.007 255.5)",
+          "oklch(39.0% 0.010 255.5)",
+          "oklch(51.0% 0.010 255.5)",
+          "oklch(63.0% 0.010 255.5)",
+          "oklch(75.0% 0.009 255.5)",
+          "oklch(86.0% 0.005 255.5)",
+          "oklch(95.0% 0.002 255.5)"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Frost Hover",
+        "canonical": "oklch(94.4% 0.010 252.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 252.8)",
+          "oklch(27.0% 0.007 252.8)",
+          "oklch(39.0% 0.010 252.8)",
+          "oklch(51.0% 0.010 252.8)",
+          "oklch(63.0% 0.010 252.8)",
+          "oklch(75.0% 0.009 252.8)",
+          "oklch(86.0% 0.005 252.8)",
+          "oklch(95.0% 0.002 252.8)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 89.9)",
+          "oklch(27.0% 0.007 89.9)",
+          "oklch(39.0% 0.010 89.9)",
+          "oklch(51.0% 0.010 89.9)",
+          "oklch(63.0% 0.010 89.9)",
+          "oklch(75.0% 0.009 89.9)",
+          "oklch(86.0% 0.005 89.9)",
+          "oklch(95.0% 0.002 89.9)"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Alarm Red",
+        "canonical": "oklch(57.7% 0.215 27.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.043 27.3)",
+          "oklch(27.0% 0.146 27.3)",
+          "oklch(39.0% 0.215 27.3)",
+          "oklch(51.0% 0.215 27.3)",
+          "oklch(63.0% 0.215 27.3)",
+          "oklch(75.0% 0.198 27.3)",
+          "oklch(86.0% 0.103 27.3)",
+          "oklch(95.0% 0.032 27.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Featured-post title on the timeline; drop-shadowed over photos."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles and Markdown headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card post titles, button labels, nav brand."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Post bodies and general text, fixed 17px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Dates, locations, form labels, nav links."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Badges, counts and status pills."
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay-md",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "Mobile nav drop-down and menus."
+      },
+      {
+        "name": "overlay-lg",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Popovers, dialogs, floating new-post button."
+      },
+      {
+        "name": "photo-text",
+        "value": "drop-shadow(0 1px 2px rgba(0,0,0,0.8)) drop-shadow(0 2px 8px rgba(0,0,0,0.6))",
+        "purpose": "White titles over photos (filter, not box-shadow)."
+      },
+      {
+        "name": "tab-underline",
+        "value": "inset 0 -3px 0 var(--color-brand)",
+        "purpose": "Selected tab indicator."
+      }
+    ],
+    "motion": [
+      {
+        "name": "page-fade-in",
+        "value": "200ms ease-out",
+        "purpose": "Opacity dissolve on every navigation; disabled under prefers-reduced-motion."
+      },
+      {
+        "name": "colors",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Tailwind transition-colors default for hover fills."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action: blue pill.",
+      "html": "<button class=\"ds-btn-primary\">Subscribe</button>",
+      "css": ".ds-btn-primary{font-family: var(--font-geist-sans, Geist, ui-sans-serif, system-ui, sans-serif);display:inline-flex;align-items:center;gap:8px;background:var(--color-brand,#2e6fde);color:#fff;font-weight:700;font-size:1rem;padding:12px 24px;border:none;border-radius:9999px;cursor:pointer;transition:background-color 150ms cubic-bezier(0.4,0,0.2,1)}.ds-btn-primary:hover{background:var(--color-brand-dark,#2456b0)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-brand,#2e6fde);outline-offset:2px}.ds-btn-primary:disabled{opacity:.5;cursor:not-allowed}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary action: blue-tint pill.",
+      "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
+      "css": ".ds-btn-ghost{font-family: var(--font-geist-sans, Geist, ui-sans-serif, system-ui, sans-serif);display:inline-flex;align-items:center;gap:8px;background:var(--color-brand-tint,#eaf2fe);color:var(--color-brand-dark,#2456b0);font-weight:700;font-size:1rem;padding:12px 24px;border:none;border-radius:9999px;cursor:pointer;transition:background-color 150ms cubic-bezier(0.4,0,0.2,1)}.ds-btn-ghost:hover{background:var(--color-brand-tint-hover,#d7e7fd)}.ds-btn-ghost:focus-visible{outline:2px solid var(--color-brand,#2e6fde);outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled field with a 2px border that turns blue on focus.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Name</span><input class=\"ds-input\" placeholder=\"Your name\"></label>",
+      "css": ".ds-field{font-family: var(--font-geist-sans, Geist, ui-sans-serif, system-ui, sans-serif);display:flex;flex-direction:column;gap:4px;color:var(--color-ink,#1b2430)}.ds-field-label{font-size:.875rem;font-weight:600}.ds-input{font:inherit;font-size:17px;background:#fff;color:var(--color-ink,#1b2430);border:2px solid var(--color-line,#e1e8f0);border-radius:12px;padding:8px 16px;outline:none;transition:border-color 150ms}.ds-input:focus,.ds-input:focus-visible{border-color:var(--color-brand,#2e6fde)}"
+    },
+    {
+      "name": "Site Nav",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Sticky white bar: torii mark, site name, bold slate links, blue when active.",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-nav-brand\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M3 5c3 1 15 1 18 0M5 9h14M7 5v15M17 5v15\"/></svg><span>Tim goes to Japan</span></a><nav class=\"ds-nav-links\"><a href=\"#\" class=\"ds-nav-link is-active\">Home</a><a href=\"#\" class=\"ds-nav-link\">Galleries</a><a href=\"#\" class=\"ds-nav-link\">Map</a><a href=\"#\" class=\"ds-nav-link\">About</a></nav></header>",
+      "css": ".ds-nav{font-family: var(--font-geist-sans, Geist, ui-sans-serif, system-ui, sans-serif);display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border-bottom:1px solid var(--color-line,#e1e8f0);padding:12px 24px}.ds-nav-brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.125rem;color:var(--color-ink,#1b2430);text-decoration:none}.ds-nav-brand svg{color:var(--color-brand,#2e6fde)}.ds-nav-links{display:flex;gap:4px}.ds-nav-link{font-size:.875rem;font-weight:700;color:var(--color-subtle,#5b6b7c);text-decoration:none;padding:6px 12px;border-radius:8px;transition:background-color 150ms,color 150ms}.ds-nav-link:hover{background:var(--color-hover,#e8edf3);color:var(--color-brand-dark,#2456b0)}.ds-nav-link.is-active{color:var(--color-brand,#2e6fde)}.ds-nav-link:focus-visible{outline:2px solid var(--color-brand,#2e6fde);outline-offset:2px}"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "status-chip-published",
+      "description": "Published (mint) or Draft (coral) pill.",
+      "html": "<span class=\"ds-chip ds-chip-published\">Published</span> <span class=\"ds-chip ds-chip-draft\">Draft</span>",
+      "css": ".ds-chip{font-family: var(--font-geist-sans, Geist, ui-sans-serif, system-ui, sans-serif);display:inline-block;font-size:.75rem;font-weight:700;padding:4px 12px;border-radius:9999px}.ds-chip-published{background:rgb(143 217 196 / .3);color:var(--color-mint-ink,#0d6b53)}.ds-chip-draft{background:rgb(255 159 128 / .2);color:#c65c3a}"
+    },
+    {
+      "name": "Timeline Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Whole-card link: 68px thumbnail, bold title, slate date and place.",
+      "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-thumb\"></div><div class=\"ds-card-text\"><p class=\"ds-card-title\">First week in Nagasaki</p><p class=\"ds-card-meta\">Aug 4, 2026</p><p class=\"ds-card-meta\">Nagasaki, Japan</p></div></a>",
+      "css": ".ds-card{font-family: var(--font-geist-sans, Geist, ui-sans-serif, system-ui, sans-serif);display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--color-line,#e1e8f0);border-radius:16px;padding:8px;color:var(--color-ink,#1b2430);text-decoration:none;transition:background-color 150ms}.ds-card:hover{background:var(--color-hover,#e8edf3)}.ds-card:focus-visible{outline:2px solid var(--color-brand,#2e6fde);outline-offset:2px}.ds-card-thumb{width:68px;height:68px;flex-shrink:0;border-radius:12px;background:linear-gradient(to bottom right,#cfe4fb,#6fa8dc)}.ds-card-title{margin:0;font-weight:700;line-height:1.375}.ds-card-meta{margin:0;font-size:.875rem;color:var(--color-subtle,#5b6b7c)}"
+    },
+    {
+      "name": "Photo Hero",
+      "kind": "custom",
+      "description": "Featured post: photo clipped to 16px, dark bottom gradient, white display title.",
+      "html": "<a class=\"ds-hero\" href=\"#\"><div class=\"ds-hero-shade\"></div><div class=\"ds-hero-text\"><p class=\"ds-hero-meta\">Aug 4, 2026</p><h1 class=\"ds-hero-title\">First week in Nagasaki</h1></div></a>",
+      "css": ".ds-hero{font-family: var(--font-geist-sans, Geist, ui-sans-serif, system-ui, sans-serif);position:relative;display:block;height:320px;border-radius:16px;overflow:hidden;background:linear-gradient(to bottom right,#c7f0e4,#8fd9c4);text-decoration:none}.ds-hero-shade{position:absolute;inset:0;background:linear-gradient(to top,rgb(0 0 0 / .7),rgb(0 0 0 / .1),transparent);transition:opacity 150ms}.ds-hero:hover .ds-hero-shade{opacity:.8}.ds-hero:focus-visible{outline:2px solid var(--color-brand,#2e6fde);outline-offset:2px}.ds-hero-text{position:absolute;left:0;right:0;bottom:0;padding:28px;color:#fff}.ds-hero-meta{margin:0 0 4px;font-size:.875rem;font-weight:600;opacity:.9}.ds-hero-title{margin:0;font-size:1.875rem;font-weight:800;line-height:1.25;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8)) drop-shadow(0 2px 8px rgba(0,0,0,.6))}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Placeholder Starter",
+    "overview": "The current look is a clean, competent default rather than a chosen identity. It is a mobile-first, photo-led blog built on Tailwind's defaults. There is a single bright blue accent on cool grey-white, Geist set in heavy weights, white cards with thin borders on a pale canvas, and pill-shaped buttons. The only motif tied to the subject is the small torii icon in the nav. Nothing else in the type, colour or form says Japan, Nagasaki or a personal journal. It works well as a structure. Navigation is familiar, touch targets are generous, motion is restrained and respects reduced-motion, and photos get the space they need. Where it falls short is character. Every surface reads as \"modern web app\", the same voice as a SaaS dashboard, which sits against PRODUCT.md's \"personal, not a product\" and \"letters home\" positioning. The globals.css comments mark this palette as \"placeholder values, swapped for final brand colors later\".",
+    "keyCharacteristics": [
+      "One saturated blue accent on cool, blue-tinted neutrals",
+      "Geist sans everywhere, leaning on bold and extrabold for hierarchy",
+      "White bordered cards (16px corners) on a pale blue-grey canvas",
+      "Pill buttons; 12px-cornered inputs, thumbnails and banners",
+      "Flat surfaces; shadows only on overlays and floating controls",
+      "Photos as full-bleed heroes with a dark bottom gradient and white text"
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Every interactive affordance is blue. Pastel accents only ever mean status, never action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Weight-Is-Hierarchy Rule",
+        "body": "Sizes barely change between levels; weight does the work. Two-thirds of all text styling is `font-bold` or heavier.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-Until-Floating Rule",
+        "body": "Surfaces in the page flow never cast shadows; only overlays do.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do treat everything in this file as the \"before\" picture: compare new work against it, but don't extend it.",
+      "Do keep what works structurally: familiar navigation, generous touch targets, the photo-led hero, flat surfaces, and motion that respects reduced-motion.",
+      "Do keep text readable at large OS text sizes (PRODUCT.md accessibility commitment)."
+    ],
+    "donts": [
+      "Don't add new uses of the placeholder blue, Geist, or the pastel accents; they are slated for replacement.",
+      "Don't add one-off hex colours in components (the existing draft and notice text colours and the red error are already debt)."
+    ]
+  }
+}
