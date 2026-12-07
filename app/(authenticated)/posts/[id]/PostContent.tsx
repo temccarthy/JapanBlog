@@ -89,8 +89,9 @@ export default function PostContent({
         {/* Real side columns at lg+, not an inline row above the body —
             locations (if any) on the left, the date and Share/Edit on
             the right, both aligned with the top of the body in the
-            middle column, which stays exactly the max-w-2xl column it's
-            always been. Below lg, all of this collapses back into the
+            middle column. That column is one reading measure wide (~75
+            characters) and centred, so the body, Older/Newer and comments
+            all share its edges. Below lg, all of this collapses back into the
             single header row above the body instead (its own render
             further down) — kept as a second, mobile-only copy rather
             than trying to reflow one set of elements across two very
@@ -123,7 +124,7 @@ export default function PostContent({
           )}
         </aside>
 
-        <div className="max-w-2xl mx-auto lg:mx-0 lg:w-full">
+        <div className="max-w-[35rem] w-full mx-auto">
           {/* Mobile/tablet only (below lg) — date, location info, and
               Share/Edit all together in one row above the body, since
               there's no side column to put them in yet. */}

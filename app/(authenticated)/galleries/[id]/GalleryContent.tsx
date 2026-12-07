@@ -61,14 +61,14 @@ export default function GalleryContent({
           </div>
         </div>
 
-        <div className="max-w-2xl">{children}</div>
+        <div className="max-w-[35rem]">{children}</div>
       </div>
 
       <div className="max-w-6xl mx-auto mt-6">
         <GalleryMediaGrid media={media} />
       </div>
 
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-[35rem] mx-auto">
         <Comments
           postId={galleryId}
           comments={comments}

@@ -14,10 +14,11 @@ const zenKaku = Zen_Kaku_Gothic_New({
 });
 
 // Titles and headings only (see the h1-h3 rule and `font-display` in
-// globals.css). One weight: anything bolder in the markup resolves to it.
+// globals.css). One weight, semibold: anything bolder in the markup
+// (font-bold, font-extrabold) resolves to it. Tracking is set in globals.css.
 const shipporiMincho = Shippori_Mincho({
   variable: "--font-shippori-mincho",
-  weight: ["700"],
+  weight: ["600"],
   subsets: ["latin"],
 });
 

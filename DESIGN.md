@@ -27,18 +27,21 @@ typography:
   display:
     fontFamily: "Shippori Mincho, Hiragino Mincho ProN, Yu Mincho, serif"
     fontSize: "2.25rem"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.375
+    letterSpacing: "-0.03em"
   headline:
     fontFamily: "Shippori Mincho, Hiragino Mincho ProN, Yu Mincho, serif"
     fontSize: "1.75rem"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.375
+    letterSpacing: "-0.03em"
   title:
     fontFamily: "Shippori Mincho, Hiragino Mincho ProN, Yu Mincho, serif"
     fontSize: "1.125rem"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.375
+    letterSpacing: "-0.03em"
   body:
     fontFamily: "Zen Kaku Gothic New, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.0625rem"
@@ -166,24 +169,24 @@ The globals.css comments mark this palette as "placeholder values, swapped for f
 
 ## Typography
 
-**Display Font:** Shippori Mincho 700 (with Hiragino Mincho / Yu Mincho, then serif)
+**Display Font:** Shippori Mincho 600, tracked -0.03em (with Hiragino Mincho / Yu Mincho, then serif)
 **Body Font:** Zen Kaku Gothic New 400/500/700 (with system sans)
 **Label/Mono Font:** labels use the body face; code uses the system monospace.
 
 **Character:** Calm, modern Japan. A Japanese-designed mincho (serif) for every title and heading gives the site a quiet, printed-letter voice; a Japanese gothic carries the reading and the interface. Both include Japanese glyphs, so place names like 長崎 sit in the same faces as the English around them. Chosen by Tim from a side-by-side proof, Dec 2026.
 
 ### Hierarchy
-- **Display** (700, 1.75rem on phones to 2.25rem from 768px, 1.375): post, gallery and featured-post titles, with `text-balance`.
-- **Headline** (700): page titles. In-post Markdown h1/h2/h3 are 1.4em/1.25em/1.1em of the 1.0625rem body, so the post title always outranks them.
-- **Title** (700, 1.125rem, 1.375): timeline and gallery card titles and Older/Newer cards; wraps to 2 lines (`line-clamp-2`, `text-pretty`), never single-line truncated. The nav wordmark is the title face at 1.25rem.
-- **Body** (400, 1.0625rem, 1.75): post bodies and comment bodies alike (`text-body` utility). Post bodies cap at 62ch (about 75 characters in this face) with `text-wrap: pretty`.
+- **Display** (600, 1.75rem on phones to 2.25rem from 768px, 1.375): post, gallery and featured-post titles, with `text-balance`.
+- **Headline** (600): page titles. In-post Markdown h1/h2/h3 are 1.4em/1.25em/1.1em of the 1.0625rem body, so the post title always outranks them.
+- **Title** (600, 1.125rem, 1.375): timeline and gallery card titles and Older/Newer cards; wraps to 2 lines (`line-clamp-2`, `text-pretty`), never single-line truncated. The nav wordmark is the title face at 1.25rem.
+- **Body** (400, 1.0625rem, 1.75): post bodies and comment bodies alike (`text-body` utility). The post column is 35rem (about 75 characters in this face) and centred; the body, Older/Newer cards and comments all share its edges. `text-wrap: pretty` on paragraphs.
 - **Label** (500–700, 0.875rem): dates, places, form labels, nav links, comment meta and Reply.
 - **Caption** (700, 0.75rem): badges and pills. Nothing reader-facing goes below 0.75rem.
 
 ### Named Rules
 **The rem-Only Rule.** Every text size is rem-based so it follows the reader's browser text-size setting; no px font sizes, ever (some readers use larger text).
 **The Mincho-for-Titles Rule.** Mincho sets titles and headings only (all h1–h3 by default, `font-display` for non-heading titles). Everything a reader reads at length or taps is in the gothic.
-**The One-Weight Display Rule.** Mincho loads one weight (700); heavier utilities on headings resolve to it. Hierarchy comes from size steps of at least 1.25×, not extra weight.
+**The One-Weight Display Rule.** Mincho loads one weight (600) and is tracked in 3% (Shippori is wide-set and sprawls at full width); heavier utilities on headings resolve to 600. Hierarchy comes from size steps of at least 1.25×, not extra weight.
 
 ## Layout
 

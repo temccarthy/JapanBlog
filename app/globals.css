@@ -57,12 +57,15 @@ body {
 
 /* Every heading is set in the Mincho title face. Non-heading titles
    (timeline cards, the nav wordmark) opt in with the `font-display` utility.
-   In the base layer so a utility class on a heading still wins. */
+   Shippori Mincho is wide-set, so titles are tracked in 3% to keep them from
+   sprawling. In the base layer so a utility class on a heading still wins. */
 @layer base {
   h1,
   h2,
-  h3 {
+  h3,
+  .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.03em;
   }
 
   /* Browser-drawn surfaces carry the palette too, not browser defaults. */
@@ -98,10 +101,8 @@ button:disabled {
 }
 /* Scale: body 1.0625rem -> h2 x1.25 -> post title 1.75rem (phones), so the
    title always outranks an in-body heading and each step reads as a step.
-   Measure capped near 75 characters (Zen Kaku sets narrower than its "0"). */
-.markdown-body {
-  max-width: 62ch;
-}
+   The reading measure (~75 characters) is set by the post column's width,
+   not here, so the text, Older/Newer cards and comments share one edge. */
 .markdown-body h1,
 .markdown-body h2,
 .markdown-body h3 {
