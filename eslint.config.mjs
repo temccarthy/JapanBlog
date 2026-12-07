@@ -23,6 +23,9 @@ const eslintConfig = defineConfig([
     // not our source, shouldn't be linted as if it were.
     "public/maplibre-gl-worker.mjs",
     "public/maplibre-gl-shared.mjs",
+    // Locally installed (gitignored) impeccable design skill: vendored,
+    // minified helper scripts, not our source.
+    ".claude/skills/impeccable/**",
   ]),
 ]);
 
