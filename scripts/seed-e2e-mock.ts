@@ -221,6 +221,35 @@ const PHOTOS: PhotoSpec[] = [
   { name: "food-onigiri", scene: "food", aspect: "portrait", caption: "Onigiri haul" },
   { name: "food-market", scene: "town", aspect: "wide", caption: "Morning fish market" },
   { name: "kunchi-draft", scene: "town", aspect: "landscape", caption: "Kunchi rehearsal" },
+  { name: "kunchi-dragon", scene: "shrine", aspect: "wide", caption: "Jaodori dragon dance" },
+  { name: "kunchi-ship", scene: "town", aspect: "landscape", caption: "Spinning float ship" },
+  { name: "kunchi-steps", scene: "shrine", aspect: "tall", caption: "Suwa Shrine steps" },
+  { name: "kunchi-crowd", scene: "town", aspect: "pano", caption: "Crowd on the stands" },
+  { name: "kunchi-yatai", scene: "food", aspect: "square", caption: "Festival stalls" },
+  { name: "kayak-launch", scene: "coast", aspect: "landscape", caption: "Kayak launch" },
+  { name: "kayak-islands-pano", scene: "coast", aspect: "pano", caption: "Kujūku-shima islands" },
+  { name: "kayak-cove", scene: "coast", aspect: "portrait", caption: "Hidden cove" },
+  { name: "halloween-class", scene: "town", aspect: "landscape", caption: "Third-grade costumes" },
+  { name: "halloween-board", scene: "town", aspect: "square", caption: "The whiteboard aftermath" },
+  { name: "unzen-jigoku", scene: "mountain", aspect: "wide", caption: "Unzen Jigoku steam vents" },
+  { name: "unzen-eggs", scene: "food", aspect: "square", caption: "Onsen eggs" },
+  { name: "unzen-ropeway", scene: "mountain", aspect: "portrait", caption: "Ropeway up Mt. Fugen" },
+  { name: "unzen-maples", scene: "terraces", aspect: "landscape", caption: "Maples on the ridge" },
+  { name: "unzen-ryokan", scene: "shrine", aspect: "tall", caption: "Ryokan dinner room" },
+  { name: "three-months-desk", scene: "town", aspect: "landscape", caption: "My desk in the staff room" },
+  { name: "hasami-shelves", scene: "food", aspect: "wide", caption: "Kiln shop shelves" },
+  { name: "hasami-cups", scene: "food", aspect: "square", caption: "The cups I bought" },
+  { name: "hasami-kiln", scene: "mountain", aspect: "portrait", caption: "Old climbing kiln" },
+  { name: "kotatsu", scene: "town", aspect: "portrait", caption: "Kotatsu season" },
+  { name: "koyo-temple", scene: "shrine", aspect: "landscape", caption: "Temple maples" },
+  { name: "koyo-path", scene: "terraces", aspect: "tall", caption: "Leaf-covered path" },
+  { name: "koyo-river", scene: "mountain", aspect: "wide", caption: "River gorge in red" },
+  { name: "koyo-ginkgo", scene: "terraces", aspect: "square", caption: "Ginkgo carpet" },
+  { name: "night-inasayama", scene: "town", aspect: "pano", caption: "View from Mt. Inasa" },
+  { name: "night-megane", scene: "town", aspect: "landscape", caption: "Megane Bridge at night" },
+  { name: "night-chinatown", scene: "town", aspect: "portrait", caption: "Shinchi Chinatown lanterns" },
+  { name: "night-glover", scene: "town", aspect: "wide", caption: "Glover Garden lights" },
+  { name: "night-tram", scene: "town", aspect: "square", caption: "Last tram home" },
 ];
 
 type LocationSpec = { lat: number; lng: number; label: string };
@@ -487,6 +516,157 @@ School lunch (kyūshoku) is eaten with the students in their classroom. [Curry d
     publishedAt: "2026-09-08T08:00:00Z",
     media: ["goto-ferry", "goto-church", "goto-beach", "goto-udon", "goto-cliffs", "goto-pano", "goto-terraces"],
     body: "All the Gotō photos that didn't fit in the post.",
+  },
+  {
+    kind: "post",
+    title: "Nagasaki Kunchi: dragons, spinning ships, and a very loud Sunday",
+    publishedAt: "2026-10-09T09:45:00Z",
+    media: ["kunchi-dragon", "kunchi-ship", "kunchi-steps", "kunchi-crowd", "kunchi-yatai"],
+    locations: [{ lat: 32.7517, lng: 129.8797, label: "Suwa Shrine, Nagasaki" }],
+    body: `Kunchi is Nagasaki's big autumn festival, and the rehearsals I mentioned finally paid off.
+
+Each neighborhood performs something different every seven years, so the people dancing this year have been waiting a long time. [The dragon dance](photo:1) comes out of the Chinese community and it moves faster than you'd think something that long could.
+
+## The ships
+
+The best part was the [float ships](photo:2). A crew drags a full-size boat across the plaza and then spins it, over and over, while everyone yells "mottekoi!" which basically means "encore." They did it about six times.
+
+## Getting a seat
+
+Tickets for the stands sell out months ahead, so I watched from [the shrine steps](photo:3) with a teacher from my school who has gone every year since she was a kid. She explained everything and refused to let me pay for [the yakitori](photo:5).`,
+    comments: [
+      { author: "Dad", body: "Spinning a whole boat? How do they not fall over?", hoursAfter: 3 },
+      {
+        author: "Priya",
+        body: "Mottekoi is my new word for everything.",
+        hoursAfter: 5,
+        replies: [{ author: "Tim", byAuthor: true, body: "It works for dessert too.", hoursAfter: 6 }],
+      },
+    ],
+  },
+  {
+    kind: "post",
+    title: "Kayaking the Kujūku-shima islands",
+    publishedAt: "2026-10-18T07:00:00Z",
+    media: ["kayak-islands-pano", "kayak-launch", "kayak-cove"],
+    locations: [{ lat: 33.1736, lng: 129.6844, label: "Kujūku-shima, Sasebo" }],
+    body: `"Ninety-nine islands" is an undercount, apparently. There are about two hundred.
+
+We paddled for three hours and found [a cove](photo:3) with nobody else in it. My arms still hurt.`,
+    comments: [{ author: "Coach Dave", body: "Finally, some cardio.", hoursAfter: 4 }],
+  },
+  {
+    kind: "post",
+    title: "The Halloween lesson that went off the rails",
+    publishedAt: "2026-10-31T06:20:00Z",
+    media: ["halloween-class", "halloween-board"],
+    locations: [{ lat: 33.3681, lng: 129.5536, label: "Hirado, Nagasaki" }],
+    body: `My plan: teach "trick or treat" and a few costume words. What happened: one kid came as a vending machine and the whole lesson became about him.
+
+[The whiteboard afterwards](photo:2) says it all. Best class of the year so far.`,
+    comments: [
+      { author: "Sarah", body: "A VENDING MACHINE. I need a photo of this child.", hoursAfter: 2 },
+      { author: "Mom", body: "Ha! Kids are the same everywhere.", hoursAfter: 8, unread: true },
+    ],
+  },
+  {
+    kind: "post",
+    title: "Culture Day weekend in Unzen",
+    publishedAt: "2026-11-04T10:10:00Z",
+    media: ["unzen-jigoku", "unzen-ropeway", "unzen-maples", "unzen-eggs", "unzen-ryokan"],
+    locations: [
+      { lat: 32.7447, lng: 130.2636, label: "Unzen Onsen" },
+      { lat: 32.7611, lng: 130.2939, label: "Mt. Fugen" },
+    ],
+    body: `November 3rd is Culture Day, so I took the long weekend and went up to Unzen.
+
+## The hells
+
+The whole town smells like sulfur. [Unzen Jigoku](photo:1) is a valley of steam vents with boardwalks running through it. They boil eggs in the vents and sell them for 100 yen. [I ate three](photo:4).
+
+## The mountain
+
+[The ropeway](photo:2) goes most of the way up Mt. Fugen, and the [maples on the ridge](photo:3) were right at their peak.
+
+## The ryokan
+
+First time staying in a proper ryokan. You get a yukata, a dinner that is about fourteen tiny courses, and the futon appears while you're in the bath. [The dinner room](photo:5) alone was worth it.`,
+    comments: [
+      { author: "Grandma Pat", body: "Those leaves! Your grandfather would have loved this.", hoursAfter: 12 },
+      { author: "Jess", body: "Fourteen courses. I'm moving to Japan.", hoursAfter: 15 },
+    ],
+  },
+  {
+    kind: "post",
+    title: "Three months in: the honest update",
+    publishedAt: "2026-11-15T12:30:00Z",
+    media: ["three-months-desk"],
+    body: `A few people have asked how I'm *actually* doing, so here's the longer answer.
+
+## The good
+
+Teaching is the best part, by far. The first-years have stopped being shy, and every lesson now opens with someone shouting "Tim-sensei, how are you?" before I can say anything. I've started to recognize which kids need a joke and which need a minute.
+
+The town has gotten smaller in the good way. The woman at the bakery saves me the last curry bread on Fridays. The man at the bike shop fixed my brakes and wouldn't take money, so I brought him castella, and now we are in some kind of gift-exchange arms race I don't know how to end.
+
+## The hard
+
+It's lonely some nights. The time difference means the evenings, when I'm free, are your early mornings, so most of my calls happen in a rush before school. Winter is coming and the apartment has no insulation to speak of.
+
+Some days the language wall is exhausting. Being the person who doesn't understand the joke, every day, wears on you in a way I didn't expect.
+
+## What helps
+
+- Writing these posts, honestly. It makes me notice things.
+- The other ALTs in the prefecture. We have a group chat that is 90% food photos.
+- Your comments. I read every one, usually on the bus.
+
+> I keep a list on [my desk](photo:1) of small things that went right each week. It's longer than I thought it would be.
+
+Thank you for reading. Write back.`,
+    comments: [
+      {
+        author: "Mom",
+        body: "Thank you for being honest with us. We're so proud of you. Call whenever, we'll wake up.",
+        hoursAfter: 1,
+        replies: [{ author: "Tim", byAuthor: true, body: "Love you. Sunday as usual!", hoursAfter: 3 }],
+      },
+      { author: "Uncle Rob", body: "The castella arms race is the best thing I've read all week.", hoursAfter: 6 },
+      { author: "Sarah", body: "Sending a care package. Don't argue.", hoursAfter: 9, unread: true },
+    ],
+  },
+  {
+    kind: "post",
+    title: "Hasami pottery, and the cups I didn't need",
+    publishedAt: "2026-11-22T05:50:00Z",
+    media: ["hasami-shelves", "hasami-cups", "hasami-kiln"],
+    locations: [{ lat: 33.1381, lng: 129.8956, label: "Hasami, Nagasaki" }],
+    body: `Hasami has been making everyday porcelain for 400 years. The town is basically [kiln shops](photo:1) in every direction.
+
+I went in "just to look" and came out with [four cups](photo:2). I live alone.`,
+  },
+  {
+    kind: "post",
+    title: "Kotatsu season",
+    publishedAt: "2026-12-04T11:00:00Z",
+    media: ["kotatsu"],
+    body: `First frost this morning. The kotatsu has been switched on and I may not leave it until March.`,
+    comments: [{ author: "Dad", body: "Smart move.", hoursAfter: 2 }],
+  },
+  {
+    kind: "gallery",
+    title: "Autumn leaves (kōyō)",
+    publishedAt: "2026-11-28T08:00:00Z",
+    media: ["koyo-temple", "koyo-river", "unzen-maples", "koyo-path", "koyo-ginkgo"],
+    body: "Leaf-peeping season, from Unzen down to the temple near school.",
+  },
+  {
+    kind: "gallery",
+    title: "Nagasaki city at night",
+    publishedAt: "2026-12-06T09:00:00Z",
+    media: ["night-inasayama", "night-megane", "night-chinatown", "night-glover", "night-tram", "kunchi-crowd"],
+    locations: [{ lat: 32.7524, lng: 129.853, label: "Mt. Inasa, Nagasaki" }],
+    body: "One night, one tram pass, as many lights as I could find.",
   },
 ];
 

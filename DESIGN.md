@@ -244,6 +244,7 @@ The featured post: a full-bleed photo clipped to 16px corners, a black gradient 
 - **Do** treat everything in this file as the "before" picture: compare new work against it, but don't extend it.
 - **Do** keep what works structurally: familiar navigation, generous touch targets, the photo-led hero, flat surfaces, and motion that respects reduced-motion.
 - **Do** keep text readable at large OS text sizes (PRODUCT.md accessibility commitment).
+- **Do** keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); it's the one part of this baseline Tim has chosen to keep. Its blue colour is still a placeholder.
 
 ### Don't:
 - **Don't** add new uses of the placeholder blue, Geist, or the pastel accents; they are slated for replacement.

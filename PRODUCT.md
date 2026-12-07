@@ -63,7 +63,10 @@ care about Tim, rather than an audience.
 
 - Site name: "Tim goes to Japan" (login page uses "Tim goes to Japan!").
 - Voice: casual, warm, first person; it's Tim talking to people Tim knows.
-- No logo or other brand assets exist yet. Current colors are explicitly
+- Logo mark: the simple line-drawn torii icon in the nav (TorriIcon in
+  components/icons.tsx). Tim likes its simplicity; it may be replaced only
+  by something better that keeps that simplicity. No other brand assets
+  exist yet. Current colors are explicitly
   placeholders.
 
 ## Evidence on Hand
