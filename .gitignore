@@ -60,3 +60,8 @@ next-env.d.ts
 # My notes
 random-thoughts.txt
 .scratch/
+
+# impeccable design skill (local tooling, not part of the site)
+/.claude/skills/impeccable/
+/.claude/agents/impeccable-*.md
+/.impeccable/
