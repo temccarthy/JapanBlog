@@ -16,7 +16,7 @@ function Card({
   return (
     <Link
       href={`/posts/${post.id}`}
-      className="flex items-center gap-3 bg-white border border-line rounded-2xl p-2 transition-colors hover:bg-hover min-w-0"
+      className="flex items-center gap-3 bg-surface border border-line rounded-2xl p-2 transition-colors hover:bg-hover min-w-0"
     >
       <div className="relative size-[56px] shrink-0 rounded-xl overflow-hidden">
         {media?.type === "photo" ? (

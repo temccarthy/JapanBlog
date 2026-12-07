@@ -171,7 +171,7 @@ export default async function AdminPage({
       </div>
 
       {/* Tap a stat to filter the list to it; tap it again to clear. */}
-      <div className="flex items-stretch overflow-hidden rounded-2xl border-2 border-line bg-white my-4 sm:max-w-lg">
+      <div className="flex items-stretch overflow-hidden rounded-2xl border-2 border-line bg-surface my-4 sm:max-w-lg">
         {(
           [
             { key: "published", label: "Published", count: publishedCount },
@@ -203,7 +203,7 @@ export default async function AdminPage({
         </p>
       )}
 
-      <ul className="flex flex-col bg-white border border-line rounded-2xl overflow-hidden">
+      <ul className="flex flex-col bg-surface border border-line rounded-2xl overflow-hidden">
         {visiblePosts.map((post) => {
           const media = representativeMediaByPost.get(post.id);
           return (
@@ -228,7 +228,7 @@ export default async function AdminPage({
                 <div
                   className={cn(
                     "size-9 rounded-lg flex items-center justify-center shrink-0",
-                    post.publishedAt ? "bg-mint/30 text-mint-ink" : "bg-coral/20 text-[#c65c3a]",
+                    post.publishedAt ? "bg-success-tint text-success" : "bg-draft-tint text-draft",
                   )}
                 >
                   {post.publishedAt ? (
@@ -315,7 +315,7 @@ export default async function AdminPage({
                   postId={post.id}
                   kind={kind}
                   label={`Delete ${noun}`}
-                  className="w-full text-left text-sm font-bold text-red-600 hover:bg-hover rounded-lg px-3 py-2 transition-colors"
+                  className="w-full text-left text-sm font-bold text-danger hover:bg-hover rounded-lg px-3 py-2 transition-colors"
                 />
               </OverflowMenu>
             </StopRowClick>

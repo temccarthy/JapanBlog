@@ -1,202 +1,277 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T10:09:59.164Z",
+  "generatedAt": "2026-12-07T10:26:18.587Z",
   "title": "Design System: Tim goes to Japan",
   "extensions": {
     "colorMeta": {
       "brand": {
         "role": "primary",
-        "displayName": "Clear Signal Blue",
-        "canonical": "oklch(56.3% 0.182 260.4)",
+        "displayName": "Ai, indigo",
+        "canonical": "oklch(40.9% 0.086 258.1)",
         "tonalRamp": [
-          "oklch(15.0% 0.036 260.4)",
-          "oklch(27.0% 0.124 260.4)",
-          "oklch(39.0% 0.182 260.4)",
-          "oklch(51.0% 0.182 260.4)",
-          "oklch(63.0% 0.182 260.4)",
-          "oklch(75.0% 0.168 260.4)",
-          "oklch(86.0% 0.088 260.4)",
-          "oklch(95.0% 0.027 260.4)"
+          "oklch(15.0% 0.017 258.1)",
+          "oklch(27.0% 0.059 258.1)",
+          "oklch(39.0% 0.086 258.1)",
+          "oklch(51.0% 0.086 258.1)",
+          "oklch(63.0% 0.086 258.1)",
+          "oklch(75.0% 0.079 258.1)",
+          "oklch(86.0% 0.041 258.1)",
+          "oklch(95.0% 0.013 258.1)"
         ]
       },
       "brand-dark": {
         "role": "primary",
-        "displayName": "Deep Signal Blue",
-        "canonical": "oklch(47.2% 0.154 261.0)",
+        "displayName": "Deep indigo",
+        "canonical": "oklch(35.9% 0.074 257.8)",
         "tonalRamp": [
-          "oklch(15.0% 0.031 261.0)",
-          "oklch(27.0% 0.104 261.0)",
-          "oklch(39.0% 0.154 261.0)",
-          "oklch(51.0% 0.154 261.0)",
-          "oklch(63.0% 0.154 261.0)",
-          "oklch(75.0% 0.141 261.0)",
-          "oklch(86.0% 0.074 261.0)",
-          "oklch(95.0% 0.023 261.0)"
+          "oklch(15.0% 0.015 257.8)",
+          "oklch(27.0% 0.050 257.8)",
+          "oklch(39.0% 0.074 257.8)",
+          "oklch(51.0% 0.074 257.8)",
+          "oklch(63.0% 0.074 257.8)",
+          "oklch(75.0% 0.068 257.8)",
+          "oklch(86.0% 0.035 257.8)",
+          "oklch(95.0% 0.011 257.8)"
         ]
       },
       "brand-tint": {
         "role": "primary",
-        "displayName": "Blue Mist",
-        "canonical": "oklch(95.9% 0.018 258.4)",
+        "displayName": "Indigo mist",
+        "canonical": "oklch(93.9% 0.012 259.8)",
         "tonalRamp": [
-          "oklch(15.0% 0.004 258.4)",
-          "oklch(27.0% 0.012 258.4)",
-          "oklch(39.0% 0.018 258.4)",
-          "oklch(51.0% 0.018 258.4)",
-          "oklch(63.0% 0.018 258.4)",
-          "oklch(75.0% 0.017 258.4)",
-          "oklch(86.0% 0.009 258.4)",
-          "oklch(95.0% 0.003 258.4)"
+          "oklch(15.0% 0.002 259.8)",
+          "oklch(27.0% 0.008 259.8)",
+          "oklch(39.0% 0.012 259.8)",
+          "oklch(51.0% 0.012 259.8)",
+          "oklch(63.0% 0.012 259.8)",
+          "oklch(75.0% 0.011 259.8)",
+          "oklch(86.0% 0.006 259.8)",
+          "oklch(95.0% 0.002 259.8)"
         ]
       },
       "brand-tint-hover": {
         "role": "primary",
-        "displayName": "Blue Mist Pressed",
-        "canonical": "oklch(92.3% 0.035 256.3)",
+        "displayName": "Indigo mist pressed",
+        "canonical": "oklch(90.1% 0.020 257.5)",
         "tonalRamp": [
-          "oklch(15.0% 0.007 256.3)",
-          "oklch(27.0% 0.024 256.3)",
-          "oklch(39.0% 0.035 256.3)",
-          "oklch(51.0% 0.035 256.3)",
-          "oklch(63.0% 0.035 256.3)",
-          "oklch(75.0% 0.032 256.3)",
-          "oklch(86.0% 0.017 256.3)",
-          "oklch(95.0% 0.005 256.3)"
+          "oklch(15.0% 0.004 257.5)",
+          "oklch(27.0% 0.014 257.5)",
+          "oklch(39.0% 0.020 257.5)",
+          "oklch(51.0% 0.020 257.5)",
+          "oklch(63.0% 0.020 257.5)",
+          "oklch(75.0% 0.019 257.5)",
+          "oklch(86.0% 0.010 257.5)",
+          "oklch(95.0% 0.003 257.5)"
         ]
       },
-      "mint": {
+      "torii": {
         "role": "secondary",
-        "displayName": "Pale Mint",
-        "canonical": "oklch(83.1% 0.080 174.5)",
+        "displayName": "Hanada, light indigo",
+        "canonical": "oklch(52.8% 0.104 251.5)",
         "tonalRamp": [
-          "oklch(15.0% 0.016 174.5)",
-          "oklch(27.0% 0.054 174.5)",
-          "oklch(39.0% 0.080 174.5)",
-          "oklch(51.0% 0.080 174.5)",
-          "oklch(63.0% 0.080 174.5)",
-          "oklch(75.0% 0.073 174.5)",
-          "oklch(86.0% 0.038 174.5)",
-          "oklch(95.0% 0.012 174.5)"
+          "oklch(15.0% 0.021 251.5)",
+          "oklch(27.0% 0.070 251.5)",
+          "oklch(39.0% 0.104 251.5)",
+          "oklch(51.0% 0.104 251.5)",
+          "oklch(63.0% 0.104 251.5)",
+          "oklch(75.0% 0.095 251.5)",
+          "oklch(86.0% 0.050 251.5)",
+          "oklch(95.0% 0.016 251.5)"
         ]
       },
-      "mint-ink": {
-        "role": "secondary",
-        "displayName": "Pine Ink",
-        "canonical": "oklch(47.1% 0.090 169.7)",
-        "tonalRamp": [
-          "oklch(15.0% 0.018 169.7)",
-          "oklch(27.0% 0.061 169.7)",
-          "oklch(39.0% 0.090 169.7)",
-          "oklch(51.0% 0.090 169.7)",
-          "oklch(63.0% 0.090 169.7)",
-          "oklch(75.0% 0.083 169.7)",
-          "oklch(86.0% 0.043 169.7)",
-          "oklch(95.0% 0.013 169.7)"
-        ]
-      },
-      "coral": {
+      "success": {
         "role": "tertiary",
-        "displayName": "Soft Coral",
-        "canonical": "oklch(79.3% 0.123 38.6)",
+        "displayName": "Pine",
+        "canonical": "oklch(47.7% 0.088 153.6)",
         "tonalRamp": [
-          "oklch(15.0% 0.025 38.6)",
-          "oklch(27.0% 0.084 38.6)",
-          "oklch(39.0% 0.123 38.6)",
-          "oklch(51.0% 0.123 38.6)",
-          "oklch(63.0% 0.123 38.6)",
-          "oklch(75.0% 0.113 38.6)",
-          "oklch(86.0% 0.059 38.6)",
-          "oklch(95.0% 0.018 38.6)"
+          "oklch(15.0% 0.018 153.6)",
+          "oklch(27.0% 0.060 153.6)",
+          "oklch(39.0% 0.088 153.6)",
+          "oklch(51.0% 0.088 153.6)",
+          "oklch(63.0% 0.088 153.6)",
+          "oklch(75.0% 0.081 153.6)",
+          "oklch(86.0% 0.042 153.6)",
+          "oklch(95.0% 0.013 153.6)"
         ]
       },
-      "butter": {
+      "success-tint": {
         "role": "tertiary",
-        "displayName": "Butter",
-        "canonical": "oklch(89.5% 0.128 88.6)",
+        "displayName": "Pale green",
+        "canonical": "oklch(93.7% 0.019 152.8)",
         "tonalRamp": [
-          "oklch(15.0% 0.026 88.6)",
-          "oklch(27.0% 0.087 88.6)",
-          "oklch(39.0% 0.128 88.6)",
-          "oklch(51.0% 0.128 88.6)",
-          "oklch(63.0% 0.128 88.6)",
-          "oklch(75.0% 0.117 88.6)",
-          "oklch(86.0% 0.061 88.6)",
-          "oklch(95.0% 0.019 88.6)"
+          "oklch(15.0% 0.004 152.8)",
+          "oklch(27.0% 0.013 152.8)",
+          "oklch(39.0% 0.019 152.8)",
+          "oklch(51.0% 0.019 152.8)",
+          "oklch(63.0% 0.019 152.8)",
+          "oklch(75.0% 0.018 152.8)",
+          "oklch(86.0% 0.009 152.8)",
+          "oklch(95.0% 0.003 152.8)"
+        ]
+      },
+      "draft": {
+        "role": "tertiary",
+        "displayName": "Persimmon",
+        "canonical": "oklch(48.1% 0.118 42.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.024 42.9)",
+          "oklch(27.0% 0.081 42.9)",
+          "oklch(39.0% 0.118 42.9)",
+          "oklch(51.0% 0.118 42.9)",
+          "oklch(63.0% 0.118 42.9)",
+          "oklch(75.0% 0.109 42.9)",
+          "oklch(86.0% 0.057 42.9)",
+          "oklch(95.0% 0.018 42.9)"
+        ]
+      },
+      "draft-tint": {
+        "role": "tertiary",
+        "displayName": "Pale peach",
+        "canonical": "oklch(92.8% 0.027 56.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 56.8)",
+          "oklch(27.0% 0.019 56.8)",
+          "oklch(39.0% 0.027 56.8)",
+          "oklch(51.0% 0.027 56.8)",
+          "oklch(63.0% 0.027 56.8)",
+          "oklch(75.0% 0.025 56.8)",
+          "oklch(86.0% 0.013 56.8)",
+          "oklch(95.0% 0.004 56.8)"
+        ]
+      },
+      "notice": {
+        "role": "tertiary",
+        "displayName": "Ochre",
+        "canonical": "oklch(46.3% 0.095 70.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.019 70.4)",
+          "oklch(27.0% 0.065 70.4)",
+          "oklch(39.0% 0.095 70.4)",
+          "oklch(51.0% 0.095 70.4)",
+          "oklch(63.0% 0.095 70.4)",
+          "oklch(75.0% 0.088 70.4)",
+          "oklch(86.0% 0.046 70.4)",
+          "oklch(95.0% 0.014 70.4)"
+        ]
+      },
+      "notice-tint": {
+        "role": "tertiary",
+        "displayName": "Pale straw",
+        "canonical": "oklch(94.0% 0.037 86.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 86.2)",
+          "oklch(27.0% 0.025 86.2)",
+          "oklch(39.0% 0.037 86.2)",
+          "oklch(51.0% 0.037 86.2)",
+          "oklch(63.0% 0.037 86.2)",
+          "oklch(75.0% 0.034 86.2)",
+          "oklch(86.0% 0.018 86.2)",
+          "oklch(95.0% 0.005 86.2)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Vermilion red",
+        "canonical": "oklch(49.3% 0.157 31.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.031 31.8)",
+          "oklch(27.0% 0.107 31.8)",
+          "oklch(39.0% 0.157 31.8)",
+          "oklch(51.0% 0.157 31.8)",
+          "oklch(63.0% 0.157 31.8)",
+          "oklch(75.0% 0.145 31.8)",
+          "oklch(86.0% 0.076 31.8)",
+          "oklch(95.0% 0.024 31.8)"
+        ]
+      },
+      "danger-dark": {
+        "role": "tertiary",
+        "displayName": "Deep vermilion",
+        "canonical": "oklch(42.7% 0.136 32.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.027 32.3)",
+          "oklch(27.0% 0.092 32.3)",
+          "oklch(39.0% 0.136 32.3)",
+          "oklch(51.0% 0.136 32.3)",
+          "oklch(63.0% 0.136 32.3)",
+          "oklch(75.0% 0.125 32.3)",
+          "oklch(86.0% 0.065 32.3)",
+          "oklch(95.0% 0.020 32.3)"
+        ]
+      },
+      "danger-tint": {
+        "role": "tertiary",
+        "displayName": "Pale vermilion",
+        "canonical": "oklch(92.6% 0.025 32.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 32.9)",
+          "oklch(27.0% 0.017 32.9)",
+          "oklch(39.0% 0.025 32.9)",
+          "oklch(51.0% 0.025 32.9)",
+          "oklch(63.0% 0.025 32.9)",
+          "oklch(75.0% 0.023 32.9)",
+          "oklch(86.0% 0.012 32.9)",
+          "oklch(95.0% 0.004 32.9)"
         ]
       },
       "ink": {
         "role": "neutral",
-        "displayName": "Night Ink",
-        "canonical": "oklch(25.7% 0.026 255.8)",
+        "displayName": "Sumi",
+        "canonical": "oklch(25.4% 0.011 254.0)",
         "tonalRamp": [
-          "oklch(15.0% 0.005 255.8)",
-          "oklch(27.0% 0.018 255.8)",
-          "oklch(39.0% 0.026 255.8)",
-          "oklch(51.0% 0.026 255.8)",
-          "oklch(63.0% 0.026 255.8)",
-          "oklch(75.0% 0.024 255.8)",
-          "oklch(86.0% 0.013 255.8)",
-          "oklch(95.0% 0.004 255.8)"
+          "oklch(15.0% 0.002 254.0)",
+          "oklch(27.0% 0.008 254.0)",
+          "oklch(39.0% 0.011 254.0)",
+          "oklch(51.0% 0.011 254.0)",
+          "oklch(63.0% 0.011 254.0)",
+          "oklch(75.0% 0.010 254.0)",
+          "oklch(86.0% 0.005 254.0)",
+          "oklch(95.0% 0.002 254.0)"
         ]
       },
       "subtle": {
         "role": "neutral",
         "displayName": "Slate",
-        "canonical": "oklch(52.1% 0.033 250.0)",
+        "canonical": "oklch(48.5% 0.012 267.3)",
         "tonalRamp": [
-          "oklch(15.0% 0.007 250.0)",
-          "oklch(27.0% 0.023 250.0)",
-          "oklch(39.0% 0.033 250.0)",
-          "oklch(51.0% 0.033 250.0)",
-          "oklch(63.0% 0.033 250.0)",
-          "oklch(75.0% 0.031 250.0)",
-          "oklch(86.0% 0.016 250.0)",
-          "oklch(95.0% 0.005 250.0)"
+          "oklch(15.0% 0.002 267.3)",
+          "oklch(27.0% 0.008 267.3)",
+          "oklch(39.0% 0.012 267.3)",
+          "oklch(51.0% 0.012 267.3)",
+          "oklch(63.0% 0.012 267.3)",
+          "oklch(75.0% 0.011 267.3)",
+          "oklch(86.0% 0.006 267.3)",
+          "oklch(95.0% 0.002 267.3)"
         ]
       },
-      "line": {
+      "placeholder": {
         "role": "neutral",
-        "displayName": "Frost Line",
-        "canonical": "oklch(92.8% 0.013 251.6)",
+        "displayName": "Placeholder grey",
+        "canonical": "oklch(54.5% 0.010 271.2)",
         "tonalRamp": [
-          "oklch(15.0% 0.003 251.6)",
-          "oklch(27.0% 0.009 251.6)",
-          "oklch(39.0% 0.013 251.6)",
-          "oklch(51.0% 0.013 251.6)",
-          "oklch(63.0% 0.013 251.6)",
-          "oklch(75.0% 0.012 251.6)",
-          "oklch(86.0% 0.006 251.6)",
-          "oklch(95.0% 0.002 251.6)"
+          "oklch(15.0% 0.002 271.2)",
+          "oklch(27.0% 0.007 271.2)",
+          "oklch(39.0% 0.010 271.2)",
+          "oklch(51.0% 0.010 271.2)",
+          "oklch(63.0% 0.010 271.2)",
+          "oklch(75.0% 0.009 271.2)",
+          "oklch(86.0% 0.005 271.2)",
+          "oklch(95.0% 0.002 271.2)"
         ]
       },
       "shell": {
         "role": "neutral",
-        "displayName": "Cool Paper",
-        "canonical": "oklch(97.5% 0.006 255.5)",
+        "displayName": "Paper",
+        "canonical": "oklch(96.4% 0.003 106.4)",
         "tonalRamp": [
-          "oklch(15.0% 0.002 255.5)",
-          "oklch(27.0% 0.007 255.5)",
-          "oklch(39.0% 0.010 255.5)",
-          "oklch(51.0% 0.010 255.5)",
-          "oklch(63.0% 0.010 255.5)",
-          "oklch(75.0% 0.009 255.5)",
-          "oklch(86.0% 0.005 255.5)",
-          "oklch(95.0% 0.002 255.5)"
-        ]
-      },
-      "hover": {
-        "role": "neutral",
-        "displayName": "Frost Hover",
-        "canonical": "oklch(94.4% 0.010 252.8)",
-        "tonalRamp": [
-          "oklch(15.0% 0.002 252.8)",
-          "oklch(27.0% 0.007 252.8)",
-          "oklch(39.0% 0.010 252.8)",
-          "oklch(51.0% 0.010 252.8)",
-          "oklch(63.0% 0.010 252.8)",
-          "oklch(75.0% 0.009 252.8)",
-          "oklch(86.0% 0.005 252.8)",
-          "oklch(95.0% 0.002 252.8)"
+          "oklch(15.0% 0.002 106.4)",
+          "oklch(27.0% 0.007 106.4)",
+          "oklch(39.0% 0.010 106.4)",
+          "oklch(51.0% 0.010 106.4)",
+          "oklch(63.0% 0.010 106.4)",
+          "oklch(75.0% 0.009 106.4)",
+          "oklch(86.0% 0.005 106.4)",
+          "oklch(95.0% 0.002 106.4)"
         ]
       },
       "surface": {
@@ -214,19 +289,34 @@
           "oklch(95.0% 0.002 89.9)"
         ]
       },
-      "danger": {
+      "line": {
         "role": "neutral",
-        "displayName": "Alarm Red",
-        "canonical": "oklch(57.7% 0.215 27.3)",
+        "displayName": "Rule",
+        "canonical": "oklch(91.2% 0.005 106.5)",
         "tonalRamp": [
-          "oklch(15.0% 0.043 27.3)",
-          "oklch(27.0% 0.146 27.3)",
-          "oklch(39.0% 0.215 27.3)",
-          "oklch(51.0% 0.215 27.3)",
-          "oklch(63.0% 0.215 27.3)",
-          "oklch(75.0% 0.198 27.3)",
-          "oklch(86.0% 0.103 27.3)",
-          "oklch(95.0% 0.032 27.3)"
+          "oklch(15.0% 0.002 106.5)",
+          "oklch(27.0% 0.007 106.5)",
+          "oklch(39.0% 0.010 106.5)",
+          "oklch(51.0% 0.010 106.5)",
+          "oklch(63.0% 0.010 106.5)",
+          "oklch(75.0% 0.009 106.5)",
+          "oklch(86.0% 0.005 106.5)",
+          "oklch(95.0% 0.002 106.5)"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover",
+        "canonical": "oklch(94.3% 0.003 106.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 106.5)",
+          "oklch(27.0% 0.007 106.5)",
+          "oklch(39.0% 0.010 106.5)",
+          "oklch(51.0% 0.010 106.5)",
+          "oklch(63.0% 0.010 106.5)",
+          "oklch(75.0% 0.009 106.5)",
+          "oklch(86.0% 0.005 106.5)",
+          "oklch(95.0% 0.002 106.5)"
         ]
       }
     },
@@ -308,7 +398,7 @@
       "refersTo": "button-primary",
       "description": "Main action: blue pill.",
       "html": "<button class=\"ds-btn-primary\">Subscribe</button>",
-      "css": ".ds-btn-primary{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:inline-flex;align-items:center;gap:8px;background:var(--color-brand,#2e6fde);color:#fff;font-weight:700;font-size:1rem;padding:12px 24px;border:none;border-radius:9999px;cursor:pointer;transition:background-color 150ms cubic-bezier(0.4,0,0.2,1)}.ds-btn-primary:hover{background:var(--color-brand-dark,#2456b0)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-brand,#2e6fde);outline-offset:2px}.ds-btn-primary:disabled{opacity:.5;cursor:not-allowed}"
+      "css": ".ds-btn-primary{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:inline-flex;align-items:center;gap:8px;background:var(--color-brand,#2b4a78);color:#fff;font-weight:700;font-size:1rem;padding:12px 24px;border:none;border-radius:9999px;cursor:pointer;transition:background-color 150ms cubic-bezier(0.4,0,0.2,1)}.ds-btn-primary:hover{background:var(--color-brand-dark,#233d63)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-brand,#2b4a78);outline-offset:2px}.ds-btn-primary:disabled{opacity:.5;cursor:not-allowed}"
     },
     {
       "name": "Ghost Button",
@@ -316,7 +406,7 @@
       "refersTo": "button-ghost",
       "description": "Secondary action: blue-tint pill.",
       "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
-      "css": ".ds-btn-ghost{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:inline-flex;align-items:center;gap:8px;background:var(--color-brand-tint,#eaf2fe);color:var(--color-brand-dark,#2456b0);font-weight:700;font-size:1rem;padding:12px 24px;border:none;border-radius:9999px;cursor:pointer;transition:background-color 150ms cubic-bezier(0.4,0,0.2,1)}.ds-btn-ghost:hover{background:var(--color-brand-tint-hover,#d7e7fd)}.ds-btn-ghost:focus-visible{outline:2px solid var(--color-brand,#2e6fde);outline-offset:2px}"
+      "css": ".ds-btn-ghost{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:inline-flex;align-items:center;gap:8px;background:var(--color-brand-tint,#e6ebf3);color:var(--color-brand-dark,#233d63);font-weight:700;font-size:1rem;padding:12px 24px;border:none;border-radius:9999px;cursor:pointer;transition:background-color 150ms cubic-bezier(0.4,0,0.2,1)}.ds-btn-ghost:hover{background:var(--color-brand-tint-hover,#d6dfec)}.ds-btn-ghost:focus-visible{outline:2px solid var(--color-brand,#2b4a78);outline-offset:2px}"
     },
     {
       "name": "Text Input",
@@ -324,7 +414,7 @@
       "refersTo": "input",
       "description": "Labelled field with a 2px border that turns blue on focus.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Name</span><input class=\"ds-input\" placeholder=\"Your name\"></label>",
-      "css": ".ds-field{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:flex;flex-direction:column;gap:4px;color:var(--color-ink,#1b2430)}.ds-field-label{font-size:.875rem;font-weight:600}.ds-input{font:inherit;font-size:17px;background:#fff;color:var(--color-ink,#1b2430);border:2px solid var(--color-line,#e1e8f0);border-radius:12px;padding:8px 16px;outline:none;transition:border-color 150ms}.ds-input:focus,.ds-input:focus-visible{border-color:var(--color-brand,#2e6fde)}"
+      "css": ".ds-field{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:flex;flex-direction:column;gap:4px;color:var(--color-ink,#1f2328)}.ds-field-label{font-size:.875rem;font-weight:600}.ds-input{font:inherit;font-size:17px;background:#fff;color:var(--color-ink,#1f2328);border:2px solid var(--color-line,#e2e2de);border-radius:12px;padding:8px 16px;outline:none;transition:border-color 150ms}.ds-input:focus,.ds-input:focus-visible{border-color:var(--color-brand,#2b4a78)}"
     },
     {
       "name": "Site Nav",
@@ -332,15 +422,15 @@
       "refersTo": "nav-link",
       "description": "Sticky white bar: torii mark, site name, bold slate links, blue when active.",
       "html": "<header class=\"ds-nav\"><a class=\"ds-nav-brand\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M3 5c3 1 15 1 18 0M5 9h14M7 5v15M17 5v15\"/></svg><span>Tim goes to Japan</span></a><nav class=\"ds-nav-links\"><a href=\"#\" class=\"ds-nav-link is-active\">Home</a><a href=\"#\" class=\"ds-nav-link\">Galleries</a><a href=\"#\" class=\"ds-nav-link\">Map</a><a href=\"#\" class=\"ds-nav-link\">About</a></nav></header>",
-      "css": ".ds-nav{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border-bottom:1px solid var(--color-line,#e1e8f0);padding:12px 24px}.ds-nav-brand{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.125rem;color:var(--color-ink,#1b2430);text-decoration:none}.ds-nav-brand svg{color:var(--color-brand,#2e6fde)}.ds-nav-links{display:flex;gap:4px}.ds-nav-link{font-size:.875rem;font-weight:700;color:var(--color-subtle,#5b6b7c);text-decoration:none;padding:6px 12px;border-radius:8px;transition:background-color 150ms,color 150ms}.ds-nav-link:hover{background:var(--color-hover,#e8edf3);color:var(--color-brand-dark,#2456b0)}.ds-nav-link.is-active{color:var(--color-brand,#2e6fde)}.ds-nav-link:focus-visible{outline:2px solid var(--color-brand,#2e6fde);outline-offset:2px}"
+      "css": ".ds-nav{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border-bottom:1px solid var(--color-line,#e2e2de);padding:12px 24px}.ds-nav-brand{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.125rem;color:var(--color-ink,#1f2328);text-decoration:none}.ds-nav-brand svg{color:var(--color-torii,#3a6ea5)}.ds-nav-links{display:flex;gap:4px}.ds-nav-link{font-size:.875rem;font-weight:700;color:var(--color-subtle,#5c5f66);text-decoration:none;padding:6px 12px;border-radius:8px;transition:background-color 150ms,color 150ms}.ds-nav-link:hover{background:var(--color-hover,#ececea);color:var(--color-brand-dark,#233d63)}.ds-nav-link.is-active{color:var(--color-brand,#2b4a78)}.ds-nav-link:focus-visible{outline:2px solid var(--color-brand,#2b4a78);outline-offset:2px}"
     },
     {
       "name": "Status Chip",
       "kind": "chip",
       "refersTo": "status-chip-published",
-      "description": "Published (mint) or Draft (coral) pill.",
+      "description": "Published (pine on pale green) or Draft (persimmon on pale peach) pill.",
       "html": "<span class=\"ds-chip ds-chip-published\">Published</span> <span class=\"ds-chip ds-chip-draft\">Draft</span>",
-      "css": ".ds-chip{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:inline-block;font-size:.75rem;font-weight:700;padding:4px 12px;border-radius:9999px}.ds-chip-published{background:rgb(143 217 196 / .3);color:var(--color-mint-ink,#0d6b53)}.ds-chip-draft{background:rgb(255 159 128 / .2);color:#c65c3a}"
+      "css": ".ds-chip{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:inline-block;font-size:.75rem;font-weight:700;padding:4px 12px;border-radius:9999px}.ds-chip-published{background:var(--color-success-tint,#e1eee4);color:var(--color-success,#2f6b45)}.ds-chip-draft{background:var(--color-draft-tint,#f6e3d6);color:var(--color-draft,#93431f)}"
     },
     {
       "name": "Timeline Card",
@@ -348,21 +438,21 @@
       "refersTo": "card",
       "description": "Whole-card link: 68px thumbnail, bold title, slate date and place.",
       "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-thumb\"></div><div class=\"ds-card-text\"><p class=\"ds-card-title\">First week in Nagasaki</p><p class=\"ds-card-meta\">Aug 4, 2026</p><p class=\"ds-card-meta\">Nagasaki, Japan</p></div></a>",
-      "css": ".ds-card{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--color-line,#e1e8f0);border-radius:16px;padding:8px;color:var(--color-ink,#1b2430);text-decoration:none;transition:background-color 150ms}.ds-card:hover{background:var(--color-hover,#e8edf3)}.ds-card:focus-visible{outline:2px solid var(--color-brand,#2e6fde);outline-offset:2px}.ds-card-thumb{width:68px;height:68px;flex-shrink:0;border-radius:12px;background:linear-gradient(to bottom right,#cfe4fb,#6fa8dc)}.ds-card-title{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);margin:0;font-weight:700;line-height:1.375}.ds-card-meta{margin:0;font-size:.875rem;color:var(--color-subtle,#5b6b7c)}"
+      "css": ".ds-card{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--color-line,#e2e2de);border-radius:16px;padding:8px;color:var(--color-ink,#1f2328);text-decoration:none;transition:background-color 150ms}.ds-card:hover{background:var(--color-hover,#ececea)}.ds-card:focus-visible{outline:2px solid var(--color-brand,#2b4a78);outline-offset:2px}.ds-card-thumb{width:68px;height:68px;flex-shrink:0;border-radius:12px;background:linear-gradient(to bottom right,#e6ebf3,#8fa3c2)}.ds-card-title{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);margin:0;font-weight:700;line-height:1.375}.ds-card-meta{margin:0;font-size:.875rem;color:var(--color-subtle,#5c5f66)}"
     },
     {
       "name": "Photo Hero",
       "kind": "custom",
       "description": "Featured post: photo clipped to 16px, dark bottom gradient, white display title.",
       "html": "<a class=\"ds-hero\" href=\"#\"><div class=\"ds-hero-shade\"></div><div class=\"ds-hero-text\"><p class=\"ds-hero-meta\">Aug 4, 2026</p><h1 class=\"ds-hero-title\">First week in Nagasaki</h1></div></a>",
-      "css": ".ds-hero{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);position:relative;display:block;height:320px;border-radius:16px;overflow:hidden;background:linear-gradient(to bottom right,#c7f0e4,#8fd9c4);text-decoration:none}.ds-hero-shade{position:absolute;inset:0;background:linear-gradient(to top,rgb(0 0 0 / .7),rgb(0 0 0 / .1),transparent);transition:opacity 150ms}.ds-hero:hover .ds-hero-shade{opacity:.8}.ds-hero:focus-visible{outline:2px solid var(--color-brand,#2e6fde);outline-offset:2px}.ds-hero-text{position:absolute;left:0;right:0;bottom:0;padding:28px;color:#fff}.ds-hero-meta{margin:0 0 4px;font-size:.875rem;font-weight:600;opacity:.9}.ds-hero-title{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);margin:0;font-size:1.875rem;font-weight:700;line-height:1.25;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8)) drop-shadow(0 2px 8px rgba(0,0,0,.6))}"
+      "css": ".ds-hero{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);position:relative;display:block;height:320px;border-radius:16px;overflow:hidden;background:linear-gradient(to bottom right,#e1eee4,#9dbca6);text-decoration:none}.ds-hero-shade{position:absolute;inset:0;background:linear-gradient(to top,rgb(0 0 0 / .7),rgb(0 0 0 / .1),transparent);transition:opacity 150ms}.ds-hero:hover .ds-hero-shade{opacity:.8}.ds-hero:focus-visible{outline:2px solid var(--color-brand,#2b4a78);outline-offset:2px}.ds-hero-text{position:absolute;left:0;right:0;bottom:0;padding:28px;color:#fff}.ds-hero-meta{margin:0 0 4px;font-size:.875rem;font-weight:600;opacity:.9}.ds-hero-title{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);margin:0;font-size:1.875rem;font-weight:700;line-height:1.25;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8)) drop-shadow(0 2px 8px rgba(0,0,0,.6))}"
     }
   ],
   "narrative": {
     "northStar": "The Placeholder Starter",
     "overview": "The current look is a clean, competent default rather than a chosen identity. It is a mobile-first, photo-led blog built on Tailwind's defaults. There is a single bright blue accent on cool grey-white, Geist set in heavy weights, white cards with thin borders on a pale canvas, and pill-shaped buttons. The only motif tied to the subject is the small torii icon in the nav. Nothing else in the type, colour or form says Japan, Nagasaki or a personal journal. It works well as a structure. Navigation is familiar, touch targets are generous, motion is restrained and respects reduced-motion, and photos get the space they need. Where it falls short is character. Every surface reads as \"modern web app\", the same voice as a SaaS dashboard, which sits against PRODUCT.md's \"personal, not a product\" and \"letters home\" positioning. The globals.css comments mark this palette as \"placeholder values, swapped for final brand colors later\".",
     "keyCharacteristics": [
-      "One saturated blue accent on cool, blue-tinted neutrals",
+      "Indigo for every action on cool neutral paper; a hanada torii (since v1.24.0)",
       "Shippori Mincho titles over a Zen Kaku Gothic reading face (since v1.23.0)",
       "White bordered cards (16px corners) on a pale blue-grey canvas",
       "Pill buttons; 12px-cornered inputs, thumbnails and banners",
@@ -370,11 +460,6 @@
       "Photos as full-bleed heroes with a dark bottom gradient and white text"
     ],
     "rules": [
-      {
-        "name": "The One Blue Rule",
-        "body": "Every interactive affordance is blue. Pastel accents only ever mean status, never action.",
-        "section": "colors"
-      },
       {
         "name": "The Flat-Until-Floating Rule",
         "body": "Surfaces in the page flow never cast shadows; only overlays do.",
@@ -394,17 +479,31 @@
         "name": "The One-Weight Display Rule",
         "body": "Mincho loads one weight (700); heavier utilities on headings resolve to it. Hierarchy comes from size steps of at least 1.25×, not extra weight.",
         "section": "typography"
+      },
+      {
+        "name": "The One Indigo Rule",
+        "body": "Indigo means \"act on this\" and nothing else. Status colours never appear on controls, and the torii's hanada is never used for actions.",
+        "section": "colors"
+      },
+      {
+        "name": "The Not-Cream Rule",
+        "body": "Paper stays cool and neutral. A warm cream canvas plus the Mincho titles reads as a stock AI aesthetic (the detector's cream-palette rule), so warmth comes from photos and the map pins, not the background.",
+        "section": "colors"
+      },
+      {
+        "name": "The Checked-Pairs Rule",
+        "body": "Every text colour is paired with the surfaces it sits on and checked at 4.5:1 or better before it ships. Status colours are solid tints, never alpha, so contrast can't drift with what's behind them.",
+        "section": "colors"
       }
     ],
     "dos": [
       "Do treat everything in this file as the \"before\" picture: compare new work against it, but don't extend it.",
       "Do keep what works structurally: familiar navigation, generous touch targets, the photo-led hero, flat surfaces, and motion that respects reduced-motion.",
       "Do keep text readable at large OS text sizes (PRODUCT.md accessibility commitment).",
-      "Do keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); it's the one part of this baseline Tim has chosen to keep. Its blue colour is still a placeholder."
+      "Do keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); it's the one part of this baseline Tim has chosen to keep. It is set in hanada (#3a6ea5)."
     ],
     "donts": [
-      "Don't add new uses of the placeholder blue or the pastel accents; they are slated for replacement.",
-      "Don't add one-off hex colours in components (the existing draft and notice text colours and the red error are already debt)."
+      "Don't add one-off hex colours or Tailwind palette colours (red-600, blue-500) in components; use the named tokens in app/globals.css."
     ]
   }
 }

@@ -29,7 +29,7 @@ export default function LoginForm({ next }: { next: string }) {
       <label
         className={cn(
           "flex items-center gap-3 rounded-xl border-2 px-4 py-3",
-          state.error ? "border-red-300" : "border-line focus-within:border-brand",
+          state.error ? "border-danger" : "border-line focus-within:border-brand",
         )}
       >
         <LockIcon className="size-5 text-subtle shrink-0" />

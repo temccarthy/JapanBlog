@@ -243,7 +243,7 @@ export default function MapView({
             );
           } else {
             const point = feature.properties as PointProps;
-            const marker = new Marker({ color: "#dc2626" }).setLngLat([lng, lat]).addTo(map);
+            const marker = new Marker({ color: "#c4432b" }).setLngLat([lng, lat]).addTo(map);
             marker.getElement().style.cursor = "pointer";
             marker.getElement().setAttribute("aria-label", point.postTitle);
             marker.getElement().addEventListener("click", () => {

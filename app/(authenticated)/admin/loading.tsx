@@ -20,7 +20,7 @@ export default function Loading() {
         <Skeleton className="h-[78px] rounded-2xl" />
       </div>
 
-      <ul className="flex flex-col bg-white border border-line rounded-2xl overflow-hidden">
+      <ul className="flex flex-col bg-surface border border-line rounded-2xl overflow-hidden">
         {Array.from({ length: 6 }, (_, i) => (
           <li
             key={i}

@@ -171,7 +171,7 @@ export default function MediaCarousel({
             type="button"
             onClick={() => stageRef.current?.slideTo(-1)}
             aria-label="Previous"
-            className="absolute left-3 top-1/2 -translate-y-1/2 z-[2] size-9 md:size-11 rounded-full bg-white/90 hover:bg-white text-brand-dark transition-colors flex items-center justify-center"
+            className="absolute left-3 top-1/2 -translate-y-1/2 z-[2] size-9 md:size-11 rounded-full bg-white/90 hover:bg-surface text-brand-dark transition-colors flex items-center justify-center"
           >
             <ChevronLeftIcon className="size-[18px] md:size-[22px]" />
           </button>
@@ -179,7 +179,7 @@ export default function MediaCarousel({
             type="button"
             onClick={() => stageRef.current?.slideTo(1)}
             aria-label="Next"
-            className="absolute right-3 top-1/2 -translate-y-1/2 z-[2] size-9 md:size-11 rounded-full bg-white/90 hover:bg-white text-brand-dark transition-colors flex items-center justify-center"
+            className="absolute right-3 top-1/2 -translate-y-1/2 z-[2] size-9 md:size-11 rounded-full bg-white/90 hover:bg-surface text-brand-dark transition-colors flex items-center justify-center"
           >
             <ChevronRightIcon className="size-[18px] md:size-[22px]" />
           </button>
@@ -194,7 +194,7 @@ export default function MediaCarousel({
                 <span
                   key={item.id}
                   className={cn(
-                    "h-1.5 rounded-full bg-white transition-all",
+                    "h-1.5 rounded-full bg-surface transition-all",
                     i === index ? "w-4 opacity-100" : "w-1.5 opacity-50",
                   )}
                 />

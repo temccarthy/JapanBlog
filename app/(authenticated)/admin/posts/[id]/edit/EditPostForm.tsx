@@ -366,7 +366,7 @@ export default function EditPostForm({
           useKeyboardLikelyOpen). */}
       <div
         className={cn(
-          "z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]",
+          "z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]",
           keyboardLikelyOpen ? "static -mx-4 md:-mx-6" : "fixed inset-x-0 bottom-0",
         )}
       >

@@ -67,14 +67,14 @@ export function TopNav({
   }
 
   return (
-    <header className="sticky top-0 z-10 bg-white border-b border-line relative">
+    <header className="sticky top-0 z-10 bg-surface border-b border-line relative">
       <div className="mx-auto max-w-6xl px-4 md:px-6 py-3 flex items-center justify-between">
         <Link
           href="/"
           onClick={() => setMenuOpen(false)}
           className="flex items-center gap-2 font-display font-bold text-xl shrink-0"
         >
-          <TorriIcon className="size-6 text-brand" />
+          <TorriIcon className="size-6 text-torii" />
           <span className="truncate">Tim goes to Japan</span>
         </Link>
         <div className="flex items-center gap-1">
@@ -119,7 +119,7 @@ export function TopNav({
 
       {menuOpen && (
         <nav
-          className="lg:hidden absolute inset-x-0 top-full border-t border-b border-line bg-white px-4 py-2 flex flex-col shadow-md"
+          className="lg:hidden absolute inset-x-0 top-full border-t border-b border-line bg-surface px-4 py-2 flex flex-col shadow-md"
           aria-label="Primary"
         >
           {items.map(({ href, label, icon: Icon }) => (

@@ -111,7 +111,7 @@ function CommentRow({
             >
               <button
                 type="submit"
-                className="text-xs font-bold text-red-600 hover:text-red-700 transition-colors"
+                className="text-xs font-bold text-danger hover:text-danger-dark transition-colors"
               >
                 Delete
               </button>

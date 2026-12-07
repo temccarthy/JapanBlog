@@ -33,7 +33,7 @@ export default async function AuthenticatedLayout({
         {children}
       </div>
 
-      <footer className="border-t border-line bg-white text-sm text-subtle pb-[env(safe-area-inset-bottom)]">
+      <footer className="border-t border-line bg-surface text-sm text-subtle pb-[env(safe-area-inset-bottom)]">
         <div className="px-4 md:px-6 py-4 flex flex-row items-center justify-between gap-4 max-w-6xl w-full mx-auto">
           <Link
             href="/about"

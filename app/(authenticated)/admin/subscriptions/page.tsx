@@ -38,7 +38,7 @@ export default async function AdminSubscriptionsPage() {
         {subscriptions.length === 0 ? (
           <p className="text-subtle">No subscribers yet.</p>
         ) : (
-          <ul className="flex flex-col bg-white border border-line rounded-2xl overflow-hidden">
+          <ul className="flex flex-col bg-surface border border-line rounded-2xl overflow-hidden">
             {subscriptions.map((subscription) => (
               <SubscriptionRow
                 key={subscription.id}

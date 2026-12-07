@@ -162,7 +162,7 @@ export default function PostContent({
                       />
                     </button>
                     {locationsOpen && (
-                      <ul className="absolute top-full left-0 z-10 mt-1 min-w-[12rem] max-w-[80vw] rounded-xl border-2 border-line bg-white shadow-md overflow-hidden">
+                      <ul className="absolute top-full left-0 z-10 mt-1 min-w-[12rem] max-w-[80vw] rounded-xl border-2 border-line bg-surface shadow-md overflow-hidden">
                         {locationLabels.map((label, i) => (
                           <li key={i}>
                             <Link

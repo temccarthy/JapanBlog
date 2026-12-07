@@ -2,21 +2,27 @@
 name: Tim goes to Japan
 description: A private travel blog from Nagasaki, Japan, for friends and family.
 colors:
-  brand: "#2e6fde"
-  brand-dark: "#2456b0"
-  brand-tint: "#eaf2fe"
-  brand-tint-hover: "#d7e7fd"
-  ink: "#1b2430"
-  subtle: "#5b6b7c"
-  line: "#e1e8f0"
-  shell: "#f4f7fb"
-  hover: "#e8edf3"
+  brand: "#2b4a78"
+  brand-dark: "#233d63"
+  brand-tint: "#e6ebf3"
+  brand-tint-hover: "#d6dfec"
+  torii: "#3a6ea5"
+  ink: "#1f2328"
+  subtle: "#5c5f66"
+  placeholder: "#6e7076"
+  line: "#e2e2de"
+  shell: "#f3f3f1"
+  hover: "#ececea"
   surface: "#ffffff"
-  mint: "#8fd9c4"
-  mint-ink: "#0d6b53"
-  coral: "#ff9f80"
-  butter: "#ffd873"
-  danger: "#dc2626"
+  success: "#2f6b45"
+  success-tint: "#e1eee4"
+  draft: "#93431f"
+  draft-tint: "#f6e3d6"
+  notice: "#7a4e0b"
+  notice-tint: "#f6ead0"
+  danger: "#a8321f"
+  danger-dark: "#8a2817"
+  danger-tint: "#f7e1dc"
 typography:
   display:
     fontFamily: "Shippori Mincho, Hiragino Mincho ProN, Yu Mincho, serif"
@@ -99,14 +105,14 @@ components:
   nav-link-active:
     textColor: "{colors.brand}"
   status-chip-published:
-    backgroundColor: "{colors.mint}"
-    textColor: "{colors.mint-ink}"
+    backgroundColor: "{colors.success-tint}"
+    textColor: "{colors.success}"
     typography: "{typography.caption}"
     rounded: "{rounded.full}"
     padding: "4px 12px"
 ---
 
-<!-- BASELINE: records the look as of v1.22.10 (Dec 2026), before the impeccable redesign. Typography was replaced in v1.23.0 (Shippori Mincho + Zen Kaku Gothic New, chosen by Tim); colour, shape and layout below are still the placeholder baseline and are expected to be replaced. -->
+<!-- BASELINE: records the look as of v1.22.10 (Dec 2026), before the impeccable redesign. Replaced so far, by Tim's choice: typography (v1.23.0) and colour (v1.24.0, "Indigo harbour" with a hanada torii and cool paper). Layout, shapes and components below are still the baseline and may change. -->
 
 # Design System: Tim goes to Japan
 
@@ -121,7 +127,7 @@ It works well as a structure. Navigation is familiar, touch targets are generous
 The globals.css comments mark this palette as "placeholder values, swapped for final brand colors later".
 
 **Key Characteristics:**
-- One saturated blue accent on cool, blue-tinted neutrals
+- Indigo for every action on cool neutral paper; a hanada torii (since v1.24.0)
 - Shippori Mincho titles over a Zen Kaku Gothic reading face (since v1.23.0)
 - White bordered cards (16px corners) on a pale blue-grey canvas
 - Pill buttons; 12px-cornered inputs, thumbnails and banners
@@ -130,32 +136,33 @@ The globals.css comments mark this palette as "placeholder values, swapped for f
 
 ## Colors
 
-Cool and bright: one clear blue does almost all the work, over neutrals tinted toward that blue.
+"Indigo harbour": calm, modern Japan. Cool neutral paper, sumi-ink text, one indigo for everything you can click, and a lighter hanada blue for the torii mark. Chosen by Tim from side-by-side proofs, Dec 2026.
 
 ### Primary
-- **Clear Signal Blue** (brand): links, primary buttons, active nav, focus borders, the torii mark. The most-used colour on the site by far (about 120 uses).
-- **Deep Signal Blue** (brand-dark): hover/pressed state of the blue, and text on blue tints.
-- **Blue Mist** (brand-tint) and **Blue Mist Pressed** (brand-tint-hover): ghost-button fills and soft highlighted backgrounds.
+- **Ai, indigo** (brand): every link, button, active nav item and focus ring. The only colour that means "you can act on this".
+- **Deep indigo** (brand-dark): hover/pressed, and text on indigo tints.
+- **Indigo mist** (brand-tint) and **Indigo mist pressed** (brand-tint-hover): ghost-button fills, selected states, text selection.
 
 ### Secondary
-- **Pale Mint** (mint) with **Pine Ink** (mint-ink): success. Used for "Published" status pills, "Saved." confirmations and active subscriptions, always as a 30% tint with the dark ink on top.
+- **Hanada, light indigo** (torii): the torii mark only, in the nav, favicon and the login/subscription headers. Lighter than the actions so the mark never reads as a button.
 
 ### Tertiary
-- **Soft Coral** (coral): draft status pill (20% tint, with a one-off darker coral for text).
-- **Butter** (butter): preview/notice banners on unpublished posts and galleries (40% tint with a one-off dark amber text).
-- Mint, coral, butter and a light blue also make up the four placeholder gradients shown when a post has no photo.
+- Status, always as solid ink-on-tint pairs (no alpha): **Pine** on pale green (success: Published, Saved, active subscription); **Persimmon** on pale peach (draft); **Ochre** on pale straw (preview notices); **Vermilion red** (danger: errors and delete, with a darker hover and a pale tint for error fields).
+- Map pins are vermilion (#c4432b): the one warm accent, marking places.
+- Placeholder tiles for posts without photos use four soft gradients drawn from the palette (indigo, matcha, kinari, persimmon).
 
 ### Neutral
-- **Night Ink** (ink): body text and headings.
-- **Slate** (subtle): secondary text: dates, locations, meta, inactive nav. Heavily used (about 106 uses).
-- **Frost Line** (line): every card border, divider and input border.
-- **Cool Paper** (shell): page canvas, so white cards have something to sit on.
-- **Frost Hover** (hover): hover fill for cards, nav items and list rows.
-- **White** (surface): cards, nav bar, inputs.
-- **Alarm Red** (danger): errors, as a hard-coded hex rather than a token.
+- **Sumi** (ink): body text and headings.
+- **Slate** (subtle): dates, places, meta, inactive nav.
+- **Placeholder grey** (placeholder): input placeholders, 4.95:1 on white.
+- **Paper** (shell, also the page background): a cool off-white, deliberately not cream.
+- **White** (surface): cards, nav, inputs, menus.
+- **Rule** (line): borders and dividers. **Hover** (hover): hover fill for cards, rows and nav items.
 
 ### Named Rules
-**The One Blue Rule.** Every interactive affordance is blue. Pastel accents only ever mean status, never action.
+**The One Indigo Rule.** Indigo means "act on this" and nothing else. Status colours never appear on controls, and the torii's hanada is never used for actions.
+**The Not-Cream Rule.** Paper stays cool and neutral. A warm cream canvas plus the Mincho titles reads as a stock AI aesthetic (the detector's cream-palette rule), so warmth comes from photos and the map pins, not the background.
+**The Checked-Pairs Rule.** Every text colour is paired with the surfaces it sits on and checked at 4.5:1 or better before it ships. Status colours are solid tints, never alpha, so contrast can't drift with what's behind them.
 
 ## Typography
 
@@ -188,7 +195,7 @@ Navigation collapses to a hamburger below 1024px. Breakpoints are Tailwind's def
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from tonal layering: white cards on Cool Paper, separated by a 1px Frost Line border, with a hover fill instead of a lift. Shadows appear only where something floats above the page.
+Flat by default. Depth comes from tonal layering: white cards on Paper, separated by a 1px Rule border, with a hover fill instead of a lift. Shadows appear only where something floats above the page.
 
 ### Shadow Vocabulary
 - **Overlay** (`shadow-md` / `shadow-lg`): the mobile nav drop-down, popovers and menus, the floating new-post button.
@@ -206,39 +213,39 @@ Soft and rounded throughout, with no sharp corners anywhere:
 - 12px: inputs, thumbnails and banners
 - 8px: nav items and small controls
 
-Borders are 1px Frost Line on cards and 2px on inputs. Photos are clipped to their container's radius.
+Borders are 1px Rule on cards and 2px on inputs. Photos are clipped to their container's radius.
 
 ## Components
 
 ### Buttons
 Friendly and chunky: a bold label in a full pill.
 - **Shape:** fully round (9999px).
-- **Primary:** Clear Signal Blue fill with white bold text, 12px × 24px padding (8px × 16px for the small size); icons 18px (16px small).
-- **Hover / Focus:** fill darkens to Deep Signal Blue through a colour transition. Disabled fades to 50% opacity with a not-allowed cursor.
-- **Ghost:** Blue Mist fill with Deep Signal Blue text, darkening to Blue Mist Pressed on hover.
+- **Primary:** Indigo fill with white bold text, 12px × 24px padding (8px × 16px for the small size); icons 18px (16px small).
+- **Hover / Focus:** fill darkens to Deep indigo through a colour transition. Disabled fades to 50% opacity with a not-allowed cursor.
+- **Ghost:** Indigo mist fill with Deep indigo text, darkening to Indigo mist pressed on hover.
 - Links styled as buttons share `buttonClasses()` rather than wrapping a `<button>` around a link.
 
 ### Chips (status pills)
-- **Style:** fully round, a 30% mint or 20% coral tint, dark ink text, 12px bold.
-- **State:** Published (mint), Draft (coral), Active subscription (mint).
+- **Style:** fully round, a solid status tint with its matching ink, 12px bold.
+- **State:** Published (pine on pale green), Draft (persimmon on pale peach), Active subscription (pine on pale green).
 
 ### Cards / Containers
 - **Corner Style:** 16px.
-- **Background:** white on Cool Paper.
+- **Background:** white on Paper.
 - **Shadow Strategy:** none (see Elevation & Depth).
-- **Border:** 1px Frost Line.
+- **Border:** 1px Rule.
 - **Internal Padding:** 8px for timeline list cards, 20–28px for text cards.
-- **Hover:** fill shifts to Frost Hover; the whole card is the link.
+- **Hover:** fill shifts to Hover; the whole card is the link.
 
 ### Inputs / Fields
-- **Style:** white, a 2px Frost Line border, 12px corners, 8px × 16px padding, a label above in 0.875rem semibold.
-- **Focus:** the border turns Clear Signal Blue; the browser's default focus outline is removed.
+- **Style:** white, a 2px Rule border, 12px corners, 8px × 16px padding, a label above in 0.875rem semibold.
+- **Focus:** the border turns indigo; the browser's default focus outline is removed.
 
 ### Navigation
-A sticky white bar with a bottom border: torii mark and "Tim goes to Japan" in 18px extrabold on the left; nav links in 0.875rem bold Slate text, turning blue when active, with a Frost Hover pill on hover. Below 1024px the links move into a drop-down with icons and an overlay shadow.
+A sticky white bar with a bottom border: torii mark and "Tim goes to Japan" in the Mincho title face (1.25rem) on the left, the torii in hanada; nav links in 0.875rem bold Slate text, turning blue when active, with a Frost Hover pill on hover. Below 1024px the links move into a drop-down with icons and an overlay shadow.
 
 ### Photo Hero (signature)
-The featured post: a full-bleed photo clipped to 16px corners, a black gradient rising from the bottom (70% to 10% to clear), and white date, location and Display title over it. A media-count badge sits in the corner. Posts without a photo get one of four pastel placeholder gradients, picked from the post ID.
+The featured post: a full-bleed photo clipped to 16px corners, a black gradient rising from the bottom (70% to 10% to clear), and white date, location and Display title over it. A media-count badge sits in the corner. Posts without a photo get one of four palette-drawn placeholder gradients, picked from the post ID.
 
 ## Do's and Don'ts
 
@@ -246,8 +253,7 @@ The featured post: a full-bleed photo clipped to 16px corners, a black gradient 
 - **Do** treat everything in this file as the "before" picture: compare new work against it, but don't extend it.
 - **Do** keep what works structurally: familiar navigation, generous touch targets, the photo-led hero, flat surfaces, and motion that respects reduced-motion.
 - **Do** keep text readable at large OS text sizes (PRODUCT.md accessibility commitment).
-- **Do** keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); it's the one part of this baseline Tim has chosen to keep. Its blue colour is still a placeholder.
+- **Do** keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); it's the one part of this baseline Tim has chosen to keep. It is set in hanada (#3a6ea5).
 
 ### Don't:
-- **Don't** add new uses of the placeholder blue or the pastel accents; they are slated for replacement.
-- **Don't** add one-off hex colours in components (the existing draft and notice text colours and the red error are already debt).
+- **Don't** add one-off hex colours or Tailwind palette colours (red-600, blue-500) in components; use the named tokens in app/globals.css.

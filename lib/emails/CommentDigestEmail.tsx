@@ -84,22 +84,22 @@ const entrySection = {
 };
 
 const entryMeta = {
-  color: "#5b6b7c",
+  color: "#5c5f66",
   fontSize: "13px",
   fontWeight: 700,
   margin: "0 0 8px",
 };
 
 const quoteBlock = {
-  backgroundColor: "#f4f7fb",
-  borderLeft: "3px solid #2e6fde",
+  backgroundColor: "#f3f3f1",
+  borderLeft: "3px solid #2b4a78",
   borderRadius: "8px",
   margin: "0 0 8px",
   padding: "16px 20px",
 };
 
 const quoteText = {
-  color: "#1b2430",
+  color: "#1f2328",
   fontSize: "15px",
   fontStyle: "italic" as const,
   lineHeight: "1.6",
@@ -107,7 +107,7 @@ const quoteText = {
 };
 
 const entryLink = {
-  color: "#2e6fde",
+  color: "#2b4a78",
   fontSize: "14px",
   fontWeight: 700,
   textDecoration: "none",

@@ -19,7 +19,7 @@ export default async function ConfirmSubscriptionPage({
   return (
     <main className="min-h-screen flex items-center justify-center px-6 py-10">
       <div className="w-full max-w-sm text-center">
-        <div className="w-9 h-9 rounded-2xl bg-brand-tint text-brand-dark flex items-center justify-center shrink-0 mx-auto mb-4">
+        <div className="w-9 h-9 rounded-2xl bg-brand-tint text-torii flex items-center justify-center shrink-0 mx-auto mb-4">
           <TorriIcon className="size-5" />
         </div>
 

@@ -125,7 +125,7 @@ export default function ScheduleDialog({
           }
           backdropPressRef.current = false;
         }}
-        className="m-auto w-[min(92vw,22rem)] rounded-2xl border-2 border-line bg-white p-0 text-ink backdrop:bg-black/40"
+        className="m-auto w-[min(92vw,22rem)] rounded-2xl border-2 border-line bg-surface p-0 text-ink backdrop:bg-black/40"
       >
         <div className="flex flex-col gap-3 p-5">
           <h2 ref={headingRef} tabIndex={-1} className="text-lg font-extrabold outline-none">
@@ -175,7 +175,7 @@ export default function ScheduleDialog({
             />
           </div>
           {error && (
-            <p role="alert" className="text-sm font-semibold text-red-600">
+            <p role="alert" className="text-sm font-semibold text-danger">
               {error}
             </p>
           )}
@@ -188,7 +188,7 @@ export default function ScheduleDialog({
                   dialogRef.current?.close();
                   onCancelSchedule();
                 }}
-                className="mr-auto text-sm font-bold text-red-600 hover:underline"
+                className="mr-auto text-sm font-bold text-danger hover:underline"
               >
                 Cancel schedule
               </button>

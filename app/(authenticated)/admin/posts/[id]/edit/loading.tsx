@@ -45,7 +45,7 @@ export default function Loading() {
         <Skeleton className="h-[42px] rounded-xl" />
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto max-w-lg md:max-w-3xl px-4 md:px-6 py-3 flex items-center gap-2">
           <Skeleton className="h-4 w-28 flex-1 max-w-[7rem]" />
           <div className="flex-1" />

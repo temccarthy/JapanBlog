@@ -50,7 +50,7 @@ export default function PostLocationMiniMap({
     onMapLoadFailure(map, () => setLoadFailed(true));
 
     for (const loc of locations) {
-      new Marker({ color: "#dc2626" }).setLngLat([loc.longitude, loc.latitude]).addTo(map);
+      new Marker({ color: "#c4432b" }).setLngLat([loc.longitude, loc.latitude]).addTo(map);
     }
 
     if (locations.length > 1) {

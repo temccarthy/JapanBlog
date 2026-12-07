@@ -41,7 +41,7 @@ export default function ManageSubscriptionForm({
         />
         <FormError message={state.error} />
         {state.success && (
-          <p className="text-sm font-semibold text-mint-ink">Saved.</p>
+          <p className="text-sm font-semibold text-success">Saved.</p>
         )}
         <Button type="submit" disabled={pending} fullWidth>
           {pending ? "Saving…" : "Save preference"}

@@ -546,7 +546,7 @@ export default function MediaManager({
               <span className="text-subtle">{job.status}</span>
               {job.status === "error" && (
                 <>
-                  <span className="text-red-600">{job.error}</span>
+                  <span className="text-danger">{job.error}</span>
                   <button
                     type="button"
                     onClick={() => runJob(job)}
@@ -618,7 +618,7 @@ function SortableMediaTile({
         }}
         onPointerDown={(e) => e.stopPropagation()}
         aria-label={item.type === "video" ? "Delete video" : "Delete photo"}
-        className="absolute top-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-red-600 hover:text-red-700 hover:bg-white transition-colors"
+        className="absolute top-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-danger hover:text-danger-dark hover:bg-surface transition-colors"
       >
         <CloseIcon className="size-3.5" />
       </button>
@@ -632,7 +632,7 @@ function SortableMediaTile({
           onPointerDown={(e) => e.stopPropagation()}
           aria-label={`Insert link to item ${number}`}
           title={`Insert link to item ${number}`}
-          className="absolute bottom-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-brand hover:text-brand-dark hover:bg-white transition-colors"
+          className="absolute bottom-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-brand hover:text-brand-dark hover:bg-surface transition-colors"
         >
           <LinkIcon className="size-3.5" />
         </button>

@@ -31,7 +31,7 @@ export default async function LoginPage({
       <div className="md:flex-1 flex items-start md:items-center justify-center px-6 py-8 md:py-0">
         <div className="w-full max-w-sm">
           <div className="flex items-center gap-2 mb-1">
-            <div className="w-9 h-9 rounded-2xl bg-brand-tint text-brand-dark flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-brand-tint text-torii flex items-center justify-center shrink-0">
               <TorriIcon className="size-5" />
             </div>
             <h1 className="text-2xl font-extrabold">Tim goes to Japan!</h1>

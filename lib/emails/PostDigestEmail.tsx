@@ -101,7 +101,7 @@ const entrySection = {
 };
 
 const entryHeading = {
-  color: "#1b2430",
+  color: "#1f2328",
   fontSize: "18px",
   fontWeight: 700,
   lineHeight: "1.3",
@@ -109,14 +109,14 @@ const entryHeading = {
 };
 
 const entryExcerpt = {
-  color: "#1b2430",
+  color: "#1f2328",
   fontSize: "15px",
   lineHeight: "1.6",
   margin: "0 0 8px",
 };
 
 const entryLink = {
-  color: "#2e6fde",
+  color: "#2b4a78",
   fontSize: "14px",
   fontWeight: 700,
   textDecoration: "none",

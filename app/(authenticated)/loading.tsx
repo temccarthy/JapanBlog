@@ -24,7 +24,7 @@ export default function Loading() {
         {Array.from({ length: 6 }, (_, i) => (
           <li
             key={i}
-            className="flex gap-3 items-center bg-white border border-line rounded-2xl p-2"
+            className="flex gap-3 items-center bg-surface border border-line rounded-2xl p-2"
           >
             <Skeleton className="size-[68px] rounded-xl shrink-0" />
             <div className="min-w-0 flex-1 flex flex-col gap-1.5">

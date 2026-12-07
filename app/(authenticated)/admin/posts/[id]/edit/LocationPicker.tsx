@@ -268,7 +268,7 @@ export default function LocationPicker({
   function syncMarkers(map: MapLibreMap, locations: LocationValue[]) {
     for (const marker of markersRef.current) marker.remove();
     markersRef.current = locations.map((loc, index) => {
-      const marker = new Marker({ draggable: true, color: "#dc2626" })
+      const marker = new Marker({ draggable: true, color: "#c4432b" })
         .setLngLat([loc.longitude, loc.latitude])
         .addTo(map);
       marker.on("dragstart", () => selectLocation(index));
@@ -321,7 +321,7 @@ export default function LocationPicker({
       // they're torn down for free with the rest of the map on unmount —
       // nothing extra to clean up in this effect's own cleanup below.
       for (const saved of savedLocationsRef.current) {
-        const savedMarker = new Marker({ draggable: false, color: "#2563eb" })
+        const savedMarker = new Marker({ draggable: false, color: "#2b4a78" })
           .setLngLat([saved.longitude, saved.latitude])
           .addTo(map);
         const el = savedMarker.getElement();
@@ -434,7 +434,7 @@ export default function LocationPicker({
           </button>
         )}
         {searchOpen && searchResults.length > 0 && (
-          <ul className="absolute z-10 mt-1 w-full rounded-xl border-2 border-line bg-white shadow-md max-h-56 overflow-y-auto">
+          <ul className="absolute z-10 mt-1 w-full rounded-xl border-2 border-line bg-surface shadow-md max-h-56 overflow-y-auto">
             {searchResults.map((result, i) => (
               <li key={i}>
                 <button
@@ -465,7 +465,7 @@ export default function LocationPicker({
               const saved = savedLocations[Number(e.target.value)];
               if (saved) pickSavedLocation(saved);
             }}
-            className="w-full rounded-xl border-2 border-line px-3 py-2.5 text-base md:text-sm outline-none focus:border-brand bg-white"
+            className="w-full rounded-xl border-2 border-line px-3 py-2.5 text-base md:text-sm outline-none focus:border-brand bg-surface"
           >
             <option value="" disabled>
               Choose a previous location…
@@ -523,7 +523,7 @@ export default function LocationPicker({
                 onChange={(e) => updateLabel(i, e.target.value)}
                 onFocus={() => selectLocation(i)}
                 placeholder="Location name"
-                className="flex-1 min-w-0 rounded-lg border-2 border-line px-3 py-2 text-base md:text-sm outline-none focus:border-brand bg-white"
+                className="flex-1 min-w-0 rounded-lg border-2 border-line px-3 py-2 text-base md:text-sm outline-none focus:border-brand bg-surface"
               />
               {i === 0 && (
                 <span
@@ -565,7 +565,7 @@ export default function LocationPicker({
                   e.stopPropagation();
                   removeLocation(i);
                 }}
-                className="shrink-0 text-sm font-bold text-red-600 hover:underline"
+                className="shrink-0 text-sm font-bold text-danger hover:underline"
               >
                 Remove
               </button>

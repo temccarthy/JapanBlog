@@ -11,7 +11,7 @@ export default function DeletePostButton({
   postId,
   kind = "post",
   label,
-  className = "font-bold text-red-600 hover:text-red-700 transition-colors",
+  className = "font-bold text-danger hover:text-danger-dark transition-colors",
 }: {
   postId: string;
   kind?: "post" | "gallery";

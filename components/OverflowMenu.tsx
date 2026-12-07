@@ -51,7 +51,7 @@ export default function OverflowMenu({
         <div
           role="menu"
           className={cn(
-            "absolute right-0 z-10 min-w-[9rem] rounded-xl border-2 border-line bg-white p-1 shadow-md",
+            "absolute right-0 z-10 min-w-[9rem] rounded-xl border-2 border-line bg-surface p-1 shadow-md",
             openUp ? "bottom-full mb-1" : "top-full mt-1",
           )}
         >

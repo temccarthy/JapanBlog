@@ -76,7 +76,7 @@ export default async function TimelinePage({
         // empty gradient that reads like a photo that failed to load.
         <Link
           href={`/posts/${featured.id}`}
-          className="block bg-white border border-line rounded-2xl p-5 md:p-7 mb-6 transition-colors hover:bg-hover"
+          className="block bg-surface border border-line rounded-2xl p-5 md:p-7 mb-6 transition-colors hover:bg-hover"
         >
           {featured.publishedAt && (
             <p className="text-sm font-semibold text-subtle mb-1">
@@ -173,7 +173,7 @@ export default async function TimelinePage({
               <li key={post.id}>
                 <Link
                   href={`/posts/${post.id}`}
-                  className="flex gap-3 items-center bg-white border border-line rounded-2xl p-2 transition-colors hover:bg-hover"
+                  className="flex gap-3 items-center bg-surface border border-line rounded-2xl p-2 transition-colors hover:bg-hover"
                 >
                   <div className="relative size-[68px] shrink-0 rounded-xl overflow-hidden">
                     {media?.type === "photo" ? (

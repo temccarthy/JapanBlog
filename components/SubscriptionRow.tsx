@@ -51,7 +51,7 @@ export default function SubscriptionRow({
         <span
           className={
             confirmed
-              ? "rounded-full bg-mint/30 text-mint-ink text-xs font-bold basis-full sm:basis-auto shrink-0 sm:w-28 px-3 py-1 text-center"
+              ? "rounded-full bg-success-tint text-success text-xs font-bold basis-full sm:basis-auto shrink-0 sm:w-28 px-3 py-1 text-center"
               : "rounded-full bg-brand-tint text-subtle text-xs font-bold basis-full sm:basis-auto shrink-0 sm:w-28 px-3 py-1 text-center"
           }
         >
@@ -73,7 +73,7 @@ export default function SubscriptionRow({
       <form action={adminDeleteSubscription.bind(null, id)}>
         <button
           type="submit"
-          className="text-sm font-bold text-red-600 hover:text-red-700 transition-colors px-2"
+          className="text-sm font-bold text-danger hover:text-danger-dark transition-colors px-2"
         >
           Delete
         </button>

@@ -1,11 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  /* A soft canvas instead of pure white — gives the white cards and photos
-     something to sit on rather than bleeding into the page, especially on
-     wide desktop screens where the content column doesn't reach the edges. */
-  --background: #f4f7fb;
-  --foreground: #1b2430;
+  /* A cool, neutral paper (deliberately not cream) so the white cards and
+     photos have something to sit on, especially on wide desktop screens. */
+  --background: #f3f3f1;
+  --foreground: #1f2328;
 }
 
 @theme inline {
@@ -20,20 +19,31 @@
   --text-body: 1.0625rem;
   --text-body--line-height: 1.75;
 
-  /* Design tokens — placeholder values, swapped for final brand colors later. */
-  --color-brand: #2e6fde;
-  --color-brand-dark: #2456b0;
-  --color-brand-tint: #eaf2fe;
-  --color-brand-tint-hover: #d7e7fd;
-  --color-ink: #1b2430;
-  --color-subtle: #5b6b7c;
-  --color-line: #e1e8f0;
-  --color-shell: #f4f7fb;
-  --color-hover: #e8edf3;
-  --color-mint: #8fd9c4;
-  --color-mint-ink: #0d6b53;
-  --color-coral: #ff9f80;
-  --color-butter: #ffd873;
+  /* "Indigo harbour" palette (DESIGN.md): cool paper, sumi ink, indigo (ai)
+     for every link and action, a light-indigo (hanada) torii. Every text pair here
+     is checked at >= 4.5:1. Status colours are solid tints, not alpha, so
+     their contrast doesn't depend on what sits behind them. */
+  --color-brand: #2b4a78; /* ai: links, buttons, active nav, focus */
+  --color-brand-dark: #233d63; /* hover/pressed, text on brand-tint */
+  --color-brand-tint: #e6ebf3;
+  --color-brand-tint-hover: #d6dfec;
+  --color-torii: #3a6ea5; /* hanada: the torii mark only */
+  --color-ink: #1f2328; /* sumi */
+  --color-subtle: #5c5f66;
+  --color-placeholder: #6e7076;
+  --color-line: #e2e2de;
+  --color-shell: #f3f3f1;
+  --color-surface: #ffffff; /* cards, nav, inputs */
+  --color-hover: #ececea;
+  --color-success: #2f6b45;
+  --color-success-tint: #e1eee4;
+  --color-draft: #93431f;
+  --color-draft-tint: #f6e3d6;
+  --color-notice: #7a4e0b;
+  --color-notice-tint: #f6ead0;
+  --color-danger: #a8321f;
+  --color-danger-dark: #8a2817;
+  --color-danger-tint: #f7e1dc;
 }
 
 /* rem, never px: a px body ignores the reader's browser text-size setting,
@@ -53,6 +63,20 @@ body {
   h2,
   h3 {
     font-family: var(--font-display);
+  }
+
+  /* Browser-drawn surfaces carry the palette too, not browser defaults. */
+  ::selection {
+    background: var(--color-brand-tint-hover);
+    color: var(--color-ink);
+  }
+  input,
+  textarea {
+    caret-color: var(--color-brand);
+  }
+  ::placeholder {
+    color: var(--color-placeholder);
+    opacity: 1;
   }
 }
 

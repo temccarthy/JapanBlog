@@ -149,7 +149,7 @@ export default function TimelineControls({
           aria-label={placeholder.replace(/…$/, "")}
           // text-base, not text-sm, below md — iOS Safari auto-zooms the
           // page when focusing an input under 16px.
-          className="w-full pl-10 pr-4 py-2.5 rounded-full border border-line bg-white text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+          className="w-full pl-10 pr-4 py-2.5 rounded-full border border-line bg-surface text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-brand"
         />
       </div>
 
@@ -167,7 +167,7 @@ export default function TimelineControls({
         {isSortMenuOpen && (
           <div
             role="menu"
-            className="absolute right-0 top-[calc(100%+0.5rem)] z-10 min-w-32 rounded-xl border border-line bg-white shadow-lg overflow-hidden"
+            className="absolute right-0 top-[calc(100%+0.5rem)] z-10 min-w-32 rounded-xl border border-line bg-surface shadow-lg overflow-hidden"
           >
             {(Object.keys(SORT_LABELS) as Array<"new" | "old">).map((value) => (
               <button

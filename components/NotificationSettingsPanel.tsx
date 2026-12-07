@@ -82,7 +82,7 @@ export default function NotificationSettingsPanel({
         </div>
         <FormError message={commentState.error} />
         {commentState.success && (
-          <p className="text-sm font-semibold text-mint-ink">Saved.</p>
+          <p className="text-sm font-semibold text-success">Saved.</p>
         )}
       </form>
 
@@ -108,7 +108,7 @@ export default function NotificationSettingsPanel({
         </div>
         <FormError message={readerState.error} />
         {readerState.success && (
-          <p className="text-sm font-semibold text-mint-ink">Saved.</p>
+          <p className="text-sm font-semibold text-success">Saved.</p>
         )}
       </form>
     </div>

@@ -58,7 +58,7 @@ export default async function PostPage({
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full">
       {!isPublished && (
-        <div className="mx-4 md:mx-6 mt-4 rounded-xl px-4 py-2.5 bg-butter/40 text-[#7a4a00] flex items-center justify-between gap-3 flex-wrap">
+        <div className="mx-4 md:mx-6 mt-4 rounded-xl px-4 py-2.5 bg-notice-tint text-notice flex items-center justify-between gap-3 flex-wrap">
           <div>
             <p className="text-sm font-semibold">Preview — not yet published.</p>
             {session.role === "author" && post.scheduledAt && (
