@@ -5,8 +5,8 @@ Ordered; each group is one commit, verified before the next. See [plan.md](plan.
 **Deferred for now (load as you scroll):** A3, A4, A5, B2, B3, C3. Build the rest first, keeping 007's paging below the month list until these land.
 
 ## A. Data: batches and short labels
-- [ ] A1. `lib/format-location.ts` `shortLocationLabel` + unit tests (plan §7)
-- [ ] A2. `lib/timeline.ts`: `TIMELINE_BATCH_SIZE`, `parseTimelineParams` without `page`, `groupByMonth` (Asia/Tokyo) + unit tests
+- [x] A1. `lib/format-location.ts` `shortLocationLabel` + unit tests (plan §7)
+- [x] A2. `lib/timeline.ts`: `TIMELINE_BATCH_SIZE`, `parseTimelineParams` without `page`, `groupByMonth` (Asia/Tokyo) + unit tests
 - [ ] A3. `lib/posts.ts`: `getTimelineBatch` (limit+1, `hasMore`, card data incl. excerpt/short place/media) replacing `getTimelinePosts`
 - [ ] A4. `lib/timeline-batch.ts` validation + unit tests; `lib/actions/timeline.ts` `loadMoreTimeline` with its own `getSession()` check
 - [ ] A5. E2E: load-more action without a session returns no posts

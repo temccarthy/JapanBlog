@@ -91,3 +91,39 @@ export function buildSnippet(body: string, query: string): string | null {
 
   return prefix + strippedChars.slice(windowStart, windowEnd).join("") + suffix;
 }
+
+// Month headings for the home list. Grouped in Japan time so a post
+// published late on the 30th, Tokyo time, sits under the right month even
+// though it's still the 30th (or the previous month) in UTC; the same zone
+// lib/format-date.ts uses, so headings agree with each card's date. Keeps
+// the order of `items` and gives a month that appears in several places
+// (it shouldn't, in a sorted list) one group.
+const monthKeyFormatter = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  timeZone: "Asia/Tokyo",
+});
+const monthLabelFormatter = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "long",
+  timeZone: "Asia/Tokyo",
+});
+
+export type MonthGroup<T> = { key: string; label: string; items: T[] };
+
+export function groupByMonth<T extends { publishedAt: Date | null }>(
+  items: T[],
+): MonthGroup<T>[] {
+  const groups = new Map<string, MonthGroup<T>>();
+  for (const item of items) {
+    if (!item.publishedAt) continue;
+    const key = monthKeyFormatter.format(item.publishedAt); // "2026-10"
+    let group = groups.get(key);
+    if (!group) {
+      group = { key, label: monthLabelFormatter.format(item.publishedAt), items: [] };
+      groups.set(key, group);
+    }
+    group.items.push(item);
+  }
+  return [...groups.values()];
+}
