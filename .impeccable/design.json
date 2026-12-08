@@ -450,9 +450,9 @@
     {
       "name": "Post Photos",
       "kind": "custom",
-      "description": "Media viewer at the first photo's natural shape, height-capped, nothing on top of it; arrows centred and a bottom-right '1 / 8' count pill, no dots. Title, date and places sit below it.",
+      "description": "Media viewer: one fixed box, full content width and half the screen tall (50svh). Photos crop to fill when that cuts at most 15%, otherwise sit whole over a soft colour wash made from themselves. Nothing on top; arrows centred and a bottom-right '1 / 8' count pill, no dots. Title, date and places sit below it.",
       "html": "<div class=\"ds-pphoto\"><span class=\"ds-pphoto-count\">1 / 8</span></div><p class=\"ds-pphoto-date\">Sep 6, 2026</p><h1 class=\"ds-pphoto-title\">Weekend on the Gotō Islands</h1>",
-      "css": ".ds-pphoto{position:relative;aspect-ratio:4/3;max-width:573px;margin:0 auto;border-radius:16px;overflow:hidden;background:linear-gradient(to bottom right,#e6ebf3,#8fa3c2)}.ds-pphoto-count{position:absolute;right:12px;bottom:12px;height:32px;padding:0 10px;border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font:600 .75rem/32px var(--font-zen-kaku,'Zen Kaku Gothic New',sans-serif)}.ds-pphoto-date{font:400 .875rem var(--font-zen-kaku,'Zen Kaku Gothic New',sans-serif);color:var(--color-subtle,#5c5f66);margin:20px 0 8px}.ds-pphoto-title{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);font-weight:600;letter-spacing:-0.03em;font-size:1.75rem;line-height:1.375;color:var(--color-ink,#1f2328);margin:0}"
+      "css": ".ds-pphoto{position:relative;height:50svh;width:100%;border-radius:16px;overflow:hidden;background:linear-gradient(to bottom right,#e6ebf3,#8fa3c2)}.ds-pphoto-count{position:absolute;right:12px;bottom:12px;height:32px;padding:0 10px;border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font:600 .75rem/32px var(--font-zen-kaku,'Zen Kaku Gothic New',sans-serif)}.ds-pphoto-date{font:400 .875rem var(--font-zen-kaku,'Zen Kaku Gothic New',sans-serif);color:var(--color-subtle,#5c5f66);margin:20px 0 8px}.ds-pphoto-title{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);font-weight:600;letter-spacing:-0.03em;font-size:1.75rem;line-height:1.375;color:var(--color-ink,#1f2328);margin:0}"
     },
     {
       "name": "Replies",

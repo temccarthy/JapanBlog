@@ -31,12 +31,6 @@ export default function MediaCarousel({
   ref?: Ref<MediaCarouselHandle>;
 }) {
   const [index, setIndex] = useState(0);
-  // The stage takes the FIRST item's shape and keeps it while the reader
-  // swipes (later photos of another shape fit inside it), so the page
-  // doesn't jump on every swipe. It starts at 4:3 (or 16:9 for a video) to
-  // reserve space, then switches once the first photo reports its real size.
-  const [ratio, setRatio] = useState(media[0]?.type === "video" ? 16 / 9 : 4 / 3);
-  const firstId = media[0]?.id;
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const stageRef = useRef<SwipeableStageHandle>(null);
 
@@ -57,14 +51,12 @@ export default function MediaCarousel({
 
   return (
     <div
-      // Width is capped so height never passes --stage-max-h: that keeps the
-      // title on the first screen of a phone and of a laptop. A narrower
-      // stage is centred.
-      className="group relative mx-auto rounded-2xl overflow-hidden bg-shell [--stage-max-h:23.75rem] lg:[--stage-max-h:26.875rem]"
-      style={{
-        aspectRatio: ratio,
-        width: `min(100%, calc(var(--stage-max-h) * ${ratio}))`,
-      }}
+      // One fixed box for every post: full width and half the visible
+      // screen tall, so every post opens the same way and the title still
+      // shows on the first screen. Each photo or video still crops or sits
+      // over a wash inside it (CropOrWashImage), and the box never changes
+      // size as the reader swipes.
+      className="group relative w-full h-[50svh] rounded-2xl overflow-hidden bg-shell"
     >
       {hasMedia ? (
         <>
@@ -86,11 +78,7 @@ export default function MediaCarousel({
                 // YouTube's own title/logo/controls from ever colliding
                 // with the post title or the carousel dots.
                 const still = (
-                  <div className="relative size-full bg-black flex items-center justify-center">
-                    <div className="relative h-full max-w-full aspect-video">
-                      <VideoStill youtubeId={item.youtubeId} seed={item.id} sizes="100vw" />
-                    </div>
-                  </div>
+                  <VideoStill youtubeId={item.youtubeId} seed={item.id} sizes="100vw" fit="crop-or-wash" />
                 );
                 return i === index ? (
                   <button
@@ -122,10 +110,7 @@ export default function MediaCarousel({
                   src={item.blobUrl}
                   sizes="(max-width: 768px) 100vw, 1152px"
                   priority={i === 0}
-                  fit="contain"
-                  onNaturalSize={
-                    item.id === firstId ? (w, h) => setRatio(w / h) : undefined
-                  }
+                  fit="crop-or-wash"
                 />
               );
               // Only the active slide is a real, focusable control — a

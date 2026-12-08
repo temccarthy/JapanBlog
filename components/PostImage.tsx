@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
+import CropOrWashImage from "@/components/CropOrWashImage";
 
 // unoptimized: photos are already downscaled/compressed client-side before
 // upload (lib/re-encode-photo.ts), so Next's Image Optimizer would just be
@@ -20,7 +21,6 @@ export default function PostImage({
   priority,
   fit = "cover",
   seed,
-  onNaturalSize,
 }: {
   src: string;
   sizes: string;
@@ -29,16 +29,13 @@ export default function PostImage({
   // fetching immediately instead of waiting on an IntersectionObserver
   // tick, which is what Speed Insights' LCP metric penalizes.
   priority?: boolean;
-  // "contain" shows the whole photo over a blurred, darkened copy of itself
-  // (for the carousel, where cropping a portrait to a wide stage loses most
-  // of it). Thumbnails and grid tiles keep the default "cover".
-  fit?: "cover" | "contain";
+  // "crop-or-wash" is for the post's media viewer, a fixed box: it crops
+  // when the photo nearly matches the box and otherwise shows the whole
+  // photo over a wash (CropOrWashImage). Thumbnails and grid tiles keep
+  // the default "cover".
+  fit?: "cover" | "crop-or-wash";
   // Picks the placeholder gradient; defaults to the src.
   seed?: string;
-  // Reports the photo's real pixel size once it has loaded. Photos have no
-  // stored dimensions, so the post page's carousel measures the first one
-  // here to shape its stage (019-post-page-redesign/plan.md §1).
-  onNaturalSize?: (width: number, height: number) => void;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const failed = failedSrc === src;
@@ -49,10 +46,6 @@ export default function PostImage({
   // risk false placeholders on browsers that report a not-yet-loaded lazy
   // image as complete.
   const markFailed = () => setFailedSrc(src);
-  const reportSize = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    const { naturalWidth, naturalHeight } = e.currentTarget;
-    if (naturalWidth > 0 && naturalHeight > 0) onNaturalSize?.(naturalWidth, naturalHeight);
-  };
 
   if (failed) {
     return (
@@ -62,32 +55,9 @@ export default function PostImage({
     );
   }
 
-  if (fit === "contain") {
+  if (fit === "crop-or-wash") {
     return (
-      <>
-        {/* Decorative backdrop. Same URL as the foreground, so the browser
-            fetches it once. Scaled up to hide the blur's soft edges. */}
-        <Image
-          src={src}
-          alt=""
-          fill
-          sizes="64px"
-          className="object-cover scale-110 blur-2xl brightness-50"
-          unoptimized
-          aria-hidden
-        />
-        <Image
-          src={src}
-          alt=""
-          fill
-          sizes={sizes}
-          className="object-contain"
-          unoptimized
-          priority={priority}
-          onLoad={reportSize}
-          onError={markFailed}
-        />
-      </>
+      <CropOrWashImage src={src} sizes={sizes} priority={priority} onError={markFailed} />
     );
   }
   return (
@@ -99,7 +69,6 @@ export default function PostImage({
       className="object-cover"
       unoptimized
       priority={priority}
-      onLoad={reportSize}
       onError={markFailed}
     />
   );

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
 import { PlayIcon } from "@/components/icons";
+import CropOrWashImage from "@/components/CropOrWashImage";
 
 // The one place a video's still is rendered — the proxied thumbnail (never
 // i.ytimg.com directly, see app/api/video-still) plus a play badge, falling
@@ -18,6 +19,7 @@ export default function VideoStill({
   sizes,
   priority,
   loading,
+  fit = "cover",
 }: {
   youtubeId: string;
   seed: string;
@@ -30,6 +32,8 @@ export default function VideoStill({
   // timeline, admin list, editor grid), which only ever show the static
   // badge.
   loading?: boolean;
+  // "crop-or-wash" for the post's media viewer, like PostImage.
+  fit?: "cover" | "crop-or-wash";
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -41,16 +45,25 @@ export default function VideoStill({
 
   return (
     <div className="absolute inset-0">
-      <Image
-        src={`/api/video-still/${youtubeId}`}
-        alt=""
-        fill
-        sizes={sizes}
-        className="object-cover"
-        unoptimized
-        priority={priority}
-        onError={() => setFailed(true)}
-      />
+      {fit === "crop-or-wash" ? (
+        <CropOrWashImage
+          src={`/api/video-still/${youtubeId}`}
+          sizes={sizes}
+          priority={priority}
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <Image
+          src={`/api/video-still/${youtubeId}`}
+          alt=""
+          fill
+          sizes={sizes}
+          className="object-cover"
+          unoptimized
+          priority={priority}
+          onError={() => setFailed(true)}
+        />
+      )}
       <div className="absolute inset-0 flex items-center justify-center">
         <span className="flex items-center justify-center size-12 rounded-full bg-black/50 text-white">
           {loading ? (
