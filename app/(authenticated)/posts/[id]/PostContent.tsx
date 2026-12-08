@@ -194,15 +194,15 @@ export default function PostContent({
             isPublished={isPublished}
           />
 
-          {!isAuthor && (
-            <p className="mt-8 text-center text-sm text-subtle text-balance">
-              Don&apos;t want to miss a post?{" "}
-              <Link href="/subscriptions" className="font-semibold text-brand hover:text-brand-dark">
-                Subscribe
-              </Link>{" "}
-              to get new posts by email.
-            </p>
-          )}
+          {/* Shown to the author too, so the page Tim checks is the page
+              readers get. */}
+          <p className="mt-8 text-center text-sm text-subtle text-balance">
+            Don&apos;t want to miss a post?{" "}
+            <Link href="/subscriptions" className="font-semibold text-brand hover:text-brand-dark">
+              Subscribe
+            </Link>{" "}
+            to get new posts by email.
+          </p>
         </div>
 
         <div className="hidden lg:flex lg:flex-col lg:gap-2 lg:pt-2">
