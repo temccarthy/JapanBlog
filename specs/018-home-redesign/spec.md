@@ -77,6 +77,7 @@ The system must
 - on desktop, show the pages (Home, Galleries, Map, Subscribe, About) as words, then search, the notification bell (author only) and an account button, as icons
 - put Admin (author only) and Log out in the account button's menu, which closes on an outside click or Escape
 - on phones, keep the menu list of pages with Admin (author only) and Log out at the end of it, and add the search button beside the menu button
+- close the phone menu on a tap outside it or Escape, returning focus to the menu button (critique F14; today only the X closes it)
 
 <!-- places -->
 The system must

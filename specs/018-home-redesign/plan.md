@@ -66,7 +66,7 @@ Next's own docs (`node_modules/next/dist/docs/01-app/01-getting-started/07-mutat
 - Links: Home, Galleries, Map, Subscribe, About. Admin leaves the row.
 - Then search, then the bell (author only, unchanged), then an account button (person icon, `aria-label="Account"`) that opens a menu with Admin (author only) and Log out.
 - The menu reuses `OverflowMenu`'s outside-click and Escape behaviour: either OverflowMenu is generalised to accept a custom trigger icon and alignment, or the shared logic moves into a small hook. Pick whichever keeps OverflowMenu's existing callers untouched.
-- Phones: the menu list stays as it is (pages, then Admin, then Log out), and the search button sits left of the menu button.
+- Phones: the menu list stays as it is (pages, then Admin, then Log out), and the search button sits left of the menu button. The open menu gets the same outside-pointerdown and Escape handlers (shared with the account menu), and focus returns to the menu button on close (F14).
 - Measured in the mockup: author mode at 1024px leaves about 300px free (66px with today's items plus a search field).
 
 ## 7. Short place labels

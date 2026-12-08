@@ -55,7 +55,8 @@ These are shared with the gallery page.
   - The default submit label becomes "Post reply".
   - A form opened from a reply shows "Replying to {name}" above the fields, from a new `replyingToName` prop that Comments passes (F6).
   - The top-level form gets the heading "Write a reply".
-- Reader-facing wording on these pages changes from "comment" to "reply". This covers empty and error text in Comments and CommentForm, and the delete confirm stays author-only wording. The admin, the notification bell and emails keep "comment" (out of scope).
+- Reader-facing wording on these pages changes from "comment" to "reply" in the UI (headings, labels, buttons, aria-labels). The delete confirm stays author-only wording. The admin, the notification bell and emails keep "comment" (out of scope).
+- `lib/actions/comments.ts` messages, as approved by Tim: "You must be signed in to comment." becomes "You've been signed out. Enter the password again to reply."; "This post isn't available for comments." becomes "This post isn't up anymore, so you can't reply to it." (it fires when the post is missing or unpublished; there is no "close replies" feature). The deleted-parent and rate-limit messages stay word for word. Update any e2e assertion that matches the old text.
 
 ## 5. Page titles
 

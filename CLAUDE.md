@@ -129,7 +129,8 @@ doing first.
   is the shipped v1; later-numbered specs (`002-replies` through
   `008-post-locations`) are proposed/future scope, not necessarily built yet
   — check whether app code for a feature actually exists before assuming a
-  spec has landed.
+  spec has landed. **A visual redesign is in progress** (impeccable, branch
+  `design/impeccable`): read `specs/redesign-handoff.md` before any UI work.
 - **UI system**: `components/Button.tsx` (variant/size props, no external
   variant library — `cva`/`clsx` aren't dependencies), `lib/cn.ts` for
   conditional classes (use it instead of a bare `.join(" ")`, which leaves

@@ -75,6 +75,12 @@ The system must
 The system must
 - set each post's and gallery's browser title to "{title} · Tim goes to Japan"
 
+<!-- reply messages (wording approved by Tim, Dec 2026) -->
+The system must
+- say "You've been signed out. Enter the password again to reply." when a reply is sent without a session
+- say "This post isn't up anymore, so you can't reply to it." when the post was unpublished or deleted while the reader was replying
+- keep the existing "Can't reply to that comment — it may have been deleted." and rate-limit messages exactly as they are
+
 ## 6. Non-Functional Requirements
 <!-- Qualities: performance, simplicity, durability, accessibility. -->
 See [constitution.md](../constitution.md). Specific to this spec:
