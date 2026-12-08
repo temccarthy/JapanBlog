@@ -47,6 +47,8 @@ Items are plain serializable data, since the list is a client component: what `P
   - `done` with at least one item: the 終 seal (§4).
 - A visually hidden `aria-live="polite"` region: "Loaded 20 more posts", the failure message, or the end caption when the last batch arrives.
 - **Back-navigation restore.** Before a card link navigates, save `{ key: kind+sort+q, count, scrollY }` to `sessionStorage`. On mount, if the key matches and `count` is more than the first batch, load the rest in one call (`offset` = first batch length, `limit` = the difference, capped at 200), render, then restore `scrollY`. Wrapped in try/catch; no storage, or a mismatched key, starts at the top. If the scroll restore proves flaky, fall back to restoring only the count (the reader lands near their card), and record that here.
+  - *As built:* the scroll restore is exact (same card, same scrollY, at phone and desktop sizes), so the fallback wasn't needed. The saved place is used once and removed. To keep a fresh visit (a nav link to Home after opening a card) at the top, the list restores only after a browser "back": the Navigation API's `navigate` event with type `traverse` marks it. `popstate` can't be used, because Next renders the page it goes back to before `popstate` fires, and Next's own `replace` navigation lands just before the list mounts, so only a `push` clears the mark. Where the Navigation API is missing, any return to the same view restores, as first planned.
+  - *As built:* loads run in a `useTransition`, as Next's docs call a Server Action from an effect, so "Loading…" is the transition's `isPending` rather than a status of its own. Focus moves to the first new card after "Load more" or "Try again", and also when tabbing to the link started the load before it was pressed.
 
 ## 4. The 終 seal
 
@@ -55,7 +57,7 @@ Items are plain serializable data, since the list is a client component: what `P
 - A `<button type="button">` with `aria-label` set to the caption: a 36px square box with 6px corners, 1.5px `brand` border, 終 in `font-display` 600 at 22px in `brand`. 44px tap target (padding around the box). Centred, with about 48px above it.
 - Caption by view: posts newest first "That's the first post."; posts oldest first "You're all caught up."; search results "That's every match."; galleries "That's every gallery." Passed in from the page, which knows the view.
 - On press: a stamp press (scale down to about 0.88 and back, roughly 200ms, ease-out) via a CSS class toggled on press and removed on `animationend`, and the caption (Label size, `subtle`) appears under the seal and stays. Pressing again replays the stamp only. Under `prefers-reduced-motion: reduce` there's no animation; the caption still appears.
-- The caption element is ordinary text (not live). The list's live region already announced it when the last batch loaded.
+- The caption element is ordinary text (not live). The list's live region already announced it when the last batch loaded. *As built:* its line is held (hidden) from the start, so pressing the seal at the very bottom of a phone screen doesn't grow the page and push the caption out of view.
 
 ## 5. Pages
 
@@ -65,12 +67,12 @@ Items are plain serializable data, since the list is a client component: what `P
 
 ## 6. Test data
 
-The mock seed (`scripts/seed-e2e-mock.ts`) has fewer than 20 posts, so a batch boundary is never reached. Add an opt-in `--many` flag that also inserts about 45 short text-only filler posts (and about 25 filler galleries) dated through 2026, so both lists span three batches. Without the flag, the seed is unchanged.
+The mock seed (`scripts/seed-e2e-mock.ts`) has fewer than 20 posts, so a batch boundary is never reached. Add an opt-in `--many` flag that also inserts 45 short text-only filler posts and 40 filler galleries dated through 2026, so both lists span three batches (59 posts, 44 galleries with the mock content; 25 galleries, as first planned, only reached two). Without the flag, the seed is unchanged.
 
 ## 7. Tests (targeted, per the constitution)
 
 - Unit (Vitest): `loadTimelineBatch` validation (bad kind and sort, negative, fractional and huge offset, limit bounds, overlong and blank q); `parseTimelineParams` without `page`.
-- E2E (security-critical): calling the load-more action without a session returns no items. Adjust any existing checks that relied on pagination markup; the full suite must pass.
+- E2E (security-critical): calling the load-more action without a session returns no items. *As built:* over HTTP, proxy.ts always turns an unauthenticated call away first. Even posted to the ungated /login, Next forwards the action to the page that uses it, through the proxy. So the E2E test replays a reader's real load-more request with no session to both / and /login and checks no posts come back, and a unit test (tests/unit/timeline-action.test.ts) covers the action's own session check. Adjust any existing checks that relied on pagination markup; the full suite must pass.
 - Manual, via `scripts/run-e2e-dev.sh` with `--many` seeded, at phone 390×664 and desktop 1280×720:
   - scroll to the end on home (both orders), search and galleries
   - each caption

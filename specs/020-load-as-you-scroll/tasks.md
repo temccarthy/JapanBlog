@@ -19,7 +19,7 @@ Ordered; each group is one commit, verified before the next. See [plan.md](plan.
 - [x] C3. Delete `components/Pagination.tsx`; adjust e2e checks that relied on it; full e2e suite green
 
 ## D. Verify and document
-- [ ] D1. `scripts/seed-e2e-mock.ts` `--many` filler
-- [ ] D2. Manual pass (plan §7) at phone and desktop sizes; detector 0 findings
-- [ ] D3. DESIGN.md, 007 note, README specs list
-- [ ] D4. Minor version bump with the shipping commit
+- [x] D1. `scripts/seed-e2e-mock.ts` `--many` filler
+- [x] D2. Manual pass (plan §7) at phone and desktop sizes; detector 0 findings
+- [x] D3. DESIGN.md, 007 note, README specs list
+- [x] D4. Minor version bump with the shipping commit

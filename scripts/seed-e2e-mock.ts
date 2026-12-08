@@ -4,7 +4,12 @@
 // something closer to real use than the E2E suite's bare fixtures.
 //
 // Run from the repo root, against the same DB scripts/run-e2e-dev.sh uses:
-//   npx tsx scripts/seed-e2e-mock.ts
+//   npx tsx scripts/seed-e2e-mock.ts [--many]
+//
+// --many also inserts short text-only filler posts and galleries spread
+// through 2026, so the home and galleries lists run to three batches and
+// loading as you scroll (specs/020-load-as-you-scroll) can be clicked
+// through. Without it the seed is unchanged.
 //
 // Resets the E2E DB first (the same resetDb() the Playwright suite's
 // global setup runs), so it's safe to re-run — and it has to be re-run
@@ -696,6 +701,43 @@ async function insertComments(postId: string, publishedAt: Date, specs: CommentS
   }
 }
 
+const FILLER_POSTS = 45;
+const FILLER_GALLERIES = 40;
+const FILLER_PLACES = ["Sasebo", "Hirado", "Isahaya", "Omura", "Shimabara", "Unzen", "Saikai", "Goto"];
+const FILLER_THINGS = ["market morning", "rainy walk", "school festival", "bus to town", "harbour at dusk", "new noodle place", "hill shrine", "cleaning day", "ferry notes"];
+
+// Evenly spread from early January to the start of December 2026, newest
+// last, at midday Japan time so each sits plainly inside its month.
+function fillerDates(count: number): Date[] {
+  const start = Date.UTC(2026, 0, 6, 3);
+  const end = Date.UTC(2026, 11, 2, 3);
+  return Array.from({ length: count }, (_, i) => new Date(start + ((end - start) * i) / (count - 1)));
+}
+
+async function insertFiller() {
+  const rows = [
+    ...fillerDates(FILLER_POSTS).map((publishedAt, i) => ({
+      kind: "post" as const,
+      title: `${FILLER_PLACES[i % FILLER_PLACES.length]}: ${FILLER_THINGS[i % FILLER_THINGS.length]}`,
+      body: `Filler post ${i + 1} of ${FILLER_POSTS}, for scrolling through a long list.`,
+      publishedAt,
+    })),
+    ...fillerDates(FILLER_GALLERIES).map((publishedAt, i) => ({
+      kind: "gallery" as const,
+      title: `Snapshots from ${FILLER_PLACES[i % FILLER_PLACES.length]} ${i + 1}`,
+      body: "",
+      publishedAt,
+    })),
+  ].map((row) => ({
+    ...row,
+    createdAt: row.publishedAt,
+    updatedAt: row.publishedAt,
+    notifiedAt: row.publishedAt,
+  }));
+  await testDb.insert(schema.posts).values(rows);
+  console.log(`\n--many: ${FILLER_POSTS} filler posts and ${FILLER_GALLERIES} filler galleries`);
+}
+
 async function main() {
   await resetDb();
 
@@ -763,6 +805,8 @@ async function main() {
 
     console.log(`${spec.kind.padEnd(7)} ${post.id}  ${spec.publishedAt ? "published" : "draft    "}  ${spec.title}`);
   }
+
+  if (process.argv.includes("--many")) await insertFiller();
 
   console.log(`\n${PHOTOS.length} placeholder photos written to public/e2e-mock/`);
 }

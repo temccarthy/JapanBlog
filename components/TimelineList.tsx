@@ -39,21 +39,31 @@ const MAX_RESTORE = 200; // the action's own limit cap
 type SavedPlace = { key: string; count: number; scrollY: number };
 
 // Back-navigation restore: the list remembers its place when a card is
-// opened, and puts it back only when the reader comes back with the
-// browser's back button. A popstate records the URL it landed on; a list
-// that mounts at that same URL is a "back", anything else (a nav link, a
-// fresh visit) starts at the top. Module scope so it outlives the list's
-// own unmount while the reader is on the post.
-let poppedTo: string | null = null;
-if (typeof window !== "undefined") {
-  window.addEventListener("popstate", () => {
-    poppedTo = window.location.href;
-  });
-}
+// opened, and puts it back when the reader comes back with the browser's
+// back button, not when they open the list afresh (a nav link to Home lands
+// at the top). Telling the two apart needs the Navigation API: its
+// "traverse" event fires before Next renders the page it goes back to,
+// while popstate arrives only after the list has mounted. Where the API is
+// missing, any return to the same view restores (plan.md §3), once. Module
+// scope so it outlives the list's own unmount while the reader is on the
+// post.
+type NavigateEvent = Event & { navigationType: string; destination: { url: string } };
+const navigationApi =
+  typeof window === "undefined"
+    ? undefined
+    : (window as unknown as { navigation?: EventTarget }).navigation;
+let traversedTo: string | null = null;
+navigationApi?.addEventListener("navigate", (event) => {
+  const { navigationType, destination } = event as NavigateEvent;
+  // Next replaces the entry it lands on as part of going back, just before
+  // the list mounts, so only a push (a new visit) clears it.
+  if (navigationType === "traverse") traversedTo = destination.url;
+  else if (navigationType === "push") traversedTo = null;
+});
 
 function readSavedPlace(key: string): SavedPlace | null {
-  const cameBack = poppedTo === window.location.href;
-  poppedTo = null;
+  const cameBack = navigationApi ? traversedTo === window.location.href : true;
+  traversedTo = null;
   if (!cameBack) return null;
   try {
     // One use only: a later back from somewhere the list didn't record (the
@@ -95,6 +105,7 @@ export default function TimelineList({
   const inFlight = useRef(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const loadMoreButtonRef = useRef<HTMLButtonElement>(null);
   // After pressing "Load more" or "Try again", focus moves to the first new
   // card, so a keyboard reader carries on where the list grew.
   const focusAfterLoad = useRef<string | null>(null);
@@ -146,10 +157,15 @@ export default function TimelineList({
   );
 
   const loadMore = useCallback(
-    ({ fromButton = false }: { fromButton?: boolean } = {}) =>
+    ({ fromButton = false }: { fromButton?: boolean } = {}) => {
+      // Tabbing to the link scrolls it into view, which can start the load
+      // before it's pressed; the link then gives way to "Loading…", so its
+      // focus moves on to the new cards either way.
+      const hadFocus = fromButton || document.activeElement === loadMoreButtonRef.current;
       runLoad(itemsRef.current.length, undefined, (fresh) => {
-        if (fromButton) focusAfterLoad.current = fresh[0]?.id ?? null;
-      }),
+        if (hadFocus) focusAfterLoad.current = fresh[0]?.id ?? null;
+      });
+    },
     [runLoad],
   );
 
@@ -270,6 +286,7 @@ export default function TimelineList({
       {status === "idle" && !isPending && (
         <p className="mt-8 text-center">
           <button
+            ref={loadMoreButtonRef}
             type="button"
             onClick={() => loadMore({ fromButton: true })}
             className="text-sm font-semibold text-brand hover:underline"

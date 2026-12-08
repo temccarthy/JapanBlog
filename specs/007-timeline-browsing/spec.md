@@ -1,6 +1,6 @@
 # Spec: Timeline Browsing — Sorting, Search, Paging
 
-> **Superseded in part (Dec 2026):** [018-home-redesign](../018-home-redesign/spec.md) moves the search box into the top bar and moves the sort switch beside the "Earlier posts" heading. Paging stays as specified here until [020-load-as-you-scroll](../020-load-as-you-scroll/spec.md) replaces it.
+> **Superseded in part (Dec 2026):** [018-home-redesign](../018-home-redesign/spec.md) moves the search box into the top bar and moves the sort switch beside the "Earlier posts" heading. Paging is replaced by [020-load-as-you-scroll](../020-load-as-you-scroll/spec.md) (v1.28.0): there are no page numbers, and an old `?page=` link opens at the start of the list.
 
 ## 1. Overview
 <!-- What is this thing, who is it for, why does it exist. No tech talk. -->

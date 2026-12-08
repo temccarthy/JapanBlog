@@ -38,7 +38,10 @@ export default function EndSeal({ caption }: { caption: string }) {
           終
         </span>
       </button>
-      {captionShown && <p className="mt-2 text-sm text-subtle">{caption}</p>}
+      {/* Its line is held from the start (hidden, which also keeps it from
+          screen readers until shown), so pressing the seal at the very
+          bottom of the page doesn't grow the page under the reader's thumb. */}
+      <p className={cn("mt-2 text-sm text-subtle", !captionShown && "invisible")}>{caption}</p>
     </div>
   );
 }
