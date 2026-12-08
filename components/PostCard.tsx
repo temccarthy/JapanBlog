@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { formatDate } from "@/lib/format-date";
 import { shortLocationLabel } from "@/lib/format-location";
-import { excerptFromMarkdown } from "@/lib/email-excerpt";
 import PostImage from "@/components/PostImage";
 import VideoStill from "@/components/VideoStill";
 import SearchSnippet from "@/components/SearchSnippet";
 import { MapPinIcon } from "@/components/icons";
 import type { MediaItem } from "@/lib/media";
 
-// One post in the month list (specs/018 spec §5): a small photo (omitted
-// for a text-only post), date and short place, the title (two lines at
-// most), and one line of the opening, or the match excerpt when searching.
-// No media-count badge: a list card is a pointer, not a gallery.
+// One post in the month list: a small photo (omitted for a text-only
+// post), then the title on one line (so a long title never makes the card
+// taller), the date, and the short place on its own full-width line. A
+// search result adds the match excerpt. No opening lines and no
+// media-count badge: a list card is a pointer, not a preview.
 export default function PostCard({
   post,
   media,
@@ -21,7 +21,6 @@ export default function PostCard({
   post: {
     id: string;
     title: string;
-    body: string;
     publishedAt: Date | null;
     searchSnippet?: string;
   };
@@ -31,12 +30,11 @@ export default function PostCard({
 }) {
   const place = placeLabel ? shortLocationLabel(placeLabel) : "";
   const showSnippet = Boolean(post.searchSnippet && query);
-  const excerpt = showSnippet ? "" : excerptFromMarkdown(post.body, 140);
 
   return (
     <Link
       href={`/posts/${post.id}`}
-      className="flex gap-3 items-start bg-surface border border-line rounded-2xl p-2.5 transition-colors hover:bg-hover"
+      className="flex h-full gap-3 items-start bg-surface border border-line rounded-2xl p-2.5 transition-colors hover:bg-hover"
     >
       {media && (
         <div className="relative size-[60px] shrink-0 rounded-xl overflow-hidden">
@@ -48,24 +46,20 @@ export default function PostCard({
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1 text-sm text-subtle min-w-0">
-          {post.publishedAt && (
-            <span className="shrink-0">{formatDate(post.publishedAt)}</span>
-          )}
-          {place && (
-            <>
-              <MapPinIcon className="size-3.5 shrink-0 ml-1" />
-              <span className="truncate">{place}</span>
-            </>
-          )}
-        </p>
-        <p className="font-display font-semibold text-lg leading-snug line-clamp-2 text-pretty">
+        <p className="font-display font-semibold text-lg leading-snug truncate">
           {post.title}
         </p>
-        {showSnippet ? (
+        {post.publishedAt && (
+          <p className="text-sm text-subtle">{formatDate(post.publishedAt)}</p>
+        )}
+        {place && (
+          <p className="flex items-center gap-1 text-sm text-subtle min-w-0">
+            <MapPinIcon className="size-3.5 shrink-0" />
+            <span className="truncate">{place}</span>
+          </p>
+        )}
+        {showSnippet && (
           <SearchSnippet snippet={post.searchSnippet!} query={query!} />
-        ) : (
-          excerpt && <p className="text-sm text-subtle truncate">{excerpt}</p>
         )}
       </div>
     </Link>
