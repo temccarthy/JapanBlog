@@ -9,7 +9,7 @@ Technical plan for [spec.md](spec.md). Task-level steps are in [tasks.md](tasks.
 - Drop the `overlay` prop and its bottom gradient. PostContent is the only caller that passes one.
 - Replace the fixed `heightClass` (`h-64 md:h-96`) with an aspect-driven stage:
   - The stage's `aspect-ratio` starts at 4/3 (reserved space) and switches to the first item's real ratio once its image fires `onLoad` (`naturalWidth / naturalHeight`). For a video first item it stays 16/9.
-  - The width is capped with `min(100%, maxHeight * ratio)`, where maxHeight is 28.75rem on phones and 26.875rem from `lg` (460px and 430px, as mocked). That keeps the title on the first screen.
+  - The width is capped with `min(100%, maxHeight * ratio)`, where maxHeight is 23.75rem on phones and 26.875rem from `lg` (380px and 430px; phones were mocked at 460px, lowered to 380px on 2026-12-08 so a three-line title under a portrait photo stays on a 390 × 664 screen). That keeps the title on the first screen.
   - The stage keeps the first item's shape as the reader swipes. Later photos of a different shape fit inside it (as `fit="contain"` does today) rather than resizing the stage on every swipe, which would jump the page.
 - Remove the dots row. The existing "1 / N" count badge, bottom right, becomes the only position indicator.
 - Arrows stay vertically centred. There's no longer anything else in that band, so the arrow/dot collision (critique F8) is gone, and so is the uncapped dot row (F28).

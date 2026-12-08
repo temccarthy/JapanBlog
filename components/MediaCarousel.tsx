@@ -60,7 +60,7 @@ export default function MediaCarousel({
       // Width is capped so height never passes --stage-max-h: that keeps the
       // title on the first screen of a phone and of a laptop. A narrower
       // stage is centred.
-      className="group relative mx-auto rounded-2xl overflow-hidden bg-shell [--stage-max-h:28.75rem] lg:[--stage-max-h:26.875rem]"
+      className="group relative mx-auto rounded-2xl overflow-hidden bg-shell [--stage-max-h:23.75rem] lg:[--stage-max-h:26.875rem]"
       style={{
         aspectRatio: ratio,
         width: `min(100%, calc(var(--stage-max-h) * ${ratio}))`,
