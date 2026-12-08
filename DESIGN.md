@@ -245,7 +245,7 @@ Friendly and chunky: a bold label in a full pill.
 - **Focus:** the border turns indigo; the browser's default focus outline is removed.
 
 ### Navigation
-A sticky white bar with a bottom border: torii mark and "Tim goes to Japan" in the Mincho title face (1.25rem) on the left, the torii in hanada; nav links in 0.875rem bold Slate text, turning blue when active, with a Frost Hover pill on hover. Below 1024px the links move into a drop-down with icons and an overlay shadow.
+A sticky white bar with a bottom border: torii mark and "Tim goes to Japan" in the Mincho title face (1.25rem) on the left, the torii in hanada. On the right the pages (Home, Galleries, Map, Subscribe, About) are words in 0.875rem bold Slate text, turning blue when active, with a Frost Hover pill on hover. After them come the tools, as icons: search, the notification bell (author only) and an account button. Search opens a rounded field in a row under the bar, which stays open while a search is active and carries a clear button; the account button opens a small menu with Admin (author only) and Log out. Below 1024px the pages move into a drop-down with icons and an overlay shadow, with the search icon beside the menu button and Admin and Log out at the end of the list; the drop-down closes on an outside tap or Escape.
 
 ### Photo Hero (signature)
 The featured post: a full-bleed photo clipped to 16px corners, a black gradient rising from the bottom (70% to 10% to clear), and white date, location and Display title over it. A media-count badge sits in the corner. Posts without a photo get one of four palette-drawn placeholder gradients, picked from the post ID.

@@ -22,9 +22,9 @@ Ordered; each group is one commit, verified before the next. See [plan.md](plan.
 - [ ] C3. Adjust existing e2e checks that relied on pagination markup; full e2e suite green
 
 ## D. Top bar
-- [ ] D1. Search button + search row in SiteNav (phones + desktop), context-aware target, open when `q` present, clear button
-- [ ] D2. Desktop: Admin out of the link row; account menu (Admin, Log out) reusing OverflowMenu behaviour; phone menu unchanged
-- [ ] D3. Mobile menu: search button beside the hamburger; closes on outside tap and Escape, focus back to the button (F14)
+- [x] D1. Search button + search row in SiteNav (phones + desktop), context-aware target, open when `q` present, clear button
+- [x] D2. Desktop: Admin out of the link row; account menu (Admin, Log out) reusing OverflowMenu behaviour; phone menu unchanged
+- [x] D3. Mobile menu: search button beside the hamburger; closes on outside tap and Escape, focus back to the button (F14)
 
 ## E. Verify and document
 - [ ] E1. Screenshots phone 390×664 / desktop 1280×720 / 150% text; keyboard pass; back-nav restore; detector 0 findings
