@@ -28,5 +28,5 @@ Ordered; each group is one commit, verified before the next. See [plan.md](plan.
 
 ## E. Verify and document
 - [ ] E1. Screenshots phone 390×664 / desktop 1280×720 / 150% text; keyboard pass; back-nav restore; detector 0 findings
-- [ ] E2. 007 spec supersession note, README specs list, DESIGN.md Layout/Components
+- [x] E2. 007 spec supersession note, README specs list, DESIGN.md Layout/Components
 - [ ] E3. Minor version bump with the final shipping commit

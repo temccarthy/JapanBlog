@@ -1,5 +1,7 @@
 # Spec: Timeline Browsing — Sorting, Search, Paging
 
+> **Superseded in part (Dec 2026):** [018-home-redesign](../018-home-redesign/spec.md) moves the search box into the top bar and moves the sort switch beside the "Earlier posts" heading. Paging stays as specified here until 018's load-as-you-scroll is built, which will replace it.
+
 ## 1. Overview
 <!-- What is this thing, who is it for, why does it exist. No tech talk. -->
 As the timeline grows past a handful of posts, readers need more than a single newest-first list to find what they're looking for. This spec adds sorting, keyword search, and paging to the timeline. It knowingly reverses the "no search/filtering" [Non-Goal in 001](../001-japan-blog-mvp/spec.md) — that made sense for a near-empty v1 timeline, less sense once there's a real backlog of posts. Tag- or location-based filtering is explicitly deferred to a later spec (see Non-Goals).
