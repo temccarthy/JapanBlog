@@ -1,0 +1,18 @@
+# Tasks: Post Page Redesign
+
+Ordered; each group is one commit, verified before the next. See [plan.md](plan.md).
+
+## A. Photos and heading
+- [ ] A1. MediaCarousel: drop `overlay`, aspect-driven stage from the first item's natural ratio (4/3 reserved), height caps, remove dots
+- [ ] A2. PostContent: title under the photo; phone header row (date + Share, title, all places); delete the "Multiple locations" dropdown; mobile mini map after the body
+
+## B. Ending and replies
+- [ ] B1. Ending order: body → mobile map → torii sign-off → replies → Older/Newer → subscribe (AdjacentPosts passed as its own prop)
+- [ ] B2. Comments: "Replies (N)", no privacy line, no cards, spacing + thread rail for nesting, torii instead of "Author", 28px SVG +/− with "Collapse/Expand reply"
+- [ ] B3. CommentForm: sr-only labels, "Your name" / "Write a reply…", "Post reply", "Write a reply" heading, "Replying to {name}"
+- [ ] B4. Update e2e locators for the new wording; full e2e suite green
+
+## C. Titles, verification, docs
+- [ ] C1. generateMetadata on post and gallery pages (shared cached loader, same visibility rule) + e2e: draft title never in a reader's document.title
+- [ ] C2. Screenshots (phone/laptop, landscape/portrait/panorama first photo, 150% text), keyboard pass, detector 0 findings
+- [ ] C3. DESIGN.md Components + sidecar; minor version bump with the final shipping commit
