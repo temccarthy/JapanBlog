@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buttonClasses } from "@/components/Button";
+import { cn } from "@/lib/cn";
 
 // "Newest first / Oldest first" for a list heading. Plain links carrying the
 // current search, so it works without JS and a view stays shareable
@@ -21,19 +21,23 @@ export default function SortSwitch({
     return query ? `${basePath}?${query}` : basePath;
   }
 
+  // A grey track with the chosen order on a white chip: neutral, so it
+  // never competes with the lead post's blue "Read the post" button above
+  // it (chosen by Tim from the prototype on 2026-12-08).
   return (
-    <nav aria-label="Sort order" className="flex gap-1.5 shrink-0">
+    <nav aria-label="Sort order" className="flex shrink-0 rounded-full bg-hover p-1">
       {(["new", "old"] as const).map((value) => (
         <Link
           key={value}
           href={hrefFor(value)}
           aria-current={sort === value ? "true" : undefined}
-          className={buttonClasses({
-            size: "sm",
-            variant: sort === value ? "primary" : "ghost",
-          })}
+          aria-label={value === "new" ? "Newest first" : "Oldest first"}
+          className={cn(
+            "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
+            sort === value ? "bg-surface text-ink shadow-sm" : "text-subtle hover:text-ink",
+          )}
         >
-          {value === "new" ? "Newest first" : "Oldest first"}
+          {value === "new" ? "Newest" : "Oldest"}
         </Link>
       ))}
     </nav>
