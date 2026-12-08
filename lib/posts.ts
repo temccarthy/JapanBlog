@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { photos, postLocations, postMedia, posts, videos } from "@/lib/db/schema";
@@ -9,13 +10,15 @@ import { photoDisplayUrls, type MediaItem, type PhotoDisplay } from "@/lib/media
 export { parseTimelineParams, TIMELINE_PAGE_SIZE } from "@/lib/timeline";
 export type { TimelineParams, TimelineSort } from "@/lib/timeline";
 
-export async function getPostOrNotFound(id: string) {
+// cache(): generateMetadata and the page both call this for the same id in
+// one request, so it should hit the database once.
+export const getPostOrNotFound = cache(async (id: string) => {
   const [post] = await db.select().from(posts).where(eq(posts.id, id));
   if (!post) {
     notFound();
   }
   return post;
-}
+});
 
 // Backs LocationPicker's "use a previous location" shortcut — lets the
 // author reuse a place they've already pinned exactly, instead of

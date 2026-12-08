@@ -20,6 +20,16 @@ test.describe("T051: unpublished post visibility", () => {
 
     await page.goto(`/posts/${post.id}`);
     await expectNotFoundPage(page);
+    // 019: the tab title must not leak the draft's title either.
+    expect(await page.title()).not.toContain("T051 unpublished post");
+  });
+
+  test("a published post's tab title carries its own title", async ({ page }) => {
+    await resetDb();
+    const post = await createTestPost({ title: "T051 published post", published: true });
+
+    await loginAs(page, READER_PASSWORD, `/posts/${post.id}`);
+    await expect(page).toHaveTitle("T051 published post · Tim goes to Japan");
   });
 
   test("renders as a preview for the author", async ({ page }) => {

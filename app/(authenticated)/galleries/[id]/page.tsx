@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { contentMetadata } from "@/lib/content-title";
 import { formatDate } from "@/lib/format-date";
 import { getSession } from "@/lib/session";
 import { getPostMedia, getPostOrNotFound } from "@/lib/posts";
@@ -9,6 +11,14 @@ import Button from "@/components/Button";
 import ScheduledLabel from "@/components/ScheduledLabel";
 import SanitizedMarkdown from "@/lib/sanitize";
 import GalleryContent from "./GalleryContent";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  return contentMetadata((await params).id, "gallery");
+}
 
 export default async function GalleryPage({
   params,
