@@ -2,7 +2,7 @@
 
 Read this first if you're picking up the site redesign in a new session. It records where the redesign stands, every decision Tim made and why, how Tim likes to work on design, the tooling, and what's left. The specs it points to hold the implementation detail.
 
-Last updated: 2026-12-08, at commit after `38ae016` on branch `design/impeccable` (not pushed; Tim pushes).
+Last updated: 2026-12-08, at commit after `9deed45` on branch `design/impeccable` (not pushed; Tim pushes).
 
 ## 1. Where things stand
 
@@ -11,20 +11,20 @@ Last updated: 2026-12-08, at commit after `38ae016` on branch `design/impeccable
 | 0 | Install impeccable, write PRODUCT.md, record the "before" look in DESIGN.md | Done |
 | 1 | Typography | **Shipped** (v1.23.0, refined v1.24.1) |
 | 2 | Colour | **Shipped** (v1.24.0) |
-| 3 | Home page + top bar | **Specced, approved, not built**: [018-home-redesign](018-home-redesign/spec.md) |
-| 4 | Post page + replies | **Specced, approved, not built**: [019-post-page-redesign](019-post-page-redesign/spec.md) |
+| 3 | Home page + top bar | **Shipped** (v1.25.0–1.25.1, heading tweak v1.26.5): [018-home-redesign](018-home-redesign/spec.md), load-as-you-scroll still deferred |
+| 4 | Post page + replies | **Shipped** (v1.26.0–1.26.6): [019-post-page-redesign](019-post-page-redesign/spec.md) |
 | 5 | Wording (clarify) | Login/subscribe messages **shipped** (v1.24.2); reply messages are in 019 |
 | 6 | Phones and touch (adapt) | Everything left is folded into 018 (F14) and 019 |
-| 7 | Polish, then a second critique | Not started; runs after 018 and 019 are built |
+| 7 | Polish, then a second critique | **Next.** Not started |
 
-Version is 1.24.2. The baseline critique scored **25/36** (Acceptable), with 33 findings. The detector went from 28 findings to 0 after steps 1 and 2.
+Version is 1.26.6. The baseline critique scored **25/36** (Acceptable), with 33 findings. The detector went from 28 findings to 0 after steps 1 and 2.
 
 ## 2. What to do next, in order
 
-1. **Build 018's visual tasks.** Skip the deferred load-as-you-scroll tasks (A3, A4, A5, B2, B3, C3; see the tasks.md header). Keep 007's paging under the month list until those land. Tim approved the spec on 2026-12-08 and explicitly wants infinite scroll kept in the spec but **not implemented now**.
-2. **Build 019** (post page). Approved on 2026-12-08.
-3. **Step 7:** `/impeccable polish`, then `/impeccable critique` on the home page and a post page. Compare against the saved baseline in `.impeccable/critique/` (it's gitignored, so on another machine the baseline is only the 25/36 score above).
-4. Then the backlog in §7.
+018 and 019 are built (2026-12-08). Decisions made after the build: the home list is headed "Posts" in every view (no "Earlier posts" or "Search results"); the empty state reads "No replies yet."; the phone photo cap is 380px, not the mocked 460px, chosen from real screenshots (https://claude.ai/artifact/PJKqx4yxyso9WfRtjeka1f); the phone menu returns focus to its button on Escape only, which Tim accepted.
+
+1. **Step 7:** `/impeccable polish`, then `/impeccable critique` on the home page and a post page. Compare against the saved baseline in `.impeccable/critique/` (it's gitignored, so on another machine the baseline is only the 25/36 score above).
+2. Then the backlog in §7.
 
 Work rules that apply to every build step (from CLAUDE.md, restated because they bit during this work):
 - One logical change per commit, committed automatically once verified. Bump `package.json` for shipping changes (patch for tweaks, minor for features). `package-lock.json` gets only its two top version lines edited by hand: `npm install --package-lock-only` rewrites unrelated lines.
