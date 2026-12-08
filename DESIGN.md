@@ -135,7 +135,7 @@ The globals.css comments mark this palette as "placeholder values, swapped for f
 - White bordered cards (16px corners) on a pale blue-grey canvas
 - Pill buttons; 12px-cornered inputs, thumbnails and banners
 - Flat surfaces; shadows only on overlays and floating controls
-- Photos as full-bleed heroes with a dark bottom gradient and white text
+- A lead post with its photo above or beside the title (never under it), then month-grouped cards
 
 ## Colors
 
@@ -176,9 +176,9 @@ The globals.css comments mark this palette as "placeholder values, swapped for f
 **Character:** Calm, modern Japan. A Japanese-designed mincho (serif) for every title and heading gives the site a quiet, printed-letter voice; a Japanese gothic carries the reading and the interface. Both include Japanese glyphs, so place names like 長崎 sit in the same faces as the English around them. Chosen by Tim from a side-by-side proof, Dec 2026.
 
 ### Hierarchy
-- **Display** (600, 1.75rem on phones to 2.25rem from 768px, 1.375): post, gallery and featured-post titles, with `text-balance`.
+- **Display** (600, 1.75rem on phones to 2.25rem from 768px, 1.375): post, gallery and lead-post titles, with `text-balance`.
 - **Headline** (600): page titles. In-post Markdown h1/h2/h3 are 1.4em/1.25em/1.1em of the 1.0625rem body, so the post title always outranks them.
-- **Title** (600, 1.125rem, 1.375): timeline and gallery card titles and Older/Newer cards; wraps to 2 lines (`line-clamp-2`, `text-pretty`), never single-line truncated. The nav wordmark is the title face at 1.25rem.
+- **Title** (600, 1.125rem, 1.375): post and gallery card titles and Older/Newer cards; wraps to 2 lines (`line-clamp-2`, `text-pretty`), never single-line truncated. The nav wordmark is the title face at 1.25rem.
 - **Body** (400, 1.0625rem, 1.75): post bodies and comment bodies alike (`text-body` utility). The post column is 35rem (about 75 characters in this face) and centred; the body, Older/Newer cards and comments all share its edges. `text-wrap: pretty` on paragraphs.
 - **Label** (500–700, 0.875rem): dates, places, form labels, nav links, comment meta and Reply.
 - **Caption** (700, 0.75rem): badges and pills. Nothing reader-facing goes below 0.75rem.
@@ -192,7 +192,7 @@ The globals.css comments mark this palette as "placeholder values, swapped for f
 
 A single centred container (72rem max) with 16px side gutters on mobile and 24px from 768px up. Pages breathe vertically (24px, or 40px on desktop). Reading surfaces narrow to between 42rem and 48rem.
 
-The timeline is one featured post (a full-width photo hero, 224px tall on mobile and 320px on desktop, or a text card when there's no photo), followed by a list of horizontal cards: 68px square thumbnail, title, date and location. The list is one column, then two columns from 1024px, with a 12px gap.
+The home page opens with the newest post as a lead: a 3:2 photo with the date and short place, title, opening lines and a "Read the post" button beside it (photo about 57% wide, text on the right) from 1024px, stacked on phones. A post with no photo shows its text only. Below, an "Earlier posts" heading with a Newest first / Oldest first switch, then the rest grouped under month headings (title face, Slate, 1.125rem). Month cards run one column, then two from 1024px, in reading order with a 12px gap. Search results are a flat list without the lead or month headings.
 
 Navigation collapses to a hamburger below 1024px. Breakpoints are Tailwind's defaults (md 768px, lg 1024px). Body text is a fixed 17px.
 
@@ -202,7 +202,6 @@ Flat by default. Depth comes from tonal layering: white cards on Paper, separate
 
 ### Shadow Vocabulary
 - **Overlay** (`shadow-md` / `shadow-lg`): the mobile nav drop-down, popovers and menus, the floating new-post button.
-- **Photo text** (`drop-shadow(0 1px 2px rgba(0,0,0,.8)) drop-shadow(0 2px 8px rgba(0,0,0,.6))`): keeps white titles readable over photos.
 - **Active tab underline** (`inset 0 -3px 0 var(--color-brand)`): a 3px blue bar under the selected tab.
 
 ### Named Rules
@@ -212,7 +211,7 @@ Flat by default. Depth comes from tonal layering: white cards on Paper, separate
 
 Soft and rounded throughout, with no sharp corners anywhere:
 - fully round (9999px): buttons and pills, the most common radius
-- 16px: cards and the hero
+- 16px: cards and the lead photo
 - 12px: inputs, thumbnails and banners
 - 8px: nav items and small controls
 
@@ -237,7 +236,7 @@ Friendly and chunky: a bold label in a full pill.
 - **Background:** white on Paper.
 - **Shadow Strategy:** none (see Elevation & Depth).
 - **Border:** 1px Rule.
-- **Internal Padding:** 8px for timeline list cards, 20–28px for text cards.
+- **Internal Padding:** 10px for post list cards, 20–28px for text cards.
 - **Hover:** fill shifts to Hover; the whole card is the link.
 
 ### Inputs / Fields
@@ -247,14 +246,17 @@ Friendly and chunky: a bold label in a full pill.
 ### Navigation
 A sticky white bar with a bottom border: torii mark and "Tim goes to Japan" in the Mincho title face (1.25rem) on the left, the torii in hanada. On the right the pages (Home, Galleries, Map, Subscribe, About) are words in 0.875rem bold Slate text, turning blue when active, with a Frost Hover pill on hover. After them come the tools, as icons: search, the notification bell (author only) and an account button. Search opens a rounded field in a row under the bar, which stays open while a search is active and carries a clear button; the account button opens a small menu with Admin (author only) and Log out. Below 1024px the pages move into a drop-down with icons and an overlay shadow, with the search icon beside the menu button and Admin and Log out at the end of the list; the drop-down closes on an outside tap or Escape.
 
-### Photo Hero (signature)
-The featured post: a full-bleed photo clipped to 16px corners, a black gradient rising from the bottom (70% to 10% to clear), and white date, location and Display title over it. A media-count badge sits in the corner. Posts without a photo get one of four palette-drawn placeholder gradients, picked from the post ID.
+### Lead Post (signature)
+The newest post: a 3:2 photo clipped to 16px corners, then a slate dateline (date and short place), the Display title in ink, three lines of its opening in Slate and a small primary "Read the post" button. The title never sits on the photo, so there is no gradient or text shadow. A post without a photo shows its text only, with no placeholder.
+
+### Post Card
+A whole-card link in the month list: a 60px square thumbnail (omitted for a post with no media), a Slate dateline with the short place, the title in the Mincho title face (two lines at most), and one line of the opening, or the search match excerpt when searching. No media-count badge.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** treat everything in this file as the "before" picture: compare new work against it, but don't extend it.
-- **Do** keep what works structurally: familiar navigation, generous touch targets, the photo-led hero, flat surfaces, and motion that respects reduced-motion.
+- **Do** keep what works structurally: familiar navigation, generous touch targets, the photo-led lead post, flat surfaces, and motion that respects reduced-motion.
 - **Do** keep text readable at large OS text sizes (PRODUCT.md accessibility commitment).
 - **Do** keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); it's the one part of this baseline Tim has chosen to keep. It is set in hanada (#3a6ea5).
 

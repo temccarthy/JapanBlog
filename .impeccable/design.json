@@ -323,7 +323,7 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Post, gallery and featured-post titles (Shippori Mincho)."
+        "purpose": "Post, gallery and lead-post titles (Shippori Mincho)."
       },
       "headline": {
         "displayName": "Headline",
@@ -433,19 +433,19 @@
       "css": ".ds-chip{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:inline-block;font-size:.75rem;font-weight:700;padding:4px 12px;border-radius:9999px}.ds-chip-published{background:var(--color-success-tint,#e1eee4);color:var(--color-success,#2f6b45)}.ds-chip-draft{background:var(--color-draft-tint,#f6e3d6);color:var(--color-draft,#93431f)}"
     },
     {
-      "name": "Timeline Card",
+      "name": "Post Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "Whole-card link: 68px thumbnail, bold title, slate date and place.",
-      "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-thumb\"></div><div class=\"ds-card-text\"><p class=\"ds-card-title\">First week in Nagasaki</p><p class=\"ds-card-meta\">Aug 4, 2026</p><p class=\"ds-card-meta\">Nagasaki, Japan</p></div></a>",
-      "css": ".ds-card{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--color-line,#e2e2de);border-radius:16px;padding:8px;color:var(--color-ink,#1f2328);text-decoration:none;transition:background-color 150ms}.ds-card:hover{background:var(--color-hover,#ececea)}.ds-card:focus-visible{outline:2px solid var(--color-brand,#2b4a78);outline-offset:2px}.ds-card-thumb{width:68px;height:68px;flex-shrink:0;border-radius:12px;background:linear-gradient(to bottom right,#e6ebf3,#8fa3c2)}.ds-card-title{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);letter-spacing:-0.03em;margin:0;font-weight:600;line-height:1.375}.ds-card-meta{margin:0;font-size:.875rem;color:var(--color-subtle,#5c5f66)}"
+      "description": "Whole-card link in the month list: 60px thumbnail (none for a text-only post), slate date and short place, Mincho title (two lines at most) and one line of the opening.",
+      "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-thumb\"></div><div class=\"ds-card-text\"><p class=\"ds-card-meta\">Aug 4, 2026 · Nagasaki</p><p class=\"ds-card-title\">First week in Nagasaki</p><p class=\"ds-card-meta\">I made it! After two days of orientation in Tokyo…</p></div></a>",
+      "css": ".ds-card{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--color-line,#e2e2de);border-radius:16px;padding:10px;color:var(--color-ink,#1f2328);text-decoration:none;transition:background-color 150ms}.ds-card:hover{background:var(--color-hover,#ececea)}.ds-card:focus-visible{outline:2px solid var(--color-brand,#2b4a78);outline-offset:2px}.ds-card-thumb{width:60px;height:60px;flex-shrink:0;border-radius:12px;background:linear-gradient(to bottom right,#e6ebf3,#8fa3c2)}.ds-card-title{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);letter-spacing:-0.03em;margin:0;font-weight:600;line-height:1.375}.ds-card-meta{margin:0;font-size:.875rem;color:var(--color-subtle,#5c5f66)}"
     },
     {
-      "name": "Photo Hero",
+      "name": "Lead Post",
       "kind": "custom",
-      "description": "Featured post: photo clipped to 16px, dark bottom gradient, white display title.",
-      "html": "<a class=\"ds-hero\" href=\"#\"><div class=\"ds-hero-shade\"></div><div class=\"ds-hero-text\"><p class=\"ds-hero-meta\">Aug 4, 2026</p><h1 class=\"ds-hero-title\">First week in Nagasaki</h1></div></a>",
-      "css": ".ds-hero{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);position:relative;display:block;height:320px;border-radius:16px;overflow:hidden;background:linear-gradient(to bottom right,#e1eee4,#9dbca6);text-decoration:none}.ds-hero-shade{position:absolute;inset:0;background:linear-gradient(to top,rgb(0 0 0 / .7),rgb(0 0 0 / .1),transparent);transition:opacity 150ms}.ds-hero:hover .ds-hero-shade{opacity:.8}.ds-hero:focus-visible{outline:2px solid var(--color-brand,#2b4a78);outline-offset:2px}.ds-hero-text{position:absolute;left:0;right:0;bottom:0;padding:28px;color:#fff}.ds-hero-meta{margin:0 0 4px;font-size:.875rem;font-weight:600;opacity:.9}.ds-hero-title{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);letter-spacing:-0.03em;margin:0;font-size:1.875rem;font-weight:600;line-height:1.25;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8)) drop-shadow(0 2px 8px rgba(0,0,0,.6))}"
+      "description": "The newest post: a 3:2 photo clipped to 16px, then slate date and short place, a Display title below or beside the photo (never on it), its opening lines and a Read the post button.",
+      "html": "<article class=\"ds-lead\"><div class=\"ds-lead-photo\"></div><div><p class=\"ds-lead-meta\">Aug 4, 2026 · Nagasaki</p><h2 class=\"ds-lead-title\">First week in Nagasaki</h2><p class=\"ds-lead-excerpt\">I made it! After two days of orientation in Tokyo…</p><a class=\"ds-lead-button\" href=\"#\">Read the post</a></div></article>",
+      "css": ".ds-lead{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:grid;gap:16px;max-width:640px}.ds-lead-photo{aspect-ratio:3/2;border-radius:16px;background:linear-gradient(to bottom right,#e6ebf3,#8fa3c2)}.ds-lead-meta{margin:0;font-size:.875rem;font-weight:600;color:var(--color-subtle,#5c5f66)}.ds-lead-title{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);letter-spacing:-0.03em;margin:4px 0 0;font-size:1.75rem;font-weight:600;line-height:1.375;color:var(--color-ink,#1f2328)}.ds-lead-excerpt{margin:8px 0 0;color:var(--color-subtle,#5c5f66)}.ds-lead-button{display:inline-block;margin-top:16px;padding:8px 16px;border-radius:9999px;background:var(--color-brand,#2b4a78);color:#fff;font-size:.875rem;font-weight:700;text-decoration:none}"
     }
   ],
   "narrative": {
@@ -457,7 +457,7 @@
       "White bordered cards (16px corners) on a pale blue-grey canvas",
       "Pill buttons; 12px-cornered inputs, thumbnails and banners",
       "Flat surfaces; shadows only on overlays and floating controls",
-      "Photos as full-bleed heroes with a dark bottom gradient and white text"
+      "A lead post with its photo above or beside the title (never under it), then month-grouped cards"
     ],
     "rules": [
       {
@@ -498,7 +498,7 @@
     ],
     "dos": [
       "Do treat everything in this file as the \"before\" picture: compare new work against it, but don't extend it.",
-      "Do keep what works structurally: familiar navigation, generous touch targets, the photo-led hero, flat surfaces, and motion that respects reduced-motion.",
+      "Do keep what works structurally: familiar navigation, generous touch targets, the photo-led lead post, flat surfaces, and motion that respects reduced-motion.",
       "Do keep text readable at large OS text sizes (PRODUCT.md accessibility commitment).",
       "Do keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); it's the one part of this baseline Tim has chosen to keep. It is set in hanada (#3a6ea5)."
     ],

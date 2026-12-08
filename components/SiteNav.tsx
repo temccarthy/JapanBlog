@@ -131,12 +131,12 @@ export function TopNav({
         <Link
           href="/"
           onClick={() => setMenuOpen(false)}
-          className="flex items-center gap-2 font-display font-semibold text-xl shrink-0"
+          className="flex items-center gap-2 font-display font-semibold text-xl min-w-0"
         >
-          <TorriIcon className="size-6 text-torii" />
+          <TorriIcon className="size-6 shrink-0 text-torii" />
           <span className="truncate">Tim goes to Japan</span>
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           <nav
             aria-label="Pages"
             className="hidden lg:flex items-center gap-1 text-sm font-bold text-subtle"

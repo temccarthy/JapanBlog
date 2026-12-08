@@ -3,8 +3,10 @@ import Skeleton from "@/components/Skeleton";
 export default function Loading() {
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
-      <Skeleton className="h-9 w-40 mb-5" />
-      <Skeleton className="h-[42px] rounded-full mb-6" />
+      <div className="flex items-center justify-between gap-4 mb-5">
+        <Skeleton className="h-9 w-40" />
+        <Skeleton className="h-9 w-44 rounded-full" />
+      </div>
 
       <ul className="grid grid-cols-2 md:grid-cols-3 gap-3">
         {Array.from({ length: 9 }, (_, i) => (

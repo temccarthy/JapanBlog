@@ -6,19 +6,19 @@ Ordered; each group is one commit, verified before the next. See [plan.md](plan.
 
 ## A. Data: batches and short labels
 - [x] A1. `lib/format-location.ts` `shortLocationLabel` + unit tests (plan §7)
-- [x] A2. `lib/timeline.ts`: `TIMELINE_BATCH_SIZE`, `parseTimelineParams` without `page`, `groupByMonth` (Asia/Tokyo) + unit tests
+- [x] A2. `lib/timeline.ts`: `groupByMonth` (Asia/Tokyo) + unit tests (`TIMELINE_BATCH_SIZE` and dropping `page` from `parseTimelineParams` wait for the deferred paging work)
 - [ ] A3. `lib/posts.ts`: `getTimelineBatch` (limit+1, `hasMore`, card data incl. excerpt/short place/media) replacing `getTimelinePosts`
 - [ ] A4. `lib/timeline-batch.ts` validation + unit tests; `lib/actions/timeline.ts` `loadMoreTimeline` with its own `getSession()` check
 - [ ] A5. E2E: load-more action without a session returns no posts
 
 ## B. List component and cards
-- [ ] B1. `components/PostCard.tsx`, `components/GalleryCard.tsx` (moved from galleries/page.tsx)
+- [x] B1. `components/PostCard.tsx`, `components/GalleryCard.tsx` (moved from galleries/page.tsx)
 - [ ] B2. `components/TimelineList.tsx`: dedupe, month grouping, observer + "Load more posts" button, aria-live, reduced motion
 - [ ] B3. Back-navigation restore via sessionStorage (plan §3), with the documented fallback if flaky
 
 ## C. Pages
-- [ ] C1. Home: `LeadPost`, "Earlier posts" heading + sort switch, month list, search results view; delete Pagination + top-of-page controls
-- [ ] C2. Galleries list: `TimelineList` with gallery cards, no inline search
+- [x] C1. Home: `LeadPost`, "Earlier posts" heading + sort switch, month list, search results view; top-of-page controls deleted (Pagination stays under the list until A3/B2 land)
+- [x] C2. Galleries list: gallery cards from `components/GalleryCard.tsx`, no inline search, Newest/Oldest switch (the `TimelineList` part waits on B2; 007 paging stays)
 - [ ] C3. Adjust existing e2e checks that relied on pagination markup; full e2e suite green
 
 ## D. Top bar
