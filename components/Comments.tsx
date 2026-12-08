@@ -231,7 +231,7 @@ export default function Comments({
       </h2>
 
       {totalCount === 0 && (
-        <p className="text-sm text-subtle mb-4">No comments yet.</p>
+        <p className="text-sm text-subtle mb-4">No replies yet.</p>
       )}
 
       <ul className="flex flex-col gap-6 mb-8">

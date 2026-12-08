@@ -63,7 +63,7 @@ test.describe("comment soft-delete on replies", () => {
 
     await expect(page.getByText("Lonely Author")).not.toBeVisible();
     await expect(page.getByText("[deleted]")).not.toBeVisible();
-    await expect(page.getByText("No comments yet.")).toBeVisible();
+    await expect(page.getByText("No replies yet.")).toBeVisible();
   });
 
   test("a [deleted] comment whose reply is later removed can itself be deleted", async ({
@@ -111,6 +111,6 @@ test.describe("comment soft-delete on replies", () => {
     await page.getByRole("button", { name: "Delete" }).click();
 
     await expect(page.getByText("[deleted]").first()).not.toBeVisible();
-    await expect(page.getByText("No comments yet.")).toBeVisible();
+    await expect(page.getByText("No replies yet.")).toBeVisible();
   });
 });
