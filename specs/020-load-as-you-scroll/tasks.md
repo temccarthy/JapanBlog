@@ -3,9 +3,9 @@
 Ordered; each group is one commit, verified before the next. See [plan.md](plan.md).
 
 ## A. Data
-- [ ] A1. `lib/timeline.ts`: `TIMELINE_BATCH_SIZE`; `parseTimelineParams` drops `page` (update its unit tests)
-- [ ] A2. `lib/posts.ts`: `getTimelineBatch` (limit+1, `hasMore`, serializable card data) replacing `getTimelinePosts`
-- [ ] A3. `lib/timeline-batch.ts` validation + unit tests; `lib/actions/timeline.ts` `loadMoreTimeline` with its own `getSession()` check
+- [x] A1. `lib/timeline.ts`: `TIMELINE_BATCH_SIZE`; `parseTimelineParams` drops `page` (update its unit tests)
+- [x] A2. `lib/posts.ts`: `getTimelineBatch` (limit+1, `hasMore`, serializable card data) replacing `getTimelinePosts`
+- [x] A3. `lib/timeline-batch.ts` validation + unit tests; `lib/actions/timeline.ts` `loadMoreTimeline` with its own `getSession()` check
 - [ ] A4. E2E: load-more action without a session returns no items
 
 ## B. List and seal

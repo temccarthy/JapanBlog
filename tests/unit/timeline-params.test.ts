@@ -14,28 +14,12 @@ describe("parseTimelineParams", () => {
     expect(parseTimelineParams({ sort: "banana" }).sort).toBe("new");
   });
 
-  it("defaults page to 1 when omitted", () => {
-    expect(parseTimelineParams({}).page).toBe(1);
-  });
-
-  it("falls back to page 1 for page=0", () => {
-    expect(parseTimelineParams({ page: "0" }).page).toBe(1);
-  });
-
-  it("falls back to page 1 for a negative page", () => {
-    expect(parseTimelineParams({ page: "-1" }).page).toBe(1);
-  });
-
-  it("falls back to page 1 for a non-numeric page", () => {
-    expect(parseTimelineParams({ page: "abc" }).page).toBe(1);
-  });
-
-  it("falls back to page 1 for a non-integer page", () => {
-    expect(parseTimelineParams({ page: "2.5" }).page).toBe(1);
-  });
-
-  it("accepts a valid page number", () => {
-    expect(parseTimelineParams({ page: "3" }).page).toBe(3);
+  it("ignores an old ?page= link and returns only sort and q", () => {
+    const fromUrl = { sort: "old", q: "kyoto", page: "3" };
+    expect(parseTimelineParams(fromUrl)).toEqual({
+      sort: "old",
+      q: "kyoto",
+    });
   });
 
   it("treats a missing q as no search", () => {

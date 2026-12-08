@@ -1,12 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import {
-  getRepresentativeMediaByPost,
-  getTimelinePosts,
-  parseTimelineParams,
-} from "@/lib/posts";
+import { getTimelineBatch, parseTimelineParams, TIMELINE_BATCH_SIZE } from "@/lib/posts";
 import NewPostButton from "@/components/NewPostButton";
-import Pagination from "@/components/Pagination";
 import GalleryCard from "@/components/GalleryCard";
 import SortSwitch from "@/components/SortSwitch";
 
@@ -18,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function GalleriesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sort?: string; q?: string; page?: string }>;
+  searchParams: Promise<{ sort?: string; q?: string }>;
 }) {
   // Independently re-verifies a session here (not just proxy.ts's guard),
   // same defense-in-depth every role-dependent entry point has.
@@ -29,11 +24,18 @@ export default async function GalleriesPage({
   const isAuthor = session.role === "author";
 
   const parsedParams = parseTimelineParams(await searchParams);
-  const { posts: publishedGalleries, page, totalPages, totalCount } =
-    await getTimelinePosts(parsedParams, "gallery");
-
-  const { mediaByPost: representativeMediaByPost, countByPost: mediaCountByPost } =
-    await getRepresentativeMediaByPost(publishedGalleries.map((gallery) => gallery.id));
+  const firstBatch = await getTimelineBatch({
+    kind: "gallery",
+    sort: parsedParams.sort,
+    q: parsedParams.q,
+    offset: 0,
+    limit: TIMELINE_BATCH_SIZE,
+  });
+  const publishedGalleries = firstBatch.items.map((item) => ({
+    ...item,
+    publishedAt: new Date(item.publishedAt),
+    pinnedAt: item.pinnedAt ? new Date(item.pinnedAt) : null,
+  }));
 
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
@@ -44,7 +46,7 @@ export default async function GalleriesPage({
         <SortSwitch sort={parsedParams.sort} q={parsedParams.q} basePath="/galleries" />
       </div>
 
-      {totalCount === 0 && (
+      {publishedGalleries.length === 0 && (
         <p className="text-subtle">
           {parsedParams.q ? `No galleries match "${parsedParams.q}".` : "No galleries yet."}
         </p>
@@ -56,8 +58,8 @@ export default async function GalleriesPage({
             <li key={gallery.id}>
               <GalleryCard
                 gallery={gallery}
-                media={representativeMediaByPost.get(gallery.id)}
-                mediaCount={mediaCountByPost.get(gallery.id) ?? 0}
+                media={gallery.media ?? undefined}
+                mediaCount={gallery.mediaCount}
                 query={parsedParams.q}
               />
             </li>
@@ -65,13 +67,6 @@ export default async function GalleriesPage({
         </ul>
       )}
 
-      <Pagination
-        page={page}
-        totalPages={totalPages}
-        sort={parsedParams.sort}
-        q={parsedParams.q}
-        basePath="/galleries"
-      />
     </main>
   );
 }

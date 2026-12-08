@@ -3,11 +3,11 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { photos, postLocations, postMedia, posts, videos } from "@/lib/db/schema";
-import { buildSnippet, TIMELINE_PAGE_SIZE, type TimelineParams } from "@/lib/timeline";
+import { buildSnippet, type TimelineSort } from "@/lib/timeline";
 import type { ParsedLocation } from "@/lib/location";
 import { photoDisplayUrls, type MediaItem, type PhotoDisplay } from "@/lib/media";
 
-export { parseTimelineParams, TIMELINE_PAGE_SIZE } from "@/lib/timeline";
+export { parseTimelineParams, TIMELINE_BATCH_SIZE } from "@/lib/timeline";
 export type { TimelineParams, TimelineSort } from "@/lib/timeline";
 
 // cache(): generateMetadata and the page both call this for the same id in
@@ -349,29 +349,48 @@ export async function getPostsWithPhotosForPicker(excludeId?: string) {
   return [...postsById.values()];
 }
 
-export type TimelinePost = typeof posts.$inferSelect & {
+// One card in a list (home, galleries, search), as plain serializable data:
+// the list is a client component, and later batches arrive from a Server
+// Action, so dates travel as ISO strings (specs/020-load-as-you-scroll/
+// plan.md §1). No body: a card never shows it.
+export type TimelineItem = {
+  id: string;
+  title: string;
+  publishedAt: string;
+  pinnedAt: string | null;
   searchSnippet?: string;
+  media: MediaItem | null;
+  mediaCount: number;
+  placeLabel: string | null;
 };
 
-// Owns the query-building for the timeline: filtering (publish state,
-// kind, + optional keyword search over title/body), sorting, and paging,
-// plus the count() needed to clamp an out-of-range `page` and render
-// "Page X of Y". A stale bookmarked page link should still land somewhere
-// useful rather than erroring or rendering empty. Shared by the home
-// timeline (kind: "post") and the galleries list (kind: "gallery",
-// 010-galleries) — same search/sort/paging behavior either way, just
-// scoped to one kind at a time.
-export async function getTimelinePosts(
-  params: TimelineParams,
-  kind: "post" | "gallery" = "post",
-): Promise<{
-  posts: TimelinePost[];
-  page: number;
-  totalPages: number;
-  totalCount: number;
-}> {
-  const { sort, q, page: requestedPage } = params;
+export type TimelineBatchQuery = {
+  kind: "post" | "gallery";
+  sort: TimelineSort;
+  q: string | null;
+  offset: number;
+  limit: number;
+};
 
+// Owns the query-building for the lists: filtering (publish state, kind,
+// + optional keyword search over title/body), sorting, and one batch of
+// rows. Shared by the home timeline (kind: "post") and the galleries list
+// (kind: "gallery", 010-galleries). Fetches limit + 1 rows so `hasMore`
+// comes from the same round trip, with no count(*).
+//
+// `firstBody` is the first row's body, for the home page's lead post (the
+// only place a body is shown); the batch action never passes it on.
+export async function getTimelineBatch({
+  kind,
+  sort,
+  q,
+  offset,
+  limit,
+}: TimelineBatchQuery): Promise<{
+  items: TimelineItem[];
+  hasMore: boolean;
+  firstBody: string | null;
+}> {
   // Escapes LIKE's own wildcard syntax (% and _, plus the backslash that
   // escapes them) so a literal '%' or '_' typed by the searcher matches
   // itself instead of being interpreted as a pattern character.
@@ -385,11 +404,10 @@ export async function getTimelinePosts(
       )
     : and(eq(posts.kind, kind), isNotNull(posts.publishedAt));
 
-  // A secondary sort key (id) makes paging deterministic even when two
-  // posts share the exact same publishedAt — without it, rows tied on
-  // the primary key could land on either side of a page boundary
-  // differently across two separate queries, duplicating or skipping a
-  // post as a reader pages through.
+  // A secondary sort key (id) makes batches deterministic even when two
+  // posts share the exact same publishedAt; without it, rows tied on the
+  // primary key could land on either side of a batch boundary differently
+  // across two separate queries, duplicating or skipping a post.
   // Pinned galleries lead the whole result (014-pinned-galleries/plan.md §2);
   // a post never has a pin, so this is a no-op for the home timeline.
   const orderBy = [
@@ -398,49 +416,49 @@ export async function getTimelinePosts(
     asc(posts.id),
   ];
 
-  const fetchRows = (forPage: number) =>
-    db
-      .select()
-      .from(posts)
-      .where(whereClause)
-      .orderBy(...orderBy)
-      .limit(TIMELINE_PAGE_SIZE)
-      .offset((forPage - 1) * TIMELINE_PAGE_SIZE);
+  const fetched = await db
+    .select({
+      id: posts.id,
+      title: posts.title,
+      body: posts.body,
+      publishedAt: posts.publishedAt,
+      pinnedAt: posts.pinnedAt,
+    })
+    .from(posts)
+    .where(whereClause)
+    .orderBy(...orderBy)
+    .limit(limit + 1)
+    .offset(offset);
 
-  // The count and the requested page's rows don't depend on each other, so
-  // fire both Neon HTTP round trips concurrently instead of back-to-back —
-  // this is on the critical path for every reader's page load (TTFB), not
-  // just an author-only screen. Only when requestedPage overshoots the
-  // real page count (a stale bookmarked link) do we pay a third round trip
-  // to refetch the clamped page — the common case stays at one round trip.
-  const [[{ count: totalCount }], optimisticRows] = await Promise.all([
-    db.select({ count: sql<number>`count(*)` }).from(posts).where(whereClause),
-    fetchRows(requestedPage),
+  const hasMore = fetched.length > limit;
+  const rows = hasMore ? fetched.slice(0, limit) : fetched;
+
+  const ids = rows.map((row) => row.id);
+  const [{ mediaByPost, countByPost }, locationByPost] = await Promise.all([
+    getRepresentativeMediaByPost(ids),
+    // Only post cards show a place.
+    kind === "post" ? getPrimaryLocationsByPost(ids) : new Map<string, ParsedLocation>(),
   ]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(Number(totalCount) / TIMELINE_PAGE_SIZE),
-  );
-  const page = Math.min(requestedPage, totalPages);
+  const items: TimelineItem[] = rows.map((row) => {
+    const item: TimelineItem = {
+      id: row.id,
+      title: row.title,
+      // The where clause guarantees publishedAt is set.
+      publishedAt: row.publishedAt!.toISOString(),
+      pinnedAt: row.pinnedAt?.toISOString() ?? null,
+      media: mediaByPost.get(row.id) ?? null,
+      mediaCount: countByPost.get(row.id) ?? 0,
+      placeLabel: locationByPost.get(row.id)?.locationLabel ?? null,
+    };
+    // Snippets only matter for body-only matches: a title match is already
+    // visible on the card, so there's nothing useful to excerpt.
+    if (q && !row.title.toLowerCase().includes(q.toLowerCase())) {
+      const searchSnippet = buildSnippet(row.body, q);
+      if (searchSnippet) item.searchSnippet = searchSnippet;
+    }
+    return item;
+  });
 
-  const rows = page === requestedPage ? optimisticRows : await fetchRows(page);
-
-  // Snippets only matter for body-only matches — a title match is already
-  // visible on the card, so there's nothing useful to excerpt.
-  const withSnippets: TimelinePost[] = q
-    ? rows.map((post) => {
-        const matchesTitle = post.title.toLowerCase().includes(q.toLowerCase());
-        if (matchesTitle) return post;
-        const searchSnippet = buildSnippet(post.body, q);
-        return searchSnippet ? { ...post, searchSnippet } : post;
-      })
-    : rows;
-
-  return {
-    posts: withSnippets,
-    page,
-    totalPages,
-    totalCount: Number(totalCount),
-  };
+  return { items, hasMore, firstBody: rows[0]?.body ?? null };
 }

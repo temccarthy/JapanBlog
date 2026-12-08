@@ -1,14 +1,8 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import {
-  getPrimaryLocationsByPost,
-  getRepresentativeMediaByPost,
-  getTimelinePosts,
-  parseTimelineParams,
-} from "@/lib/posts";
+import { getTimelineBatch, parseTimelineParams, TIMELINE_BATCH_SIZE } from "@/lib/posts";
 import { groupByMonth } from "@/lib/timeline";
 import NewPostButton from "@/components/NewPostButton";
-import Pagination from "@/components/Pagination";
 import LeadPost from "@/components/LeadPost";
 import PostCard from "@/components/PostCard";
 import SortSwitch from "@/components/SortSwitch";
@@ -21,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function TimelinePage({
   searchParams,
 }: {
-  searchParams: Promise<{ sort?: string; q?: string; page?: string }>;
+  searchParams: Promise<{ sort?: string; q?: string }>;
 }) {
   // Independently re-verifies a session here (not just proxy.ts's guard) —
   // this is the page proxy.ts's own gate exists to protect, so it gets the
@@ -34,20 +28,23 @@ export default async function TimelinePage({
   const isAuthor = session.role === "author";
 
   const parsedParams = parseTimelineParams(await searchParams);
-  const { posts: publishedPosts, page, totalPages, totalCount } =
-    await getTimelinePosts(parsedParams);
-
-  const postIds = publishedPosts.map((post) => post.id);
-  const [{ mediaByPost }, primaryLocationByPost] = await Promise.all([
-    getRepresentativeMediaByPost(postIds),
-    getPrimaryLocationsByPost(postIds),
-  ]);
+  const firstBatch = await getTimelineBatch({
+    kind: "post",
+    sort: parsedParams.sort,
+    q: parsedParams.q,
+    offset: 0,
+    limit: TIMELINE_BATCH_SIZE,
+  });
+  const publishedPosts = firstBatch.items.map((item) => ({
+    ...item,
+    publishedAt: new Date(item.publishedAt),
+  }));
 
   // The newest post leads only in the default view: newest first, no
-  // search, first page. Search results are scanned, not admired, so they
-  // are a flat list; oldest-first and later pages are the month list alone.
+  // search. Search results are scanned, not admired, so they are a flat
+  // list; oldest-first is the month list alone.
   const isSearch = Boolean(parsedParams.q);
-  const hasLead = !isSearch && parsedParams.sort === "new" && page === 1;
+  const hasLead = !isSearch && parsedParams.sort === "new";
   const lead = hasLead ? publishedPosts[0] : undefined;
   const rest = lead ? publishedPosts.slice(1) : publishedPosts;
   const groups = isSearch ? [] : groupByMonth(rest);
@@ -55,8 +52,8 @@ export default async function TimelinePage({
   const card = (post: (typeof publishedPosts)[number]) => (
     <PostCard
       post={post}
-      media={mediaByPost.get(post.id)}
-      placeLabel={primaryLocationByPost.get(post.id)?.locationLabel}
+      media={post.media ?? undefined}
+      placeLabel={post.placeLabel ?? undefined}
       query={parsedParams.q}
     />
   );
@@ -67,7 +64,7 @@ export default async function TimelinePage({
 
       <h1 className="sr-only">Posts</h1>
 
-      {totalCount === 0 && (
+      {publishedPosts.length === 0 && (
         <p className="text-subtle">
           {parsedParams.q ? `No posts match "${parsedParams.q}".` : "No posts yet."}
         </p>
@@ -75,9 +72,9 @@ export default async function TimelinePage({
 
       {lead && (
         <LeadPost
-          post={lead}
-          media={mediaByPost.get(lead.id)}
-          placeLabel={primaryLocationByPost.get(lead.id)?.locationLabel}
+          post={{ ...lead, body: firstBatch.firstBody ?? "" }}
+          media={lead.media ?? undefined}
+          placeLabel={lead.placeLabel ?? undefined}
         />
       )}
 
@@ -114,12 +111,6 @@ export default async function TimelinePage({
         </>
       )}
 
-      <Pagination
-        page={page}
-        totalPages={totalPages}
-        sort={parsedParams.sort}
-        q={parsedParams.q}
-      />
     </main>
   );
 }

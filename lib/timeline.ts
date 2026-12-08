@@ -3,35 +3,29 @@
 // unit-testable without a DATABASE_URL — lib/db/index.ts throws at import
 // time when that env var isn't set, which a plain Vitest run doesn't have.
 
-export const TIMELINE_PAGE_SIZE = 20;
+// How many items one batch of the home, galleries and search lists holds
+// (specs/020-load-as-you-scroll/plan.md §1).
+export const TIMELINE_BATCH_SIZE = 20;
 
 export type TimelineSort = "new" | "old";
 
 export type TimelineParams = {
   sort: TimelineSort;
   q: string | null;
-  page: number;
 };
 
-// Deliberately separated from getTimelinePosts (which needs the DB to
-// clamp `page` against the real result count) — this half has real edge
-// cases of its own (malformed sort/page values, whitespace-only search)
-// worth unit-testing in isolation. A stale bookmarked or hand-edited URL
-// should always resolve to *something* sane, never a broken query.
-export function parseTimelineParams(raw: {
-  sort?: string;
-  q?: string;
-  page?: string;
-}): TimelineParams {
+// The view a list page shows, read from its URL. There's no page number any
+// more (020 loads as you scroll): an old `?page=` link from 007 is simply
+// ignored and opens at the start of the list. A stale bookmarked or
+// hand-edited URL should always resolve to *something* sane, never a broken
+// query.
+export function parseTimelineParams(raw: { sort?: string; q?: string }): TimelineParams {
   const sort: TimelineSort = raw.sort === "old" ? "old" : "new";
 
   const trimmedQ = raw.q?.trim() ?? "";
   const q = trimmedQ.length > 0 ? trimmedQ : null;
 
-  const parsedPage = Number(raw.page);
-  const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-
-  return { sort, q, page };
+  return { sort, q };
 }
 
 const SNIPPET_WINDOW = 50;
