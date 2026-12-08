@@ -134,7 +134,7 @@ export default function PostContent({
           )}
         </aside>
 
-        <div className="max-w-[35rem] w-full mx-auto">
+        <div className="max-w-[35rem] lg:max-w-none w-full mx-auto">
           {/* Below lg only: date on the left, Share (and Edit) on the right. */}
           <div className="lg:hidden mb-2 flex items-center justify-between gap-2">
             {publishedAtLabel ? (

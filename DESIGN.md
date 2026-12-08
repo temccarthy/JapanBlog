@@ -179,7 +179,7 @@ The globals.css comments mark this palette as "placeholder values, swapped for f
 - **Display** (600, 1.75rem on phones to 2.25rem from 768px, 1.375): post, gallery and lead-post titles, with `text-balance`.
 - **Headline** (600): page titles. In-post Markdown h1/h2/h3 are 1.4em/1.25em/1.1em of the 1.0625rem body, so the post title always outranks them.
 - **Title** (600, 1.125rem, 1.375): post and gallery card titles and Older/Newer cards; wraps to 2 lines (`line-clamp-2`, `text-pretty`), never single-line truncated. The nav wordmark is the title face at 1.25rem.
-- **Body** (400, 1.0625rem, 1.75): post bodies and comment bodies alike (`text-body` utility). The post column is 35rem (about 75 characters in this face) and centred; the body, Older/Newer cards and comments all share its edges. `text-wrap: pretty` on paragraphs.
+- **Body** (400, 1.0625rem, 1.75): post bodies and comment bodies alike (`text-body` utility). The post column fills the middle column from 1024px (42rem at most, about 85 characters a line in this face), so it lines up with the full-width media viewer above it; below 1024px it is 35rem and centred. The body, Older/Newer cards and comments all share its edges. `text-wrap: pretty` on paragraphs.
 - **Label** (500–700, 0.875rem): dates, places, form labels, nav links, comment meta and Reply.
 - **Caption** (700, 0.75rem): badges and pills. Nothing reader-facing goes below 0.75rem.
 
