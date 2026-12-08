@@ -240,7 +240,7 @@ Friendly and chunky: a bold label in a full pill.
 - **Hover:** fill shifts to Hover; the whole card is the link.
 
 ### Inputs / Fields
-- **Style:** white, a 2px Rule border, 12px corners, 8px × 16px padding, a label above in 0.875rem semibold.
+- **Style:** white, a 2px Rule border, 12px corners, 8px × 16px padding, a label above in 0.875rem semibold. The reply form is the exception: its labels are visually hidden and a placeholder carries the prompt.
 - **Focus:** the border turns indigo; the browser's default focus outline is removed.
 
 ### Navigation
@@ -251,6 +251,15 @@ The newest post: a 3:2 photo clipped to 16px corners, then a slate dateline (dat
 
 ### Post Card
 A whole-card link in the month list: a 60px square thumbnail (omitted for a post with no media), a Slate dateline with the short place, the title in the Mincho title face (two lines at most), and one line of the opening, or the search match excerpt when searching. No media-count badge.
+
+### Post Photos
+The post page opens with its media viewer, sized to the first photo's natural shape (4:3 until it loads, 16:9 for a video) and clipped to 16px corners. Its width is capped so its height never passes 28.75rem on phones or 26.875rem from 1024px, which keeps the title on the first screen. Later photos of another shape fit inside that stage. Nothing is printed on the photos: no title, no gradient. The only chrome is the previous/next arrows, centred vertically, and a dark pill at the bottom right with the position ("1 / 8") and a zoom icon. There are no dots.
+
+### Post Heading and Sign-off
+Under the photos: the date with the Share button beside it on phones (the date and Share sit in the right column from 1024px), then the title in the Display face, then every place by name as wrapping pin links. The small map follows the body on phones and sits in the left column from 1024px. The post ends with a quiet sign-off: a 1px Rule line either side of the torii in hanada. Replies, the reply form, Older/Newer and the subscribe line follow in that order.
+
+### Replies
+Plain text on the page, no card per reply, with 24px between top-level replies. Replies to a reply are indented behind a 2px Rule thread line on an unrounded container (a rail, not a card stripe). Tim's replies carry the hanada torii beside his name instead of a label. Every reply has a 28px square collapse button (a 16px drawn minus or plus, named "Collapse reply" or "Expand reply"). "Reply" is a text button with a 36px hit area. The reply form has a "Write a reply" heading, visually hidden labels with the placeholders "Your name" and "Write a reply…", and a "Post reply" button; opened from a reply it says who it answers ("Replying to Dad").
 
 ## Do's and Don'ts
 

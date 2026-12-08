@@ -14,5 +14,5 @@ Ordered; each group is one commit, verified before the next. See [plan.md](plan.
 
 ## C. Titles, verification, docs
 - [x] C1. generateMetadata on post and gallery pages (shared cached loader, same visibility rule) + e2e: draft title never in a reader's document.title
-- [ ] C2. Screenshots (phone/laptop, landscape/portrait/panorama first photo, 150% text), keyboard pass, detector 0 findings
-- [ ] C3. DESIGN.md Components + sidecar; minor version bump with the final shipping commit
+- [x] C2. Screenshots (phone/laptop, landscape/portrait/panorama first photo, 150% text), keyboard pass, detector 0 findings
+- [x] C3. DESIGN.md Components + sidecar; minor version bump with the final shipping commit

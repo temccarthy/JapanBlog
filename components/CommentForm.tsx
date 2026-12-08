@@ -118,7 +118,7 @@ export default function CommentForm({
           maxLength={80}
           placeholder="Your name"
           defaultValue={isAuthor ? "Tim" : undefined}
-          className="rounded-xl border-2 border-line px-4 py-2 outline-none focus:border-brand"
+          className="rounded-xl border-2 border-line bg-surface px-4 py-2 outline-none focus:border-brand"
         />
       </label>
       <label className="flex flex-col gap-1">
@@ -130,7 +130,7 @@ export default function CommentForm({
           maxLength={2000}
           rows={3}
           autoFocus={autoFocus && isAuthor}
-          className="rounded-xl border-2 border-line px-4 py-2 outline-none focus:border-brand resize-y"
+          className="rounded-xl border-2 border-line bg-surface px-4 py-2 outline-none focus:border-brand resize-y"
         />
       </label>
       <FormError message={state.error} />
