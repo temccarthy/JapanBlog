@@ -8,6 +8,7 @@ import { groupComments, type Comment } from "@/lib/group-comments";
 import CommentForm from "@/components/CommentForm";
 import { smoothScrollToCommentHash } from "@/lib/smooth-scroll";
 import UnreadCommentTracker from "@/components/UnreadCommentTracker";
+import { MinusIcon, PlusIcon, TorriIcon } from "@/components/icons";
 
 function CommentRow({
   comment,
@@ -46,25 +47,33 @@ function CommentRow({
       // Offsets the anchor scroll target so the sticky top header (h-14ish,
       // see SiteNav.tsx) doesn't cover the top of the comment when the bell
       // dropdown (or any #comment-{id} link) scrolls it into view.
-      className="scroll-mt-20 rounded-xl bg-brand-tint/40 p-4"
+      className="scroll-mt-20"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 mb-1">
         <div className="flex items-center gap-1.5 min-w-0">
           <button
             type="button"
             onClick={onToggleCollapsed}
-            aria-label={isCollapsed ? "Expand comment" : "Collapse comment"}
+            aria-label={isCollapsed ? "Expand reply" : "Collapse reply"}
             aria-expanded={!isCollapsed}
-            className="shrink-0 size-4 flex items-center justify-center rounded border border-line text-xs font-bold leading-none text-subtle hover:text-body hover:border-subtle transition-colors"
+            className="shrink-0 size-7 flex items-center justify-center rounded-lg border border-line text-subtle hover:text-body hover:border-subtle transition-colors"
           >
-            {isCollapsed ? "+" : "−"}
+            {isCollapsed ? (
+              <PlusIcon className="size-4" />
+            ) : (
+              <MinusIcon className="size-4" />
+            )}
           </button>
           <p className="font-bold truncate">
             {isDeleted ? "[deleted]" : comment.authorName}
           </p>
           {!isDeleted && comment.byAuthor && (
-            <span className="shrink-0 text-xs font-bold text-brand bg-brand-tint rounded-full px-2 py-0.5">
-              Author
+            <span
+              role="img"
+              aria-label="Tim (author)"
+              className="shrink-0 flex"
+            >
+              <TorriIcon className="size-4 text-torii" />
             </span>
           )}
           {isCollapsed && !!replyCount && (
@@ -104,7 +113,9 @@ function CommentRow({
             <form
               action={deleteComment.bind(null, comment.id, postId)}
               onSubmit={(e) => {
-                if (!window.confirm("Delete this comment? This can't be undone.")) {
+                if (
+                  !window.confirm("Delete this comment? This can't be undone.")
+                ) {
                   e.preventDefault();
                 }
               }}
@@ -128,7 +139,7 @@ function CommentRow({
             <button
               type="button"
               onClick={onReply}
-              className="mt-2 text-sm font-bold text-brand hover:text-brand-dark transition-colors"
+              className="-ml-1 px-1 min-h-9 inline-flex items-center text-sm font-bold text-brand hover:text-brand-dark transition-colors"
             >
               Reply
             </button>
@@ -191,7 +202,9 @@ export default function Comments({
       comments
         .filter(
           (c) =>
-            c.readAt === null && !c.byAuthor && !suppressedFromAutoRead.has(c.id),
+            c.readAt === null &&
+            !c.byAuthor &&
+            !suppressedFromAutoRead.has(c.id),
         )
         .map((c) => c.id),
     [comments, suppressedFromAutoRead],
@@ -211,20 +224,17 @@ export default function Comments({
   }
 
   return (
-    <section className="mt-10 border-t border-line pt-6">
+    <section className="mt-10">
       {isAuthor && <UnreadCommentTracker unreadIds={unreadIds} />}
-      <h2 className="text-lg font-extrabold mb-1">
-        {totalCount === 0 ? "Comments" : `Comments (${totalCount})`}
+      <h2 className="text-xl font-bold mb-4">
+        {totalCount === 0 ? "Replies" : `Replies (${totalCount})`}
       </h2>
-      <p className="text-xs text-subtle mb-4">
-        Anyone with the password can see comments.
-      </p>
 
       {totalCount === 0 && (
         <p className="text-sm text-subtle mb-4">No comments yet.</p>
       )}
 
-      <ul className="flex flex-col gap-4 mb-6">
+      <ul className="flex flex-col gap-6 mb-8">
         {grouped.map((comment) => {
           const isCollapsed = collapsedIds.has(comment.id);
           return (
@@ -241,60 +251,85 @@ export default function Comments({
                 }
                 onMarkedUnread={() => suppressFromAutoRead(comment.id)}
               />
-              {!isCollapsed && replyingToId === comment.id && (
-                <div className="mt-2 ml-4 md:ml-8">
-                  <CommentForm
-                    postId={postId}
-                    parentId={comment.id}
-                    autoFocus
-                    submitLabel="Post reply"
-                    onPosted={() => setReplyingToId(null)}
-                    onCancel={() => setReplyingToId(null)}
-                    isAuthor={isAuthor}
-                  />
-                </div>
-              )}
-              {!isCollapsed && comment.replies.length > 0 && (
-                <ul className="mt-3 ml-4 md:ml-8 flex flex-col gap-3">
-                  {comment.replies.map((reply) => {
-                    const isReplyCollapsed = collapsedIds.has(reply.id);
-                    return (
-                      <li key={reply.id}>
-                        <CommentRow
-                          comment={reply}
-                          postId={postId}
-                          isAuthor={isAuthor}
-                          isCollapsed={isReplyCollapsed}
-                          onToggleCollapsed={() => toggleCollapsed(reply.id)}
-                          onReply={
-                            isPublished ? () => setReplyingToId(reply.id) : undefined
-                          }
-                          onMarkedUnread={() => suppressFromAutoRead(reply.id)}
-                        />
-                        {!isReplyCollapsed && replyingToId === reply.id && (
-                          <div className="mt-2 ml-4 md:ml-8">
-                            <CommentForm
-                              postId={postId}
-                              parentId={reply.id}
-                              autoFocus
-                              submitLabel="Post reply"
-                              onPosted={() => setReplyingToId(null)}
-                              onCancel={() => setReplyingToId(null)}
-                              isAuthor={isAuthor}
-                            />
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+              {/* One thin thread line down the left of the form and the replies
+                  together: a rail on an unrounded container, not a stripe on a
+                  card. */}
+              {!isCollapsed &&
+                (replyingToId === comment.id || comment.replies.length > 0) && (
+                  <div className="mt-3 ml-3 pl-4 border-l-2 border-line flex flex-col gap-5">
+                    {replyingToId === comment.id && (
+                      <CommentForm
+                        postId={postId}
+                        parentId={comment.id}
+                        replyingToName={
+                          comment.deletedAt ? undefined : comment.authorName
+                        }
+                        autoFocus
+                        onPosted={() => setReplyingToId(null)}
+                        onCancel={() => setReplyingToId(null)}
+                        isAuthor={isAuthor}
+                      />
+                    )}
+                    {comment.replies.length > 0 && (
+                      <ul className="flex flex-col gap-5">
+                        {comment.replies.map((reply) => {
+                          const isReplyCollapsed = collapsedIds.has(reply.id);
+                          return (
+                            <li key={reply.id}>
+                              <CommentRow
+                                comment={reply}
+                                postId={postId}
+                                isAuthor={isAuthor}
+                                isCollapsed={isReplyCollapsed}
+                                onToggleCollapsed={() =>
+                                  toggleCollapsed(reply.id)
+                                }
+                                onReply={
+                                  isPublished
+                                    ? () => setReplyingToId(reply.id)
+                                    : undefined
+                                }
+                                onMarkedUnread={() =>
+                                  suppressFromAutoRead(reply.id)
+                                }
+                              />
+                              {!isReplyCollapsed &&
+                                replyingToId === reply.id && (
+                                  <div className="mt-2">
+                                    <CommentForm
+                                      postId={postId}
+                                      parentId={reply.id}
+                                      replyingToName={
+                                        reply.deletedAt
+                                          ? undefined
+                                          : reply.authorName
+                                      }
+                                      autoFocus
+                                      onPosted={() => setReplyingToId(null)}
+                                      onCancel={() => setReplyingToId(null)}
+                                      isAuthor={isAuthor}
+                                    />
+                                  </div>
+                                )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                )}
             </li>
           );
         })}
       </ul>
 
-      {isPublished && <CommentForm postId={postId} isAuthor={isAuthor} />}
+      {isPublished && (
+        <CommentForm
+          postId={postId}
+          isAuthor={isAuthor}
+          heading="Write a reply"
+        />
+      )}
     </section>
   );
 }

@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { contentMetadata } from "@/lib/content-title";
 import { formatDate } from "@/lib/format-date";
 import { getSession } from "@/lib/session";
 import {
@@ -15,6 +17,14 @@ import ScheduledLabel from "@/components/ScheduledLabel";
 import SanitizedMarkdown from "@/lib/sanitize";
 import AdjacentPosts from "@/components/AdjacentPosts";
 import PostContent from "./PostContent";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  return contentMetadata((await params).id, "post");
+}
 
 export default async function PostPage({
   params,
@@ -91,9 +101,9 @@ export default async function PostPage({
         isAuthor={session.role === "author"}
         isPublished={isPublished}
         comments={postComments}
+        adjacentPosts={<AdjacentPosts older={adjacent.older} newer={adjacent.newer} />}
       >
         <SanitizedMarkdown body={post.body} media={postMedia} />
-        <AdjacentPosts older={adjacent.older} newer={adjacent.newer} />
       </PostContent>
     </main>
   );

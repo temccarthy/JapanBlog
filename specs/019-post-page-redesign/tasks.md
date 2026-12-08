@@ -7,10 +7,10 @@ Ordered; each group is one commit, verified before the next. See [plan.md](plan.
 - [x] A2. PostContent: title under the photo; phone header row (date + Share, title, all places); delete the "Multiple locations" dropdown; mobile mini map after the body
 
 ## B. Ending and replies
-- [ ] B1. Ending order: body → mobile map → torii sign-off → replies → Older/Newer → subscribe (AdjacentPosts passed as its own prop)
-- [ ] B2. Comments: "Replies (N)", no privacy line, no cards, spacing + thread rail for nesting, torii instead of "Author", 28px SVG +/− with "Collapse/Expand reply"
-- [ ] B3. CommentForm: sr-only labels, "Your name" / "Write a reply…", "Post reply", "Write a reply" heading, "Replying to {name}"; the two approved message changes in lib/actions/comments.ts (plan §4)
-- [ ] B4. Update e2e locators for the new wording; full e2e suite green
+- [x] B1. Ending order: body → mobile map → torii sign-off → replies → Older/Newer → subscribe (AdjacentPosts passed as its own prop)
+- [x] B2. Comments: "Replies (N)", no privacy line, no cards, spacing + thread rail for nesting, torii instead of "Author", 28px SVG +/− with "Collapse/Expand reply"
+- [x] B3. CommentForm: sr-only labels, "Your name" / "Write a reply…", "Post reply", "Write a reply" heading, "Replying to {name}"; the two approved message changes in lib/actions/comments.ts (plan §4)
+- [x] B4. Update e2e locators for the new wording; full e2e suite green
 
 ## C. Titles, verification, docs
 - [ ] C1. generateMetadata on post and gallery pages (shared cached loader, same visibility rule) + e2e: draft title never in a reader's document.title

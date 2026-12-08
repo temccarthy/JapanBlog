@@ -47,7 +47,7 @@ export async function createComment(
 ): Promise<CommentFormState> {
   const session = await getSession();
   if (!session.role) {
-    return { error: "You must be signed in to comment." };
+    return { error: "You've been signed out. Enter the password again to reply." };
   }
 
   // Checked before any other work — matches 001-japan-blog-mvp/plan.md §3's
@@ -121,7 +121,7 @@ export async function createComment(
     .from(posts)
     .where(eq(posts.id, postId));
   if (!post || post.publishedAt === null) {
-    return { error: "This post isn't available for comments." };
+    return { error: "This post isn't up anymore, so you can't reply to it." };
   }
   const contentUrlPath = post.kind === "gallery" ? "galleries" : "posts";
 

@@ -9,6 +9,7 @@ import type { MediaItem } from "@/lib/media";
 import { buttonClasses } from "@/components/Button";
 import { MapPinIcon, PencilIcon } from "@/components/icons";
 import Comments from "@/components/Comments";
+import SignOff from "@/components/SignOff";
 import type { Comment } from "@/lib/group-comments";
 import type { ParsedLocation } from "@/lib/location";
 import ShareButton from "./ShareButton";
@@ -60,6 +61,7 @@ export default function PostContent({
   isAuthor,
   isPublished,
   comments,
+  adjacentPosts,
   children,
 }: {
   media: MediaItem[];
@@ -75,6 +77,9 @@ export default function PostContent({
   isAuthor: boolean;
   isPublished: boolean;
   comments: Comment[];
+  // Older/Newer. Passed separately from the body so it can sit after the
+  // replies rather than before them.
+  adjacentPosts: ReactNode;
   children: ReactNode;
 }) {
   const carouselRef = useRef<MediaCarouselHandle>(null);
@@ -174,12 +179,16 @@ export default function PostContent({
             </Link>
           )}
 
+          <SignOff className="mt-10" />
+
           <Comments
             postId={postId}
             comments={comments}
             isAuthor={isAuthor}
             isPublished={isPublished}
           />
+
+          {adjacentPosts}
 
           {!isAuthor && (
             <p className="mt-8 text-center text-sm text-subtle text-balance">

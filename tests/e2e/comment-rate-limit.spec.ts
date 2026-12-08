@@ -20,19 +20,19 @@ test.describe("comment rate limiting", () => {
 
     const commentForm = page
       .locator("form")
-      .filter({ has: page.getByRole("button", { name: "Post comment" }) });
+      .filter({ has: page.getByRole("button", { name: "Post reply" }) });
 
     for (let i = 0; i < COMMENT_RATE_LIMIT_MAX_ATTEMPTS; i++) {
-      await commentForm.getByLabel("Name").fill("Reader");
-      await commentForm.getByLabel("Comment").fill(`Attempt ${i}`);
-      await commentForm.getByRole("button", { name: "Post comment" }).click();
+      await commentForm.getByLabel("Your name").fill("Reader");
+      await commentForm.getByLabel("Write a reply").fill(`Attempt ${i}`);
+      await commentForm.getByRole("button", { name: "Post reply" }).click();
       await expect(page.getByText(`Attempt ${i}`, { exact: true })).toBeVisible();
     }
 
     // One more than the threshold — should be rejected, not posted.
-    await commentForm.getByLabel("Name").fill("Reader");
-    await commentForm.getByLabel("Comment").fill("One too many");
-    await commentForm.getByRole("button", { name: "Post comment" }).click();
+    await commentForm.getByLabel("Your name").fill("Reader");
+    await commentForm.getByLabel("Write a reply").fill("One too many");
+    await commentForm.getByRole("button", { name: "Post reply" }).click();
 
     await expect(commentForm.getByRole("alert")).toHaveText(
       "You're posting comments too quickly — please wait a few minutes and try again.",

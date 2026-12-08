@@ -69,12 +69,14 @@ export default function GalleryContent({
       </div>
 
       <div className="max-w-[35rem] mx-auto">
-        <Comments
-          postId={galleryId}
-          comments={comments}
-          isAuthor={isAuthor}
-          isPublished={isPublished}
-        />
+        <div className="mt-10 border-t border-line pt-6">
+          <Comments
+            postId={galleryId}
+            comments={comments}
+            isAuthor={isAuthor}
+            isPublished={isPublished}
+          />
+        </div>
 
         {!isAuthor && (
           <p className="mt-8 text-center text-sm text-subtle text-balance">

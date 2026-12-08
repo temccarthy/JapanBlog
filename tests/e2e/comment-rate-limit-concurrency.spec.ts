@@ -40,10 +40,10 @@ test("a concurrent burst from one IP never exceeds the threshold", async () => {
     pages.map(async (page, i) => {
       const commentForm = page
         .locator("form")
-        .filter({ has: page.getByRole("button", { name: "Post comment" }) });
-      await commentForm.getByLabel("Name").fill("Burst");
-      await commentForm.getByLabel("Comment").fill(`Concurrent ${i}`);
-      await commentForm.getByRole("button", { name: "Post comment" }).click();
+        .filter({ has: page.getByRole("button", { name: "Post reply" }) });
+      await commentForm.getByLabel("Your name").fill("Burst");
+      await commentForm.getByLabel("Write a reply").fill(`Concurrent ${i}`);
+      await commentForm.getByRole("button", { name: "Post reply" }).click();
     }),
   );
   await Promise.all(pages.map((page) => page.waitForTimeout(3000)));

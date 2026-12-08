@@ -38,7 +38,9 @@ export default function CommentForm({
   postId,
   parentId,
   autoFocus,
-  submitLabel = "Post comment",
+  submitLabel = "Post reply",
+  heading,
+  replyingToName,
   onPosted,
   onCancel,
   isAuthor,
@@ -47,6 +49,9 @@ export default function CommentForm({
   parentId?: string;
   autoFocus?: boolean;
   submitLabel?: string;
+  // The top-level form carries a heading; reply forms say who they answer.
+  heading?: string;
+  replyingToName?: string;
   onPosted?: () => void;
   // Only reply forms pass this. They open on demand, so they need a way to
   // close without posting. The top-level form is always shown.
@@ -93,8 +98,12 @@ export default function CommentForm({
   return (
     <form ref={formRef} action={formAction} className="flex flex-col gap-3">
       {parentId && <input type="hidden" name="parentId" value={parentId} />}
+      {heading && <h3 className="text-xl font-bold">{heading}</h3>}
+      {replyingToName && (
+        <p className="text-sm text-subtle">Replying to {replyingToName}</p>
+      )}
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">Name</span>
+        <span className="sr-only">Your name</span>
         <input
           ref={nameRef}
           type="text"
@@ -107,14 +116,16 @@ export default function CommentForm({
           // benefits from starting there.
           autoFocus={autoFocus && !isAuthor}
           maxLength={80}
+          placeholder="Your name"
           defaultValue={isAuthor ? "Tim" : undefined}
           className="rounded-xl border-2 border-line px-4 py-2 outline-none focus:border-brand"
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">Comment</span>
+        <span className="sr-only">Write a reply</span>
         <textarea
           name="body"
+          placeholder="Write a reply…"
           required
           maxLength={2000}
           rows={3}

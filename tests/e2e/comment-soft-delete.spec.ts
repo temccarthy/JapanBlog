@@ -33,7 +33,7 @@ test.describe("comment soft-delete on replies", () => {
 
     page.once("dialog", (d) => d.accept());
     await page
-      .locator("div.rounded-xl")
+      .locator('[id^="comment-"]')
       .filter({ hasText: "Parent Author" })
       .getByRole("button", { name: "Delete" })
       .click();
@@ -89,7 +89,7 @@ test.describe("comment soft-delete on replies", () => {
     // "[deleted]" instead of disappearing.
     page.once("dialog", (d) => d.accept());
     await page
-      .locator("div.rounded-xl")
+      .locator('[id^="comment-"]')
       .filter({ hasText: "Parent Author" })
       .getByRole("button", { name: "Delete" })
       .click();
@@ -98,7 +98,7 @@ test.describe("comment soft-delete on replies", () => {
     // Delete the reply too, leaving the "[deleted]" parent childless.
     page.once("dialog", (d) => d.accept());
     await page
-      .locator("div.rounded-xl")
+      .locator('[id^="comment-"]')
       .filter({ hasText: "Reply Author" })
       .getByRole("button", { name: "Delete" })
       .click();
