@@ -40,7 +40,8 @@ principles live in [constitution.md](specs/constitution.md).
 - [010-galleries](specs/010-galleries/spec.md) — photo galleries
 - [011-multiple-post-locations](specs/011-multiple-post-locations/spec.md) — more than one location per post
 - [012-video-support](specs/012-video-support/spec.md) — YouTube videos in posts and galleries
-- [018-home-redesign](specs/018-home-redesign/spec.md) — lead post, month-grouped list, search in the top bar (load-as-you-scroll deferred)
+- [018-home-redesign](specs/018-home-redesign/spec.md) — lead post, month-grouped list, search in the top bar (load-as-you-scroll moved to 020)
+- [020-load-as-you-scroll](specs/020-load-as-you-scroll/spec.md) — more posts and galleries load as you scroll; the list ends with a 終 seal
 
 ## Tech stack
 

@@ -1,6 +1,6 @@
 # Spec: Home Page Redesign — Monthly Timeline, Load as You Scroll, Quieter Nav
 
-> **Status (Dec 2026):** the visual parts (newest post, month cards, search in the top bar, top-bar tidy-up, short places) are being built first. Loading as you scroll is specified here but **deferred**: until it's built, 007's paging stays, with its page controls below the month list. Tasks are grouped so the deferred part (tasks A3–A5, B2–B3, C3) can land later on its own.
+> **Status (Dec 2026):** the visual parts (newest post, month cards, search in the top bar, top-bar tidy-up, short places) are being built first. Loading as you scroll was specified here but **moved to [020-load-as-you-scroll](../020-load-as-you-scroll/spec.md)**, which supersedes the deferred requirements below; until it lands, 007's paging stays, with its page controls below the month list.
 
 ## 1. Overview
 <!-- What is this thing, who is it for, why does it exist. No tech talk. -->

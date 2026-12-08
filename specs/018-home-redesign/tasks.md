@@ -2,7 +2,7 @@
 
 Ordered; each group is one commit, verified before the next. See [plan.md](plan.md).
 
-**Deferred for now (load as you scroll):** A3, A4, A5, B2, B3, C3. Build the rest first, keeping 007's paging below the month list until these land.
+**Moved to [020-load-as-you-scroll](../020-load-as-you-scroll/tasks.md):** A3, A4, A5, B2, B3, C3, and the load-as-you-scroll parts of E1 and E3. They stay unchecked here for the record; track them in 020.
 
 ## A. Data: batches and short labels
 - [x] A1. `lib/format-location.ts` `shortLocationLabel` + unit tests (plan §7)

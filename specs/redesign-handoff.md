@@ -124,7 +124,7 @@ Mockup artifacts (private to Tim; read them with the Artifact tool's `read` acti
 
 ## 7. Backlog after 018 and 019 (not yet specced unless noted)
 
-- **Load as you scroll:** specced in 018, deferred by Tim.
+- **Load as you scroll:** specced in [020](020-load-as-you-scroll/spec.md) (moved out of 018), Dec 2026.
 - **Step 7:** polish pass, then a second critique against the 25/36 baseline.
 - **Photo captions / alt text (F17):** needs a schema change, so it gets a new spec. It would also give the lightbox captions.
 - **Admin pages design review:** Tim asked for a separate design evaluation later. Colours already reached admin; layout untouched.
