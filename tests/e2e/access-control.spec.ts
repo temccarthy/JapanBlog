@@ -22,7 +22,7 @@ test.describe("T046: wrong password is rejected", () => {
     await loginAs(page, "definitely-not-the-right-password", undefined, {
       expectSuccess: false,
     });
-    await expect(page.getByText("Incorrect password.")).toBeVisible();
+    await expect(page.getByText("That password didn't work. Double check it!")).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
 });

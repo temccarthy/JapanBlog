@@ -80,7 +80,7 @@ export async function subscribe(
 ): Promise<SubscribeState> {
   const session = await getSession();
   if (!session.role) {
-    return { error: "You must be signed in to subscribe." };
+    return { error: "You've been signed out. Enter the password again to subscribe." };
   }
 
   // Honeypot: a real visitor never sees or fills this field (hidden via
@@ -144,7 +144,7 @@ export async function subscribe(
 
   const frequency = formData.get("frequency");
   if (!isSubscriptionFrequency(frequency)) {
-    return { error: "Choose how often you'd like to hear from us." };
+    return { error: "Choose how often you'd like an email." };
   }
 
   const [existing] = await db
@@ -263,12 +263,12 @@ export async function updateSubscriptionByToken(
 ): Promise<ManageSubscriptionState> {
   const token = formData.get("token");
   if (typeof token !== "string" || token.length === 0) {
-    return { error: "This link is no longer valid." };
+    return { error: "This link has expired or you've unsubscribed. You can subscribe again from the Subscribe page." };
   }
 
   const frequency = formData.get("frequency");
   if (!isSubscriptionFrequency(frequency)) {
-    return { error: "Choose how often you'd like to hear from us." };
+    return { error: "Choose how often you'd like an email." };
   }
 
   const result = await db
@@ -277,7 +277,7 @@ export async function updateSubscriptionByToken(
     .where(eq(subscriptions.managementToken, token))
     .returning({ id: subscriptions.id });
   if (result.length === 0) {
-    return { error: "This link is no longer valid." };
+    return { error: "This link has expired or you've unsubscribed. You can subscribe again from the Subscribe page." };
   }
   return { success: true };
 }

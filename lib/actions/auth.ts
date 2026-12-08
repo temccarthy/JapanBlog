@@ -41,7 +41,7 @@ export async function login(
   else if (isReader) role = "reader";
 
   if (!role) {
-    return { error: "Incorrect password." };
+    return { error: "That password didn't work. Double check it!" };
   }
 
   const session = await getSession();
