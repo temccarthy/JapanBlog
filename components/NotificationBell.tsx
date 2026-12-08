@@ -99,7 +99,7 @@ export default function NotificationBell({
         }
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="relative p-2 -mr-2 rounded-lg text-subtle transition-colors hover:bg-hover hover:text-brand-dark"
+        className="relative p-2 rounded-lg text-subtle transition-colors hover:bg-hover hover:text-brand-dark"
       >
         <BellIcon className="size-5" />
         {unreadCount > 0 && (
