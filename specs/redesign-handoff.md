@@ -2,7 +2,7 @@
 
 Read this first if you're picking up the site redesign in a new session. It records where the redesign stands, every decision Tim made and why, how Tim likes to work on design, the tooling, and what's left. The specs it points to hold the implementation detail.
 
-Last updated: 2026-12-08, at commit after `9deed45` on branch `design/impeccable` (not pushed; Tim pushes).
+Last updated: 2026-12-08, at commit after `28111a7` on branch `design/impeccable` (not pushed; Tim pushes).
 
 ## 1. Where things stand
 
@@ -12,16 +12,18 @@ Last updated: 2026-12-08, at commit after `9deed45` on branch `design/impeccable
 | 1 | Typography | **Shipped** (v1.23.0, refined v1.24.1) |
 | 2 | Colour | **Shipped** (v1.24.0) |
 | 3 | Home page + top bar | **Shipped** (v1.25.0–1.25.1, heading tweak v1.26.5): [018-home-redesign](018-home-redesign/spec.md), load-as-you-scroll still deferred |
-| 4 | Post page + replies | **Shipped** (v1.26.0–1.26.6): [019-post-page-redesign](019-post-page-redesign/spec.md) |
+| 4 | Post page + replies | **Shipped** (v1.26.0–1.26.6; media viewer reworked v1.27.0): [019-post-page-redesign](019-post-page-redesign/spec.md) |
 | 5 | Wording (clarify) | Login/subscribe messages **shipped** (v1.24.2); reply messages are in 019 |
 | 6 | Phones and touch (adapt) | Everything left is folded into 018 (F14) and 019 |
 | 7 | Polish, then a second critique | **Next.** Not started |
 
-Version is 1.26.6. The baseline critique scored **25/36** (Acceptable), with 33 findings. The detector went from 28 findings to 0 after steps 1 and 2.
+Version is 1.27.0. The baseline critique scored **25/36** (Acceptable), with 33 findings. The detector went from 28 findings to 0 after steps 1 and 2.
 
 ## 2. What to do next, in order
 
 018 and 019 are built (2026-12-08). Decisions made after the build: the home list is headed "Posts" in every view (no "Earlier posts" or "Search results"); the empty state reads "No replies yet."; the phone photo cap is 380px, not the mocked 460px, chosen from real screenshots (https://claude.ai/artifact/PJKqx4yxyso9WfRtjeka1f); the phone menu returns focus to its button on Escape only, which Tim accepted.
+
+**Media viewer rework (v1.27.0).** After seeing 019 with real photos, Tim found the viewer too thin and inconsistent (it took the first photo's shape). Settled by grilling and a throwaway prototype (branch `prototype/media-viewer`, never merge; screenshots https://claude.ai/artifact/V9doZZUj7zzq5ZtrEH7dki and https://claude.ai/artifact/XPQ75KS8eLN8qoG3dM5oca): one fixed box, full content width across all three columns, half the screen tall; crop when that cuts at most 15%, otherwise the whole photo over a colour wash. Three columns stay; title stays on the first screen; video behaviour unchanged; full-screen viewer unchanged. Tim judged the old blur "sometimes ugly": if the wash still looks wrong on real photos, the parked option is a single colour taken from the photo. Terms are in GLOSSARY.md.
 
 1. **Step 7:** `/impeccable polish`, then `/impeccable critique` on the home page and a post page. Compare against the saved baseline in `.impeccable/critique/` (it's gitignored, so on another machine the baseline is only the 25/36 score above).
 2. Then the backlog in §7.
@@ -127,7 +129,7 @@ Mockup artifacts (private to Tim; read them with the Artifact tool's `read` acti
 - **Photo captions / alt text (F17):** needs a schema change, so it gets a new spec. It would also give the lightbox captions.
 - **Admin pages design review:** Tim asked for a separate design evaluation later. Colours already reached admin; layout untouched.
 - **One-click Admin in the top bar:** parked. Tim uses Admin often; revisit with fresh options when the admin review happens.
-- **Optional:** store photo dimensions at upload, if 019's first-load jump is noticeable.
+- **Full-screen viewer accessibility:** it has no dialog role (found while testing v1.27.0); screen readers aren't told it opened.
 
 ## 8. Critique findings ledger (baseline 2026-12-07)
 
