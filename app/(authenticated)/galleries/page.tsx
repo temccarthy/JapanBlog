@@ -2,8 +2,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getTimelineBatch, parseTimelineParams, TIMELINE_BATCH_SIZE } from "@/lib/posts";
 import NewPostButton from "@/components/NewPostButton";
-import GalleryCard from "@/components/GalleryCard";
 import SortSwitch from "@/components/SortSwitch";
+import TimelineList from "@/components/TimelineList";
 
 // Same reasoning as the home timeline (app/(authenticated)/page.tsx):
 // without a dynamic API this page would statically prerender at build
@@ -31,11 +31,6 @@ export default async function GalleriesPage({
     offset: 0,
     limit: TIMELINE_BATCH_SIZE,
   });
-  const publishedGalleries = firstBatch.items.map((item) => ({
-    ...item,
-    publishedAt: new Date(item.publishedAt),
-    pinnedAt: item.pinnedAt ? new Date(item.pinnedAt) : null,
-  }));
 
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
@@ -46,27 +41,25 @@ export default async function GalleriesPage({
         <SortSwitch sort={parsedParams.sort} q={parsedParams.q} basePath="/galleries" />
       </div>
 
-      {publishedGalleries.length === 0 && (
+      {firstBatch.items.length === 0 && (
         <p className="text-subtle">
           {parsedParams.q ? `No galleries match "${parsedParams.q}".` : "No galleries yet."}
         </p>
       )}
 
-      {publishedGalleries.length > 0 && (
-        <ul className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {publishedGalleries.map((gallery) => (
-            <li key={gallery.id}>
-              <GalleryCard
-                gallery={gallery}
-                media={gallery.media ?? undefined}
-                mediaCount={gallery.mediaCount}
-                query={parsedParams.q}
-              />
-            </li>
-          ))}
-        </ul>
+      {firstBatch.items.length > 0 && (
+        <TimelineList
+          // A new sort or search is a new list, not more of this one.
+          key={`${parsedParams.sort}|${parsedParams.q ?? ""}`}
+          kind="gallery"
+          sort={parsedParams.sort}
+          q={parsedParams.q}
+          layout="gallery-grid"
+          initialItems={firstBatch.items}
+          initialHasMore={firstBatch.hasMore}
+          endCaption="That's every gallery."
+        />
       )}
-
     </main>
   );
 }

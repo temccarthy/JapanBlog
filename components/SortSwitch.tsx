@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 // "Newest first / Oldest first" for a list heading. Plain links carrying the
 // current search, so it works without JS and a view stays shareable
-// (specs/007). Changing the order starts again at the first page.
+// (specs/007). Changing the order starts again at the top of the list.
 export default function SortSwitch({
   sort,
   q,

@@ -7,7 +7,7 @@ import MapView from "./MapViewClient";
 // plan.md §5) — a post with three locations contributes three pins. The
 // isNotNull(posts.publishedAt) filter, applied via the join, is the same
 // one every other reader-facing post list already uses (see
-// lib/posts.ts's getTimelinePosts) — it's what keeps drafts' locations
+// lib/posts.ts's getTimelineBatch) — it's what keeps drafts' locations
 // off the map without any separate authorization check
 // (008-post-locations/plan.md §5).
 export default async function MapPage({

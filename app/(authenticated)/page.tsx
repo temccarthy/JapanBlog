@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getTimelineBatch, parseTimelineParams, TIMELINE_BATCH_SIZE } from "@/lib/posts";
-import { groupByMonth } from "@/lib/timeline";
 import NewPostButton from "@/components/NewPostButton";
 import LeadPost from "@/components/LeadPost";
-import PostCard from "@/components/PostCard";
 import SortSwitch from "@/components/SortSwitch";
+import TimelineList from "@/components/TimelineList";
 
 // Without a dynamic API (cookies/headers), Next statically prerenders this
 // page at build time — baking in whatever posts existed then. The timeline
@@ -35,28 +34,22 @@ export default async function TimelinePage({
     offset: 0,
     limit: TIMELINE_BATCH_SIZE,
   });
-  const publishedPosts = firstBatch.items.map((item) => ({
-    ...item,
-    publishedAt: new Date(item.publishedAt),
-  }));
+  const firstItems = firstBatch.items;
 
   // The newest post leads only in the default view: newest first, no
   // search. Search results are scanned, not admired, so they are a flat
-  // list; oldest-first is the month list alone.
+  // list; oldest-first is the month list alone. The lead is item 0 of the
+  // first batch, rendered here above the list.
   const isSearch = Boolean(parsedParams.q);
   const hasLead = !isSearch && parsedParams.sort === "new";
-  const lead = hasLead ? publishedPosts[0] : undefined;
-  const rest = lead ? publishedPosts.slice(1) : publishedPosts;
-  const groups = isSearch ? [] : groupByMonth(rest);
+  const lead = hasLead ? firstItems[0] : undefined;
+  const restCount = lead ? firstItems.length - 1 : firstItems.length;
 
-  const card = (post: (typeof publishedPosts)[number]) => (
-    <PostCard
-      post={post}
-      media={post.media ?? undefined}
-      placeLabel={post.placeLabel ?? undefined}
-      query={parsedParams.q}
-    />
-  );
+  const endCaption = isSearch
+    ? "That's every match."
+    : parsedParams.sort === "new"
+      ? "That's the first post."
+      : "You're all caught up.";
 
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
@@ -64,7 +57,7 @@ export default async function TimelinePage({
 
       <h1 className="sr-only">Posts</h1>
 
-      {publishedPosts.length === 0 && (
+      {firstItems.length === 0 && (
         <p className="text-subtle">
           {parsedParams.q ? `No posts match "${parsedParams.q}".` : "No posts yet."}
         </p>
@@ -72,45 +65,37 @@ export default async function TimelinePage({
 
       {lead && (
         <LeadPost
-          post={{ ...lead, body: firstBatch.firstBody ?? "" }}
+          post={{
+            ...lead,
+            body: firstBatch.firstBody ?? "",
+            publishedAt: new Date(lead.publishedAt),
+          }}
           media={lead.media ?? undefined}
           placeLabel={lead.placeLabel ?? undefined}
         />
       )}
 
-      {rest.length > 0 && (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4">
-            <h2 className="text-2xl">Posts</h2>
-            <SortSwitch sort={parsedParams.sort} q={parsedParams.q} />
-          </div>
-
-          {isSearch ? (
-            <ul className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {rest.map((post) => (
-                <li key={post.id}>{card(post)}</li>
-              ))}
-            </ul>
-          ) : (
-            groups.map((group) => (
-              <section key={group.key} aria-labelledby={`month-${group.key}`} className="mb-8">
-                <h3
-                  id={`month-${group.key}`}
-                  className="text-lg text-subtle mb-3"
-                >
-                  {group.label}
-                </h3>
-                <ul className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                  {group.items.map((post) => (
-                    <li key={post.id}>{card(post)}</li>
-                  ))}
-                </ul>
-              </section>
-            ))
-          )}
-        </>
+      {restCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4">
+          <h2 className="text-2xl">Posts</h2>
+          <SortSwitch sort={parsedParams.sort} q={parsedParams.q} />
+        </div>
       )}
 
+      {firstItems.length > 0 && (
+        <TimelineList
+          // A new sort or search is a new list, not more of this one.
+          key={`${parsedParams.sort}|${parsedParams.q ?? ""}`}
+          kind="post"
+          sort={parsedParams.sort}
+          q={parsedParams.q}
+          layout={isSearch ? "flat" : "months"}
+          initialItems={firstItems}
+          initialHasMore={firstBatch.hasMore}
+          skipFirst={Boolean(lead)}
+          endCaption={endCaption}
+        />
+      )}
     </main>
   );
 }

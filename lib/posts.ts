@@ -194,7 +194,7 @@ export type AdjacentPost = {
 
 // The published posts on either side of `post` in the timeline's default
 // (newest-first) order, for the "Older / Newer" links at the end of a post.
-// Same ordering as getTimelinePosts (publishedAt, then id as the tie-break)
+// Same ordering as getTimelineBatch (publishedAt, then id as the tie-break)
 // so "older" always means "the next one down the home page".
 //
 // The comparison is against the post's own stored publishedAt (a subquery),
