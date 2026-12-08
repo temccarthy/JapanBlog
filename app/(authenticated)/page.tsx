@@ -84,9 +84,7 @@ export default async function TimelinePage({
       {rest.length > 0 && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4">
-            <h2 className="text-2xl">
-              {isSearch ? "Search results" : lead ? "Earlier posts" : "Posts"}
-            </h2>
+            <h2 className="text-2xl">Posts</h2>
             <SortSwitch sort={parsedParams.sort} q={parsedParams.q} />
           </div>
 

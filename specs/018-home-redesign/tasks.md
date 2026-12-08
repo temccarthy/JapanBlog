@@ -17,7 +17,7 @@ Ordered; each group is one commit, verified before the next. See [plan.md](plan.
 - [ ] B3. Back-navigation restore via sessionStorage (plan §3), with the documented fallback if flaky
 
 ## C. Pages
-- [x] C1. Home: `LeadPost`, "Earlier posts" heading + sort switch, month list, search results view; top-of-page controls deleted (Pagination stays under the list until A3/B2 land)
+- [x] C1. Home: `LeadPost`, "Posts" heading + sort switch, month list, search results view; top-of-page controls deleted (Pagination stays under the list until A3/B2 land)
 - [x] C2. Galleries list: gallery cards from `components/GalleryCard.tsx`, no inline search, Newest/Oldest switch (the `TimelineList` part waits on B2; 007 paging stays)
 - [ ] C3. Adjust existing e2e checks that relied on pagination markup; full e2e suite green
 

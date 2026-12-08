@@ -49,7 +49,7 @@ Next's own docs (`node_modules/next/dist/docs/01-app/01-getting-started/07-mutat
 `app/(authenticated)/page.tsx`:
 
 - Default view (newest first, no search): a `LeadPost` (server component) with a 3:2 photo, then dateline, title, excerpt and "Read the post". It stacks on phones; on desktop the photo sits left (about 57%) and the text right. No title overlay, no media-count badge, no placeholder gradient: a post with no media shows its text only.
-- Then an "Earlier posts" heading with the Newest/Oldest switch (a link that toggles `?sort=`), then `TimelineList` grouped by month, two columns from `lg`.
+- Then a "Posts" heading with the Newest/Oldest switch (a link that toggles `?sort=`), then `TimelineList` grouped by month, two columns from `lg`.
 - Oldest-first: no lead post; the month-grouped list ascends.
 - Search (`?q=`): no lead, no month headings; a flat list of matching cards with their snippets, a "No posts match …" message for zero results, and the same load-more.
 - Deleted: `components/Pagination.tsx`, the search bar and sort buttons at the top of the timeline (the TimelineControls usage), and the `hover:bg-hover` hero overlay.

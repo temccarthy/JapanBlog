@@ -70,7 +70,7 @@ The system must
 - open a search field under the top bar when the button is pressed, and keep it open while a search is active, showing the query and a way to clear it
 - search posts from anywhere except the galleries pages, where it searches galleries
 - show search results as a plain list of matching cards (no newest-post feature, no month headings), keeping 007's match excerpt and "no posts found" message
-- offer a "Newest first / Oldest first" switch beside the "Earlier posts" heading
+- offer a "Newest first / Oldest first" switch beside the "Posts" heading
 
 <!-- top bar -->
 The system must
