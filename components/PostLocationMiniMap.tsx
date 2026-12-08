@@ -5,6 +5,7 @@ import { Map as MapLibreMapCtor, Marker, type Map as MapLibreMap } from "maplibr
 import "maplibre-gl/dist/maplibre-gl.css";
 import "@/lib/maplibre-worker-config";
 import { MAP_STYLE, onMapLoadFailure } from "@/lib/map-load-failure";
+import { createPinElement } from "@/lib/map-pin";
 import MapLoadError from "@/components/MapLoadError";
 
 // Same free, key-free stack as LocationPicker/MapView (008-post-
@@ -50,7 +51,7 @@ export default function PostLocationMiniMap({
     onMapLoadFailure(map, () => setLoadFailed(true));
 
     for (const loc of locations) {
-      new Marker({ color: "#c4432b" }).setLngLat([loc.longitude, loc.latitude]).addTo(map);
+      new Marker({ element: createPinElement(), anchor: "bottom" }).setLngLat([loc.longitude, loc.latitude]).addTo(map);
     }
 
     if (locations.length > 1) {

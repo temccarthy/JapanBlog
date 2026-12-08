@@ -11,6 +11,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import "@/lib/maplibre-worker-config";
 import { MAP_STYLE, onMapLoadFailure, retryMapLoad } from "@/lib/map-load-failure";
+import { createPinElement } from "@/lib/map-pin";
 import MapLoadError from "@/components/MapLoadError";
 import { cn } from "@/lib/cn";
 import Button from "@/components/Button";
@@ -268,7 +269,7 @@ export default function LocationPicker({
   function syncMarkers(map: MapLibreMap, locations: LocationValue[]) {
     for (const marker of markersRef.current) marker.remove();
     markersRef.current = locations.map((loc, index) => {
-      const marker = new Marker({ draggable: true, color: "#c4432b" })
+      const marker = new Marker({ element: createPinElement(), anchor: "bottom", draggable: true })
         .setLngLat([loc.longitude, loc.latitude])
         .addTo(map);
       marker.on("dragstart", () => selectLocation(index));
