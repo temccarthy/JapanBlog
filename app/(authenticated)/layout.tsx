@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { TopNav } from "@/components/SiteNav";
-import { MailIcon } from "@/components/icons";
 import { getUnreadCommentThreads } from "@/lib/notifications";
 
 // Applies to every page in this route group (Metadata merges down the
@@ -29,21 +27,11 @@ export default async function AuthenticatedLayout({
     <div className="flex flex-col flex-1">
       <TopNav isAuthor={isAuthor} unreadThreads={unreadThreads} />
 
-      <div className="flex-1 flex flex-col">
+      {/* No footer: content clears the iPhone home bar itself. */}
+      <div className="flex-1 flex flex-col pb-[env(safe-area-inset-bottom)]">
         {children}
       </div>
 
-      <footer className="border-t border-line bg-surface text-sm text-subtle pb-[env(safe-area-inset-bottom)]">
-        <div className="px-4 md:px-6 py-4 flex flex-row items-center justify-between gap-4 max-w-6xl w-full mx-auto">
-          <Link
-            href="/about"
-            className="inline-flex items-center gap-1.5 font-bold text-brand rounded-lg px-2 py-1 -mx-2 transition-colors hover:bg-hover hover:text-brand-dark"
-          >
-            <MailIcon className="size-4" />
-            Contact me
-          </Link>
-        </div>
-      </footer>
     </div>
   );
 }
