@@ -151,7 +151,7 @@ The globals.css comments mark this palette as "placeholder values, swapped for f
 
 ### Tertiary
 - Status, always as solid ink-on-tint pairs (no alpha): **Pine** on pale green (success: Published, Saved, active subscription); **Persimmon** on pale peach (draft); **Ochre** on pale straw (preview notices); **Vermilion red** (danger: errors and delete, with a darker hover and a pale tint for error fields).
-- Map pins are **shu**, the vermilion of a torii (#c53d2b): a teardrop with a white edge and a white centre dot, on the Map page, a post's small map and the location picker. The one warm accent, marking places; the sea and land are blue and green, so it stands out on both. Numbered cluster circles stay indigo. Chosen by Tim from side-by-side map screenshots, Dec 2026 (over indigo, kaki, matcha and yamabuki).
+- Map pins are **shu**, the vermilion of a torii (#c53d2b): a teardrop with a thin (1.25px) white edge and a white centre dot, on the Map page, a post's small map and the location picker. The one warm accent, marking places; the sea and land are blue and green, so it stands out on both. Numbered cluster circles stay indigo. Chosen by Tim from side-by-side map screenshots, Dec 2026 (over indigo, kaki, matcha and yamabuki).
 - Placeholder tiles for posts without photos use four soft gradients drawn from the palette (indigo, matcha, kinari, persimmon).
 
 ### Neutral
