@@ -179,6 +179,23 @@ button:disabled {
   }
 }
 
+/* The 終 seal at the end of a list (components/EndSeal.tsx): a short stamp
+   press, down and back. Skipped under reduced motion; the caption still
+   appears. */
+@keyframes seal-stamp {
+  45% {
+    transform: scale(0.88);
+  }
+}
+.seal-stamp {
+  animation: seal-stamp 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal-stamp {
+    animation: none;
+  }
+}
+
 /* MapLibre's built-in popup close button (components/MapView.tsx) — the
    library's default is a tiny ~16px hit target, too small to comfortably
    tap on a phone. */

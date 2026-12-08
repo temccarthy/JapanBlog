@@ -9,9 +9,9 @@ Ordered; each group is one commit, verified before the next. See [plan.md](plan.
 - [ ] A4. E2E: load-more action without a session returns no items
 
 ## B. List and seal
-- [ ] B1. `components/TimelineList.tsx`: dedupe, month grouping, observer, load-more link, loading / failed / done states, aria-live
-- [ ] B2. `components/EndSeal.tsx`: button, captions, stamp press, reduced motion
-- [ ] B3. Back-navigation restore via sessionStorage, with the documented fallback if flaky
+- [x] B1. `components/TimelineList.tsx`: dedupe, month grouping, observer, load-more link, loading / failed / done states, aria-live
+- [x] B2. `components/EndSeal.tsx`: button, captions, stamp press, reduced motion
+- [x] B3. Back-navigation restore via sessionStorage, with the documented fallback if flaky
 
 ## C. Pages
 - [ ] C1. Home: `TimelineList` for the month list and search results; lead post rule without `page`
