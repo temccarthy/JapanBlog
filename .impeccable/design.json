@@ -331,7 +331,7 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Card titles and Older/Newer cards, 2-line clamp (Shippori Mincho)."
+        "purpose": "Card titles and Older/Newer cards, 2-line clamp (Shippori Mincho); Older/Newer is 1rem with a 3-line clamp on phones."
       },
       "body": {
         "displayName": "Body",

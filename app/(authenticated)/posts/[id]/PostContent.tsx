@@ -77,8 +77,8 @@ export default function PostContent({
   isAuthor: boolean;
   isPublished: boolean;
   comments: Comment[];
-  // Older/Newer. Passed separately from the body so it can sit after the
-  // replies rather than before them.
+  // Older/Newer. Passed separately from the body so it can sit between the
+  // sign-off and the replies.
   adjacentPosts: ReactNode;
   children: ReactNode;
 }) {
@@ -181,14 +181,18 @@ export default function PostContent({
 
           <SignOff className="mt-10" />
 
+          {/* Older/Newer straight after the sign-off and before the replies,
+              so the way on is in view without scrolling past the
+              conversation; the subscribe line closes the page. Chosen by
+              Tim from the prototype on 2026-12-08 (prototype/post-ending). */}
+          {adjacentPosts}
+
           <Comments
             postId={postId}
             comments={comments}
             isAuthor={isAuthor}
             isPublished={isPublished}
           />
-
-          {adjacentPosts}
 
           {!isAuthor && (
             <p className="mt-8 text-center text-sm text-subtle text-balance">
