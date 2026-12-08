@@ -3,8 +3,8 @@
 Ordered; each group is one commit, verified before the next. See [plan.md](plan.md).
 
 ## A. Photos and heading
-- [ ] A1. MediaCarousel: drop `overlay`, aspect-driven stage from the first item's natural ratio (4/3 reserved), height caps, remove dots
-- [ ] A2. PostContent: title under the photo; phone header row (date + Share, title, all places); delete the "Multiple locations" dropdown; mobile mini map after the body
+- [x] A1. MediaCarousel: drop `overlay`, aspect-driven stage from the first item's natural ratio (4/3 reserved), height caps, remove dots
+- [x] A2. PostContent: title under the photo; phone header row (date + Share, title, all places); delete the "Multiple locations" dropdown; mobile mini map after the body
 
 ## B. Ending and replies
 - [ ] B1. Ending order: body → mobile map → torii sign-off → replies → Older/Newer → subscribe (AdjacentPosts passed as its own prop)

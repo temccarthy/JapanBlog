@@ -20,6 +20,7 @@ export default function PostImage({
   priority,
   fit = "cover",
   seed,
+  onNaturalSize,
 }: {
   src: string;
   sizes: string;
@@ -34,6 +35,10 @@ export default function PostImage({
   fit?: "cover" | "contain";
   // Picks the placeholder gradient; defaults to the src.
   seed?: string;
+  // Reports the photo's real pixel size once it has loaded. Photos have no
+  // stored dimensions, so the post page's carousel measures the first one
+  // here to shape its stage (019-post-page-redesign/plan.md §1).
+  onNaturalSize?: (width: number, height: number) => void;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const failed = failedSrc === src;
@@ -44,6 +49,10 @@ export default function PostImage({
   // risk false placeholders on browsers that report a not-yet-loaded lazy
   // image as complete.
   const markFailed = () => setFailedSrc(src);
+  const reportSize = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const { naturalWidth, naturalHeight } = e.currentTarget;
+    if (naturalWidth > 0 && naturalHeight > 0) onNaturalSize?.(naturalWidth, naturalHeight);
+  };
 
   if (failed) {
     return (
@@ -75,6 +84,7 @@ export default function PostImage({
           className="object-contain"
           unoptimized
           priority={priority}
+          onLoad={reportSize}
           onError={markFailed}
         />
       </>
@@ -89,6 +99,7 @@ export default function PostImage({
       className="object-cover"
       unoptimized
       priority={priority}
+      onLoad={reportSize}
       onError={markFailed}
     />
   );

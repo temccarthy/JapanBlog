@@ -1,12 +1,11 @@
 "use client";
 
-import { useImperativeHandle, useRef, useState, type Ref, type ReactNode } from "react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import PostImage from "@/components/PostImage";
 import VideoStill from "@/components/VideoStill";
 import MediaLightbox from "@/components/MediaLightbox";
 import SwipeableStage, { type SwipeableStageHandle } from "@/components/SwipeableStage";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
-import { cn } from "@/lib/cn";
 import { ChevronLeftIcon, ChevronRightIcon, ZoomInIcon } from "@/components/icons";
 import type { MediaItem } from "@/lib/media";
 
@@ -25,17 +24,19 @@ export interface MediaCarouselHandle {
 export default function MediaCarousel({
   media,
   seed,
-  heightClass = "h-64 md:h-96",
-  overlay,
   ref,
 }: {
   media: MediaItem[];
   seed: string;
-  heightClass?: string;
-  overlay?: ReactNode;
   ref?: Ref<MediaCarouselHandle>;
 }) {
   const [index, setIndex] = useState(0);
+  // The stage takes the FIRST item's shape and keeps it while the reader
+  // swipes (later photos of another shape fit inside it), so the page
+  // doesn't jump on every swipe. It starts at 4:3 (or 16:9 for a video) to
+  // reserve space, then switches once the first photo reports its real size.
+  const [ratio, setRatio] = useState(media[0]?.type === "video" ? 16 / 9 : 4 / 3);
+  const firstId = media[0]?.id;
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const stageRef = useRef<SwipeableStageHandle>(null);
 
@@ -56,7 +57,14 @@ export default function MediaCarousel({
 
   return (
     <div
-      className={`group relative ${heightClass} rounded-2xl overflow-hidden bg-shell`}
+      // Width is capped so height never passes --stage-max-h: that keeps the
+      // title on the first screen of a phone and of a laptop. A narrower
+      // stage is centred.
+      className="group relative mx-auto rounded-2xl overflow-hidden bg-shell [--stage-max-h:28.75rem] lg:[--stage-max-h:26.875rem]"
+      style={{
+        aspectRatio: ratio,
+        width: `min(100%, calc(var(--stage-max-h) * ${ratio}))`,
+      }}
     >
       {hasMedia ? (
         <>
@@ -115,6 +123,9 @@ export default function MediaCarousel({
                   sizes="(max-width: 768px) 100vw, 1152px"
                   priority={i === 0}
                   fit="contain"
+                  onNaturalSize={
+                    item.id === firstId ? (w, h) => setRatio(w / h) : undefined
+                  }
                 />
               );
               // Only the active slide is a real, focusable control — a
@@ -150,7 +161,7 @@ export default function MediaCarousel({
           />
           {/* Always visible (not hover-only) so phone readers can tell the
               media is tappable for fullscreen. */}
-          <div className="absolute top-3 right-3 z-[1] h-8 px-2.5 rounded-full bg-black/55 text-white text-xs font-semibold flex items-center gap-1.5 pointer-events-none">
+          <div className="absolute bottom-3 right-3 z-[1] h-8 px-2.5 rounded-full bg-black/55 text-white text-xs font-semibold flex items-center gap-1.5 pointer-events-none">
             {media.length > 1 && (
               <span>
                 {index + 1} / {media.length}
@@ -162,8 +173,6 @@ export default function MediaCarousel({
       ) : (
         <div className={`absolute inset-0 bg-gradient-to-br ${placeholderGradientFor(seed)}`} />
       )}
-
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none" />
 
       {canNavigate && (
         <>
@@ -184,25 +193,6 @@ export default function MediaCarousel({
             <ChevronRightIcon className="size-[18px] md:size-[22px]" />
           </button>
         </>
-      )}
-
-      {(overlay || canNavigate) && (
-        <div className="absolute inset-x-0 bottom-0 z-[2] p-5 md:p-8 text-white flex flex-col gap-3 pointer-events-none">
-          {canNavigate && (
-            <div className="flex gap-1.5">
-              {media.map((item, i) => (
-                <span
-                  key={item.id}
-                  className={cn(
-                    "h-1.5 rounded-full bg-surface transition-all",
-                    i === index ? "w-4 opacity-100" : "w-1.5 opacity-50",
-                  )}
-                />
-              ))}
-            </div>
-          )}
-          {overlay}
-        </div>
       )}
 
       {lightboxOpen && hasMedia && (
