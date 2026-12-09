@@ -196,6 +196,13 @@ button:disabled {
   }
 }
 
+/* The full-screen photo viewer (components/MediaLightbox.tsx) is black,
+   where the default focus ring disappears: its controls ring in white. */
+.lightbox :focus-visible {
+  outline: 2px solid var(--color-surface);
+  outline-offset: 2px;
+}
+
 /* MapLibre's built-in popup close button (components/MapView.tsx) — the
    library's default is a tiny ~16px hit target, too small to comfortably
    tap on a phone. */

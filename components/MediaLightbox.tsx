@@ -181,8 +181,48 @@ export default function MediaLightbox({
     };
   }, []);
 
+  // A modal dialog for keyboard and screen-reader users: focus moves to
+  // the visible Close button on open (each breakpoint shows its own), Tab
+  // cycles inside the viewer instead of walking the hidden page behind
+  // it, and closing hands focus back to whatever opened it (the photo,
+  // or a photo link in the post body).
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const close = [...(rootRef.current?.querySelectorAll<HTMLElement>("[data-close]") ?? [])].find(
+      (el) => el.offsetParent !== null,
+    );
+    close?.focus();
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+
+  function trapTab(e: KeyboardEvent) {
+    const root = rootRef.current;
+    if (!root) return;
+    const focusable = [
+      ...root.querySelectorAll<HTMLElement>("button, a[href], iframe, [tabindex]:not([tabindex='-1'])"),
+    ].filter((el) => el.offsetParent !== null && !el.hasAttribute("disabled"));
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (!root.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    } else if (e.shiftKey && active === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Tab") return trapTab(e);
       if (e.key === "Escape") onClose();
       // While a video is active, left/right are YouTube's own seek
       // shortcuts (handled by the iframe itself when it has focus) — the
@@ -219,7 +259,13 @@ export default function MediaLightbox({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black flex flex-col">
+    <div
+      ref={rootRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Photo viewer"
+      className="lightbox fixed inset-0 z-50 bg-black flex flex-col"
+    >
       {canNavigate && (
         <div className="flex items-center justify-center px-4 py-3 shrink-0">
           <p className="text-white/80 text-sm font-semibold tabular-nums">
@@ -401,6 +447,7 @@ export default function MediaLightbox({
         type="button"
         onClick={onClose}
         aria-label="Close"
+        data-close
         className="hidden md:flex absolute left-4 top-4 size-11 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white items-center justify-center"
       >
         <CloseIcon className="size-5" />
@@ -420,6 +467,7 @@ export default function MediaLightbox({
         <button
           type="button"
           onClick={onClose}
+          data-close
           className="w-full max-w-xs flex items-center justify-center gap-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white font-semibold py-3"
         >
           <CloseIcon className="size-5" />
