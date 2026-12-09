@@ -25,6 +25,9 @@ const PostLocationMiniMap = dynamic(() => import("@/components/PostLocationMiniM
 // in exactly one place: the left column from lg up, after the body below
 // it. CSS alone can't do that without mounting both. Server snapshot is
 // false; the map itself is client-only anyway (ssr: false above).
+// The small map is a picture inside a link, so the link needs words.
+const MAP_LINK_LABEL = "Map of this post's places";
+
 const DESKTOP_QUERY = "(min-width: 1024px)";
 function useIsDesktop() {
   return useSyncExternalStore(
@@ -126,7 +129,7 @@ export default function PostContent({
                   interactive itself (see the component), so the Link is
                   what makes it clickable through to the real map. */}
               {isDesktop && (
-                <Link href={`/map?post=${postId}`} className="block">
+                <Link aria-label={MAP_LINK_LABEL} href={`/map?post=${postId}`} className="block">
                   <PostLocationMiniMap locations={locations} />
                 </Link>
               )}
@@ -175,7 +178,7 @@ export default function PostContent({
 
           {/* Below lg only: the small map comes after the body. */}
           {hasLocations && !isDesktop && (
-            <Link href={`/map?post=${postId}`} className="block mt-8">
+            <Link aria-label={MAP_LINK_LABEL} href={`/map?post=${postId}`} className="block mt-8">
               <PostLocationMiniMap locations={locations} />
             </Link>
           )}
