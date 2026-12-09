@@ -2,7 +2,7 @@
 
 Read this first if you're picking up the site redesign in a new session. It records where the redesign stands, every decision Tim made and why, how Tim likes to work on design, the tooling, and what's left. The specs it points to hold the implementation detail.
 
-Last updated: 2026-12-08, at commit after `28111a7` on branch `design/impeccable` (not pushed; Tim pushes).
+Last updated: 2026-12-09, at commit after `f9986e8` on branch `design/impeccable` (not pushed; Tim pushes).
 
 ## 1. Where things stand
 
@@ -15,9 +15,9 @@ Last updated: 2026-12-08, at commit after `28111a7` on branch `design/impeccable
 | 4 | Post page + replies | **Shipped** (v1.26.0–1.26.6; media viewer reworked v1.27.0): [019-post-page-redesign](019-post-page-redesign/spec.md) |
 | 5 | Wording (clarify) | Login/subscribe messages **shipped** (v1.24.2); reply messages are in 019 |
 | 6 | Phones and touch (adapt) | Everything left is folded into 018 (F14) and 019 |
-| 7 | Polish, then a second critique | **Next.** Not started |
+| 7 | Audit, polish, then a second critique | Audit **done** and its fixes **shipped** (v1.28.1–1.28.11). Polish and critique **next** |
 
-Version is 1.27.0. The baseline critique scored **25/36** (Acceptable), with 33 findings. The detector went from 28 findings to 0 after steps 1 and 2.
+Version is 1.28.11. The audit (2026-12-09) scored **15/20** before its fixes; after them the detector shows 0 findings on every reader page at phone and laptop sizes. The baseline critique scored **25/36** (Acceptable), with 33 findings. The detector went from 28 findings to 0 after steps 1 and 2.
 
 ## 2. What to do next, in order
 
@@ -33,7 +33,7 @@ Work rules that apply to every build step (from CLAUDE.md, restated because they
 - Never push; ask Tim.
 - Read `.claude/skills/impeccable/reference/craft-floor.md` before UI edits.
 - Run `/impeccable` commands per their reference files.
-- Keep DESIGN.md and `.impeccable/design.json` (the sidecar) in sync with every visual change.
+- Keep DESIGN.md and `.impeccable/design.json` (the sidecar) in sync with every visual change. DESIGN.md is now a compact map; the full text is `.impeccable/design-full.md`. Edit the full text, then re-run `impeccable design-compact --write` (or ask) so the map follows.
 - Don't start subagents without asking Tim. If you do get the OK, run one at a time.
 
 ## 3. Decisions (and what Tim rejected)
@@ -80,6 +80,14 @@ Work rules that apply to every build step (from CLAUDE.md, restated because they
 - "Write a reply" heading, placeholders "Your name" / "Write a reply…", button "Post reply".
 - Rejected: photos inside the story, title-first with a slideshow, "Write back to Tim", the privacy note, removing the +/− buttons.
 
+**Audit fixes** (2026-12-09, chosen from before/after screenshots, https://claude.ai/artifact/13R48aJDDgtTqHXdA1Gizf):
+- Post card titles: whole on phones, up to two lines in the desktop two-column grid (cards in a row share a height).
+- Desktop post column: 40rem (about 84 characters a line), the midpoint Tim picked after a prototype of full width (~90) vs 38rem (~78); branch `prototype/post-measure`, never merge.
+- About page: a visible "About me" heading.
+- Newest/Oldest switch: even padding either side at every size.
+- Declined: a "Skip to content" link.
+- DESIGN.md North Star is now "The Harbour Journal".
+
 **Wording:**
 - Tim approves reader-facing copy line by line. Shipped: "That password didn't work. Double check it!"
 - Reply messages are in the 019 plan. Two existing messages are deliberately unchanged: "Can't reply to that comment — it may have been deleted." and the rate-limit message.
@@ -105,7 +113,7 @@ Mockup artifacts (private to Tim; read them with the Artifact tool's `read` acti
 
 - **impeccable 4.13.2** is installed locally and **gitignored** (`.claude/skills/impeccable/`, `.claude/agents/impeccable-*.md`). In a fresh checkout or worktree, reinstall with `npx impeccable@4.13.2 install --providers=claude --project --no-hooks`.
   - Its project files **are** committed: `PRODUCT.md`, `DESIGN.md`, `.impeccable/design.json`.
-  - The design hook is deliberately off. Run the detector by hand.
+  - The design hook is deliberately off, recorded in `.impeccable/config.json` so doctor doesn't flag it. Run the detector by hand.
 - **Test server:** `scripts/run-e2e-dev.sh` (port 3100, the throwaway E2E Neon branch, reader password `e2e-test-reader-password`). Load mock content with `npx tsx scripts/seed-e2e-mock.ts`: 15 posts, 4 galleries, placeholder SVG photos.
 - **`npm run test:e2e` wipes the E2E database**, and its web server also needs port 3100. So stop run-e2e-dev.sh first, run the tests, then re-seed and restart.
 - **`node scripts/design-check.mjs shots <dir> [--large-text]`** screenshots the reader pages at phone and laptop sizes.
@@ -129,7 +137,8 @@ Mockup artifacts (private to Tim; read them with the Artifact tool's `read` acti
 - **Photo captions / alt text (F17):** needs a schema change, so it gets a new spec. It would also give the lightbox captions.
 - **Admin pages design review:** Tim asked for a separate design evaluation later. Colours already reached admin; layout untouched.
 - **One-click Admin in the top bar:** parked. Tim uses Admin often; revisit with fresh options when the admin review happens.
-- **Full-screen viewer accessibility:** it has no dialog role (found while testing v1.27.0); screen readers aren't told it opened.
+- **Place names on post cards** are still cut to one line ("Hasa…" at large text); titles were fixed in v1.28.2.
+- **Very large text on the smallest phones** (320px at 200%): a long word in a card title can break mid-word, since the line is narrower than the word.
 
 ## 8. Critique findings ledger (baseline 2026-12-07)
 
