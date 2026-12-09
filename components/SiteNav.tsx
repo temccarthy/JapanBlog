@@ -145,6 +145,7 @@ export function TopNav({
               <Link
                 key={href}
                 href={href}
+                aria-current={isActive(pathname, href) ? "page" : undefined}
                 className={cn(
                   "rounded-lg px-3 py-1.5 transition-colors hover:bg-hover hover:text-brand-dark",
                   isActive(pathname, href) && "text-brand",
@@ -228,6 +229,7 @@ export function TopNav({
               key={href}
               href={href}
               onClick={() => setMenuOpen(false)}
+              aria-current={isActive(pathname, href) ? "page" : undefined}
               className={cn(
                 "flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm font-bold transition-colors hover:bg-hover",
                 isActive(pathname, href) ? "text-brand" : "text-subtle",
