@@ -46,7 +46,10 @@ export default function PostCard({
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <p className="font-display font-semibold text-lg leading-snug truncate">
+        {/* Whole title on phones (one column, nothing to line up with);
+            up to two lines in the two-column grid from lg, as gallery
+            cards do, where a row's cards share one height. */}
+        <p className="font-display font-semibold text-lg leading-snug text-pretty break-words lg:line-clamp-2">
           {post.title}
         </p>
         {post.publishedAt && (
