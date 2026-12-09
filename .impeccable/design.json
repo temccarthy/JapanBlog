@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T02:50:18.311Z",
+  "generatedAt": "2026-12-09T03:53:48.738Z",
   "title": "Design System: Tim goes to Japan",
   "extensions": {
     "colorMeta": {
@@ -497,6 +497,11 @@
       {
         "name": "The Mincho-for-Titles Rule",
         "body": "Mincho sets titles and headings only (all h1–h3 by default, `font-display` for non-heading titles). Everything a reader reads at length or taps is in the gothic.",
+        "section": "typography"
+      },
+      {
+        "name": "The Baseline-Ellipsis Rule",
+        "body": "Shippori draws \"…\" centred on the line; the display stack starts with a face that takes only U+2026 from a system serif, so a cut-off title ends with dots on the baseline.",
         "section": "typography"
       },
       {

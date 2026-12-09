@@ -186,6 +186,7 @@ Rejected along the way, by Tim: cream washi paper (with the mincho it reads as a
 ### Named Rules
 **The rem-Only Rule.** Every text size is rem-based so it follows the reader's browser text-size setting; no px font sizes, ever (some readers use larger text).
 **The Mincho-for-Titles Rule.** Mincho sets titles and headings only (all h1–h3 by default, `font-display` for non-heading titles). Everything a reader reads at length or taps is in the gothic.
+**The Baseline-Ellipsis Rule.** Shippori draws "…" centred on the line; the display stack starts with a face that takes only U+2026 from a system serif, so a cut-off title ends with dots on the baseline.
 **The One-Weight Display Rule.** Mincho loads one weight (600) and is tracked in 3% (Shippori is wide-set and sprawls at full width); heavier utilities on headings resolve to 600. Hierarchy comes from size steps of at least 1.25×, not extra weight.
 
 ## Layout
@@ -256,7 +257,7 @@ A sticky white bar with a bottom border: torii mark and "Tim goes to Japan" in t
 The newest post: a 3:2 photo clipped to 16px corners, then a slate dateline (date and short place), the Display title in ink, three lines of its opening in Slate and a small primary "Read the post" button. The title never sits on the photo, so there is no gradient or text shadow. A post without a photo shows its text only, with no placeholder.
 
 ### Post Card
-A whole-card link in the month list: a 60px square thumbnail (omitted for a post with no media), the title in the Mincho title face (whole on phones, up to 2 lines from 1024px), then the date, then the short place on its own full-width line, both Slate. Search results add the match excerpt. No opening lines. No media-count badge.
+A whole-card link in the month list: a 60px square thumbnail (omitted for a post with no media), centred vertically with the text beside it, the title in the Mincho title face (whole on phones, up to 2 lines from 1024px), then the date, then the short place on its own full-width line, both Slate. Search results add the match excerpt. No opening lines. No media-count badge.
 
 ### Load More Link
 A `<button>` styled as a text link: 0.875rem semibold Indigo, underlined on hover, no fill or pill. It is a quiet way on, not an action that competes with the lead post's button. "Try again" after a failed batch looks the same.
