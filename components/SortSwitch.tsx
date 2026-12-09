@@ -25,7 +25,7 @@ export default function SortSwitch({
   // never competes with the lead post's blue "Read the post" button above
   // it (chosen by Tim from the prototype on 2026-12-08).
   return (
-    <nav aria-label="Sort order" className="flex shrink-0 rounded-full bg-hover p-1">
+    <nav aria-label="Sort order" className="flex shrink-0 max-w-full rounded-full bg-hover p-1">
       {(["new", "old"] as const).map((value) => (
         <Link
           key={value}
@@ -33,7 +33,10 @@ export default function SortSwitch({
           aria-current={sort === value ? "true" : undefined}
           aria-label={value === "new" ? "Newest first" : "Oldest first"}
           className={cn(
-            "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
+            // Sized to its word, with padding that eases from 1rem down to
+            // 0.5rem on a narrow screen: at 200% text on a 320px phone the
+            // two halves still fit, with the same space either side.
+            "flex-auto min-w-0 text-center rounded-full px-[clamp(0.5rem,4.2vw,1rem)] py-1.5 text-sm font-semibold transition-colors",
             sort === value ? "bg-surface text-ink shadow-sm" : "text-subtle hover:text-ink",
           )}
         >
