@@ -34,7 +34,7 @@ export default function PostCard({
   return (
     <Link
       href={`/posts/${post.id}`}
-      className="flex h-full gap-3 items-start bg-surface border border-line rounded-2xl p-2.5 transition-colors hover:bg-hover"
+      className="flex h-full gap-3 items-center bg-surface border border-line rounded-2xl p-2.5 transition-colors hover:bg-hover"
     >
       {media && (
         <div className="relative size-[60px] shrink-0 rounded-xl overflow-hidden">
