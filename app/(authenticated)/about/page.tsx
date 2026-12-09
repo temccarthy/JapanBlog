@@ -46,6 +46,7 @@ If you have any questions or comments, site feedback, or just wanna chat, you ca
           />
         </div>
         <div className="min-w-0 flex-1">
+          <h1 className="text-2xl mb-3">About me</h1>
           <SanitizedMarkdown body={aboutContent} />
           {/* A row is only shown when its value is configured, so a missing
               env var never leaves an empty "Email:" line. */}
