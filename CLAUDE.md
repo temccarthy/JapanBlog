@@ -126,7 +126,8 @@ Vercel project `japan-blog`, Git-connected:
   to the `beta` branch. It's the place to live with unmerged work (currently
   the redesign) before it reaches main. Point it at other work by pushing
   that branch to `beta`, e.g. `git push origin design/impeccable:beta`.
-  DNS for the domain is at Namecheap (a `beta` CNAME), not Vercel.
+  `www.beta.` redirects to it (308, a Vercel domain redirect). DNS is at
+  Namecheap (`beta` and `www.beta` CNAMEs), not Vercel.
 
 **Beta shares production's database, Blob store and Resend.** Everything
 done on beta is real: posts, comments, deletes, subscriber emails. Two
