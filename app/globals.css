@@ -7,11 +7,23 @@
   --foreground: #1f2328;
 }
 
+/* Shippori Mincho draws "…" Japanese-style, centred on the line (⋯), so a
+   cut-off title ended mid-height. This face covers only U+2026 and takes it
+   from a system serif, which puts the dots on the baseline; it sits first in
+   --font-display, so every other character still comes from Shippori. If no
+   listed font is installed, the browser skips it and Shippori's glyph shows. */
+@font-face {
+  font-family: "Baseline Ellipsis";
+  src: local("Georgia"), local("Times New Roman"), local("TimesNewRomanPSMT"), local("Times"),
+    local("Noto Serif"), local("NotoSerif"), local("DejaVu Serif"), local("Liberation Serif");
+  unicode-range: U+2026;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-zen-kaku), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-shippori-mincho), "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-display: "Baseline Ellipsis", var(--font-shippori-mincho), "Hiragino Mincho ProN", "Yu Mincho", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Reading size for post bodies and comments: one step above Tailwind's
