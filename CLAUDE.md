@@ -117,6 +117,39 @@ and everything else. It's safe to leave running alongside the human's own
 needs a real-browser check, no need to ask the human to stop what they're
 doing first.
 
+## Deployment
+
+Vercel project `japan-blog`, Git-connected:
+
+- `main` → production, `www.timgoestojapan.com` (apex redirects to www).
+- `beta` → `beta.timgoestojapan.com`, a Vercel *preview* deployment pinned
+  to the `beta` branch. It's the place to live with unmerged work (currently
+  the redesign) before it reaches main. Point it at other work by pushing
+  that branch to `beta`, e.g. `git push origin design/impeccable:beta`.
+  DNS for the domain is at Namecheap (a `beta` CNAME), not Vercel.
+
+**Beta shares production's database, Blob store and Resend.** Everything
+done on beta is real: posts, comments, deletes, subscriber emails. Two
+consequences:
+
+- **Schema first.** Before pushing a branch with a new migration to `beta`,
+  the migration must already be applied to prod (`npm run db:migrate`) and be
+  backward-compatible with main's code, since both sites read one database.
+- **Previews never get their own Neon branch.** Keep the Vercel–Neon
+  integration's per-preview branching off. A database copy that shares the
+  Blob store means deleting a photo on beta deletes the file prod still
+  points at.
+
+Behaviour that differs on beta (preview, `VERCEL_ENV !== "production"`):
+
+- Cron jobs run only on production; prod's daily run covers both sites.
+- Scheduling a post skips the QStash timer (`lib/schedule-timer.ts`). Prod's
+  daily cron (12:00 UTC) publishes anything due and arms timers for the next
+  6 days, so a post scheduled on beta for before that run publishes late.
+- Email links use `VERCEL_PROJECT_PRODUCTION_URL`, so they point at the main
+  site even when sent from beta.
+- Session cookies are host-only: a beta login is separate from the main site.
+
 ## Key Principles
 
 - **From `specs/constitution.md`** (cross-cutting, applies to every feature):
