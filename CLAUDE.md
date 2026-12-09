@@ -35,9 +35,10 @@ whole new feature. Don't bump for docs-only or non-shipping changes.
   screen. An abandoned empty draft cleans itself up client-side on leaving
   the page (`components/DraftCleanupWatcher.tsx` + `deleteIfEmptyDraft`,
   with a grace-period recheck to avoid racing an in-flight upload/save).
-- **Design tokens are still placeholders.** `app/globals.css`'s `--color-brand`
-  etc. are a workable blue/white starting palette, explicitly not final —
-  expect them to change without much else needing to.
+- **Design tokens are final ("Indigo harbour").** `app/globals.css`'s
+  `--color-brand` etc. are the chosen palette, not placeholders. DESIGN.md
+  (a compact map; full text in `.impeccable/design-full.md`) records the
+  design system and why each choice was made: extend it, don't swap tokens.
 - **This is spec-driven.** See "Specs" below before adding a feature.
 
 ## Structure
