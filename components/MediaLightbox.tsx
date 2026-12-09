@@ -357,7 +357,7 @@ export default function MediaLightbox({
                   "absolute inset-0",
                   (isActive && isPanning) || suppressZoomTransition
                     ? "transition-none"
-                    : "transition-transform duration-300 ease-out",
+                    : "transition-transform duration-300 ease-out motion-reduce:transition-none",
                   isActive && zoomed && "touch-none",
                 )}
                 style={{

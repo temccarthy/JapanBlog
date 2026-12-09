@@ -23,6 +23,12 @@ const NAV_SLIDE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
 // next/previous photo; short of it, the drag springs back to center.
 const COMMIT_FRACTION = 0.3;
 
+// Under reduced motion a commit or button press snaps straight to the
+// photo instead of sliding; a finger drag still follows the finger.
+function prefersReducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export interface SwipeableStageHandle {
   slideTo: (delta: -1 | 1) => void;
 }
@@ -71,6 +77,11 @@ export default function SwipeableStage({
   const pendingDelta = useRef<-1 | 1 | 0>(0);
 
   function commit(delta: -1 | 1 | 0, kind: "drag" | "nav") {
+    if (prefersReducedMotion()) {
+      setDragPx(0);
+      if (delta !== 0) onIndexChange((index + delta + count) % count);
+      return;
+    }
     const width = stageRef.current?.clientWidth ?? 0;
     const target = delta === 0 ? 0 : -delta * width;
     if (target === dragPx) {
@@ -112,6 +123,10 @@ export default function SwipeableStage({
   useImperativeHandle(ref, () => ({
     slideTo(delta: -1 | 1) {
       if (!navEnabled || dragging) return;
+      if (prefersReducedMotion()) {
+        onIndexChange((index + delta + count) % count);
+        return;
+      }
       if (settling) {
         // A click while the previous slide is still animating cuts that
         // animation short instead of queuing behind it or letting it
