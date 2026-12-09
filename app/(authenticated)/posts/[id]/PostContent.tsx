@@ -137,7 +137,10 @@ export default function PostContent({
           )}
         </aside>
 
-        <div className="max-w-[35rem] lg:max-w-none w-full mx-auto">
+        {/* 40rem from lg (about 84 characters a line), between the full
+            middle column (~90) and 38rem (~78); chosen by Tim from the
+            prototype on 2026-12-09 (branch prototype/post-measure). */}
+        <div className="max-w-[35rem] lg:max-w-[40rem] w-full mx-auto">
           {/* Below lg only: date on the left, Share (and Edit) on the right. */}
           <div className="lg:hidden mb-2 flex items-center justify-between gap-2">
             {publishedAtLabel ? (
