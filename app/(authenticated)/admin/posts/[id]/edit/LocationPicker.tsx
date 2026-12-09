@@ -24,8 +24,9 @@ const DEFAULT_CENTER: [number, number] = [130.3, 32.9];
 const DEFAULT_ZOOM = 7;
 const PIN_ZOOM = 13;
 const SEARCH_DEBOUNCE_MS = 300;
-const SELECTED_MARKER_FILTER =
-  "drop-shadow(0 0 5px rgba(37,99,235,0.95)) drop-shadow(0 0 2px rgba(37,99,235,0.95))";
+// The selected pin glows in the site's indigo (--color-brand).
+const SELECTED_GLOW = "color-mix(in srgb, var(--color-brand) 95%, transparent)";
+const SELECTED_MARKER_FILTER = `drop-shadow(0 0 5px ${SELECTED_GLOW}) drop-shadow(0 0 2px ${SELECTED_GLOW})`;
 
 // Lives in lib/location.ts (pure, shared with lib/edit-session.ts); re-exported
 // so existing imports from here keep working.
@@ -315,14 +316,17 @@ export default function LocationPicker({
         moveLocationTo(index, e.lngLat.lat, e.lngLat.lng);
       });
 
-      // A blue, non-draggable pin per previously-used location — clicking
+      // An indigo, non-draggable pin per previously-used location — clicking
       // one is the same "reuse a previous location" action as the select
       // below, just directly on the map instead of via a place name.
       // These markers are children of containerRef's own DOM subtree, so
       // they're torn down for free with the rest of the map on unmount —
       // nothing extra to clean up in this effect's own cleanup below.
       for (const saved of savedLocationsRef.current) {
-        const savedMarker = new Marker({ draggable: false, color: "#2b4a78" })
+        // MapLibre writes this into an SVG fill attribute, where var()
+        // doesn't resolve, so read the token's value instead.
+        const brand = getComputedStyle(document.documentElement).getPropertyValue("--color-brand").trim();
+        const savedMarker = new Marker({ draggable: false, color: brand })
           .setLngLat([saved.longitude, saved.latitude])
           .addTo(map);
         const el = savedMarker.getElement();
