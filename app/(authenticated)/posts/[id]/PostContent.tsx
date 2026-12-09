@@ -94,7 +94,7 @@ export default function PostContent({
     <Link
       key={i}
       href={`/map?post=${postId}&loc=${i}`}
-      className="flex items-center gap-1 text-sm text-subtle hover:text-brand-dark"
+      className="flex items-center gap-1 min-h-8 lg:min-h-0 text-sm text-subtle hover:text-brand-dark"
     >
       <MapPinIcon className="size-3.5 shrink-0" />
       <span className="break-words">{label}</span>
@@ -163,7 +163,8 @@ export default function PostContent({
 
           {/* Below lg only: every place by name, wrapping. */}
           {hasLocations && (
-            <div className="lg:hidden mt-2 flex flex-wrap gap-x-4 gap-y-1">{placeLinks}</div>
+            // 32px tall rows (min-h-8 above) so each place is an easy tap.
+            <div className="lg:hidden mt-1 flex flex-wrap gap-x-4">{placeLinks}</div>
           )}
 
           <div className="mt-6">
