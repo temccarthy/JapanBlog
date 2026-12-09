@@ -270,7 +270,7 @@ export default function EditPostForm({
                   ) : (
                     <VideoStill youtubeId={item.youtubeId} seed={item.id} sizes="80px" />
                   )}
-                  <span className="absolute top-0.5 left-0.5 flex items-center justify-center size-5 rounded-full bg-white/90 text-[11px] font-bold text-ink">
+                  <span className="absolute top-0.5 left-0.5 flex items-center justify-center size-5 rounded-full bg-white/90 text-[0.6875rem] font-bold text-ink">
                     {i + 1}
                   </span>
                 </button>

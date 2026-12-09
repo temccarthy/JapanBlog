@@ -158,7 +158,7 @@ export default function PhotoPicker({
                     />
                   )}
                   {attached.has(photo.id) && (
-                    <span className="absolute inset-x-0 bottom-0 bg-ink/70 text-center text-[10px] font-bold text-white">
+                    <span className="absolute inset-x-0 bottom-0 bg-ink/70 text-center text-[0.625rem] font-bold text-white">
                       Added
                     </span>
                   )}
