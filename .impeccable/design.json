@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T10:38:44.405Z",
+  "generatedAt": "2026-12-09T02:50:04.641Z",
   "title": "Design System: Tim goes to Japan",
   "extensions": {
     "colorMeta": {
@@ -436,9 +436,9 @@
       "name": "Post Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "Whole-card link in the month list: 60px thumbnail (none for a text-only post), slate date and short place, Mincho title (two lines at most) and one line of the opening.",
+      "description": "Whole-card link in the month list: 60px thumbnail (none for a text-only post), the Mincho title (whole on phones, two lines at most from 1024px), then the slate date and short place.",
       "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-thumb\"></div><div class=\"ds-card-text\"><p class=\"ds-card-meta\">Aug 4, 2026 · Nagasaki</p><p class=\"ds-card-title\">First week in Nagasaki</p><p class=\"ds-card-meta\">I made it! After two days of orientation in Tokyo…</p></div></a>",
-      "css": ".ds-card{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--color-line,#e2e2de);border-radius:16px;padding:10px;color:var(--color-ink,#1f2328);text-decoration:none;transition:background-color 150ms}.ds-card:hover{background:var(--color-hover,#ececea)}.ds-card:focus-visible{outline:2px solid var(--color-brand,#2b4a78);outline-offset:2px}.ds-card-thumb{width:60px;height:60px;flex-shrink:0;border-radius:12px;background:linear-gradient(to bottom right,#e6ebf3,#8fa3c2)}.ds-card-title{font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);letter-spacing:-0.03em;margin:0;font-weight:600;line-height:1.375}.ds-card-meta{margin:0;font-size:.875rem;color:var(--color-subtle,#5c5f66)}"
+      "css": ".ds-card{font-family: var(--font-zen-kaku, 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif);display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--color-line,#e2e2de);border-radius:16px;padding:10px;color:var(--color-ink,#1f2328);text-decoration:none;transition:background-color 150ms}.ds-card:hover{background:var(--color-hover,#ececea)}.ds-card:focus-visible{outline:2px solid var(--color-brand,#2b4a78);outline-offset:2px}.ds-card-thumb{width:60px;height:60px;flex-shrink:0;border-radius:12px;background:linear-gradient(to bottom right,#e6ebf3,#8fa3c2)}.ds-card-title{text-wrap:pretty;overflow-wrap:break-word;font-family:var(--font-shippori-mincho,'Shippori Mincho',serif);letter-spacing:-0.03em;margin:0;font-weight:600;line-height:1.375}.ds-card-meta{margin:0;font-size:.875rem;color:var(--color-subtle,#5c5f66)}"
     },
     {
       "name": "Lead Post",
@@ -463,21 +463,31 @@
     }
   ],
   "narrative": {
-    "northStar": "The Placeholder Starter",
-    "overview": "The current look is a clean, competent default rather than a chosen identity. It is a mobile-first, photo-led blog built on Tailwind's defaults. There is a single bright blue accent on cool grey-white, Geist set in heavy weights, white cards with thin borders on a pale canvas, and pill-shaped buttons. The only motif tied to the subject is the small torii icon in the nav. Nothing else in the type, colour or form says Japan, Nagasaki or a personal journal. It works well as a structure. Navigation is familiar, touch targets are generous, motion is restrained and respects reduced-motion, and photos get the space they need. Where it falls short is character. Every surface reads as \"modern web app\", the same voice as a SaaS dashboard, which sits against PRODUCT.md's \"personal, not a product\" and \"letters home\" positioning. The globals.css comments mark this palette as \"placeholder values, swapped for final brand colors later\".",
+    "northStar": "The Harbour Journal",
+    "overview": "**Creative North Star: \"The Harbour Journal\"** A personal journal of one year in Nagasaki, printed quietly. Cool neutral paper, sumi ink, and one indigo for everything you can act on, like a harbour town's indigo-dyed cloth; a Japanese mincho sets every title and a Japanese gothic carries the reading. Photos lead each post and get the room they need, and the writing sits in a calm, centred column under them. It is built for family and friends reading on phones, many of them older or using larger text, so it stays familiar and roomy: a plain top bar, generous tap targets, whole titles rather than cut ones, and motion that is short and switches off when the device asks. Character comes from a few precise details rather than decoration: the hanada torii mark, the shu map pins, the torii sign-off line and the 終 seal at the end of a list. Rejected along the way, by Tim: cream washi paper (with the mincho it reads as a stock AI look), Geist, heavy 700 titles, titles over photos, cards for replies, and calling posts \"letters\".",
     "keyCharacteristics": [
       "Indigo for every action on cool neutral paper; a hanada torii (since v1.24.0)",
       "Shippori Mincho titles over a Zen Kaku Gothic reading face (since v1.23.0)",
-      "White bordered cards (16px corners) on a pale blue-grey canvas",
+      "White bordered cards (16px corners) on cool neutral paper",
       "Pill buttons; 12px-cornered inputs, thumbnails and banners",
       "Flat surfaces; shadows only on overlays and floating controls",
       "A lead post with its photo above or beside the title (never under it), then month-grouped cards"
     ],
     "rules": [
       {
-        "name": "The Flat-Until-Floating Rule",
-        "body": "Surfaces in the page flow never cast shadows; only overlays do.",
-        "section": "elevation"
+        "name": "The One Indigo Rule",
+        "body": "Indigo means \"act on this\" and nothing else. Status colours never appear on controls, and the torii's hanada is never used for actions.",
+        "section": "colors"
+      },
+      {
+        "name": "The Not-Cream Rule",
+        "body": "Paper stays cool and neutral. A warm cream canvas plus the Mincho titles reads as a stock AI aesthetic (the detector's cream-palette rule), so warmth comes from photos and the map pins, not the background.",
+        "section": "colors"
+      },
+      {
+        "name": "The Checked-Pairs Rule",
+        "body": "Every text colour is paired with the surfaces it sits on and checked at 4.5:1 or better before it ships. Status colours are solid tints, never alpha, so contrast can't drift with what's behind them.",
+        "section": "colors"
       },
       {
         "name": "The rem-Only Rule",
@@ -495,29 +505,20 @@
         "section": "typography"
       },
       {
-        "name": "The One Indigo Rule",
-        "body": "Indigo means \"act on this\" and nothing else. Status colours never appear on controls, and the torii's hanada is never used for actions.",
-        "section": "colors"
-      },
-      {
-        "name": "The Not-Cream Rule",
-        "body": "Paper stays cool and neutral. A warm cream canvas plus the Mincho titles reads as a stock AI aesthetic (the detector's cream-palette rule), so warmth comes from photos and the map pins, not the background.",
-        "section": "colors"
-      },
-      {
-        "name": "The Checked-Pairs Rule",
-        "body": "Every text colour is paired with the surfaces it sits on and checked at 4.5:1 or better before it ships. Status colours are solid tints, never alpha, so contrast can't drift with what's behind them.",
-        "section": "colors"
+        "name": "The Flat-Until-Floating Rule",
+        "body": "Surfaces in the page flow never cast shadows; only overlays do.",
+        "section": "elevation"
       }
     ],
     "dos": [
-      "Do treat everything in this file as the \"before\" picture: compare new work against it, but don't extend it.",
-      "Do keep what works structurally: familiar navigation, generous touch targets, the photo-led lead post, flat surfaces, and motion that respects reduced-motion.",
-      "Do keep text readable at large OS text sizes (PRODUCT.md accessibility commitment).",
-      "Do keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); it's the one part of this baseline Tim has chosen to keep. It is set in hanada (#3a6ea5)."
+      "**Do** extend this system: it is the shipped design, not a baseline. New screens reuse its tokens, faces and components.",
+      "**Do** keep what works structurally: familiar navigation, generous touch targets (32px or more for anything a thumb taps often), the photo-led lead post, flat surfaces, and motion that respects reduced-motion.",
+      "**Do** keep text readable at large OS text sizes (PRODUCT.md accessibility commitment).",
+      "**Do** keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); Tim chose to keep it through the redesign. It is set in hanada."
     ],
     "donts": [
-      "Don't add one-off hex colours or Tailwind palette colours (red-600, blue-500) in components; use the named tokens in app/globals.css."
+      "**Don't** add one-off hex colours or Tailwind palette colours (red-600, blue-500) in components; use the named tokens in app/globals.css. Where a library needs a literal colour (a MapLibre marker), read the token at runtime. White and black overlays on photos are the exception.",
+      "**Don't** cut a post or gallery title to one line on phones; it's what a reader chooses by."
     ]
   }
 }

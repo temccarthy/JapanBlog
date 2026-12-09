@@ -115,24 +115,24 @@ components:
     padding: "4px 12px"
 ---
 
-<!-- BASELINE: records the look as of v1.22.10 (Dec 2026), before the impeccable redesign. Replaced so far, by Tim's choice: typography (v1.23.0) and colour (v1.24.0, "Indigo harbour" with a hanada torii and cool paper). Layout, shapes and components below are still the baseline and may change. -->
+<!-- Describes the shipped redesign as of v1.28.11 (Dec 2026): type v1.23, colour v1.24, home page v1.25, post page v1.26 to v1.27, load as you scroll v1.28, audit fixes v1.28.1 to v1.28.11. Extend it; record each new decision here. -->
 
 # Design System: Tim goes to Japan
 
 ## Overview
 
-**Creative North Star: "The Placeholder Starter"**
+**Creative North Star: "The Harbour Journal"**
 
-The current look is a clean, competent default rather than a chosen identity. It is a mobile-first, photo-led blog built on Tailwind's defaults. There is a single bright blue accent on cool grey-white, Geist set in heavy weights, white cards with thin borders on a pale canvas, and pill-shaped buttons. The only motif tied to the subject is the small torii icon in the nav. Nothing else in the type, colour or form says Japan, Nagasaki or a personal journal.
+A personal journal of one year in Nagasaki, printed quietly. Cool neutral paper, sumi ink, and one indigo for everything you can act on, like a harbour town's indigo-dyed cloth; a Japanese mincho sets every title and a Japanese gothic carries the reading. Photos lead each post and get the room they need, and the writing sits in a calm, centred column under them.
 
-It works well as a structure. Navigation is familiar, touch targets are generous, motion is restrained and respects reduced-motion, and photos get the space they need. Where it falls short is character. Every surface reads as "modern web app", the same voice as a SaaS dashboard, which sits against PRODUCT.md's "personal, not a product" and "letters home" positioning.
+It is built for family and friends reading on phones, many of them older or using larger text, so it stays familiar and roomy: a plain top bar, generous tap targets, whole titles rather than cut ones, and motion that is short and switches off when the device asks. Character comes from a few precise details rather than decoration: the hanada torii mark, the shu map pins, the torii sign-off line and the 終 seal at the end of a list.
 
-The globals.css comments mark this palette as "placeholder values, swapped for final brand colors later".
+Rejected along the way, by Tim: cream washi paper (with the mincho it reads as a stock AI look), Geist, heavy 700 titles, titles over photos, cards for replies, and calling posts "letters".
 
 **Key Characteristics:**
 - Indigo for every action on cool neutral paper; a hanada torii (since v1.24.0)
 - Shippori Mincho titles over a Zen Kaku Gothic reading face (since v1.23.0)
-- White bordered cards (16px corners) on a pale blue-grey canvas
+- White bordered cards (16px corners) on cool neutral paper
 - Pill buttons; 12px-cornered inputs, thumbnails and banners
 - Flat surfaces; shadows only on overlays and floating controls
 - A lead post with its photo above or beside the title (never under it), then month-grouped cards
@@ -178,8 +178,8 @@ The globals.css comments mark this palette as "placeholder values, swapped for f
 ### Hierarchy
 - **Display** (600, 1.75rem on phones to 2.25rem from 768px, 1.375): post, gallery and lead-post titles, with `text-balance`.
 - **Headline** (600): page titles. In-post Markdown h1/h2/h3 are 1.4em/1.25em/1.1em of the 1.0625rem body, so the post title always outranks them.
-- **Title** (600, 1.125rem, 1.375): gallery card titles and Older/Newer cards (1rem and 3 lines on phones, where the two cards share a row); wraps to 2 lines (`line-clamp-2`, `text-pretty`). Post cards in the month list are the exception: one line, truncated, so a long title never makes the card taller. The nav wordmark is the title face at 1.25rem.
-- **Body** (400, 1.0625rem, 1.75): post bodies and comment bodies alike (`text-body` utility). The post column fills the middle column from 1024px (42rem at most, about 85 characters a line in this face), so it lines up with the full-width media viewer above it; below 1024px it is 35rem and centred. The body, Older/Newer cards and comments all share its edges. `text-wrap: pretty` on paragraphs.
+- **Title** (600, 1.125rem, 1.375): gallery card titles and Older/Newer cards (1rem and 3 lines on phones, where the two cards share a row); wraps to 2 lines (`line-clamp-2`, `text-pretty`). Post cards in the month list show the whole title below 1024px (one column, nothing to line up with) and up to 2 lines in the two-column grid from 1024px, where cards in a row share one height. The nav wordmark is the title face at 1.25rem.
+- **Body** (400, 1.0625rem, 1.75): post bodies and comment bodies alike (`text-body` utility). The post column is 40rem at most from 1024px (about 84 characters a line from 1280px up), centred in the middle column; below 1024px it is 35rem and centred. Chosen by Tim from a prototype between the full middle column (~90) and 38rem (~78), Dec 2026, so the detector's 80-character line-length flag on post bodies is known and intentional. The body, Older/Newer cards and comments all share its edges. `text-wrap: pretty` on paragraphs.
 - **Label** (500–700, 0.875rem): dates, places, form labels, nav links, comment meta and Reply.
 - **Caption** (700, 0.75rem): badges and pills. Nothing reader-facing goes below 0.75rem.
 
@@ -196,7 +196,7 @@ The home page opens with the newest post as a lead: a 3:2 photo with the date an
 
 There are no page numbers: the home list, search results and the galleries grid load more as the reader nears the bottom. Under the list, centred and 32px below it, is a quiet "Load more posts" ("Load more galleries") text link, the keyboard path and fallback, which shows "Loading…" in Slate while a batch is on its way. If a batch fails, it reads "Couldn't load more posts." in Slate with a "Try again" link, and nothing loads by itself until that is pressed. When everything is shown, the End Seal (below) takes its place, 48px below the list.
 
-Navigation collapses to a hamburger below 1024px. Breakpoints are Tailwind's defaults (md 768px, lg 1024px). Body text is a fixed 17px.
+Navigation collapses to a hamburger below 1024px. Breakpoints are Tailwind's defaults (md 768px, lg 1024px). Body text is 1.0625rem (17px at the default setting) and every size scales with the reader's text setting. Layouts must hold at 320px wide with 200% text: no sideways scroll, nothing cut off.
 
 ## Elevation & Depth
 
@@ -205,6 +205,7 @@ Flat by default. Depth comes from tonal layering: white cards on Paper, separate
 ### Shadow Vocabulary
 - **Overlay** (`shadow-md` / `shadow-lg`): the mobile nav drop-down, popovers and menus, the floating new-post button.
 - **Active tab underline** (`inset 0 -3px 0 var(--color-brand)`): a 3px blue bar under the selected tab.
+- **Chosen chip** (`shadow-sm`): the white chip for the chosen order in the Newest / Oldest switch. The one in-flow exception, a faint lift that reads as "pressed in", from the prototype Tim chose.
 
 ### Named Rules
 **The Flat-Until-Floating Rule.** Surfaces in the page flow never cast shadows; only overlays do.
@@ -245,14 +246,17 @@ Friendly and chunky: a bold label in a full pill.
 - **Style:** white, a 2px Rule border, 12px corners, 8px × 16px padding, a label above in 0.875rem semibold. The reply form is the exception: its labels are visually hidden and a placeholder carries the prompt.
 - **Focus:** the border turns indigo; the browser's default focus outline is removed.
 
+### Focus
+Every control shows a visible focus ring for keyboard readers. On the black full-screen viewer the ring is white (`--color-surface`, 2px, 2px offset), since the default disappears there.
+
 ### Navigation
-A sticky white bar with a bottom border: torii mark and "Tim goes to Japan" in the Mincho title face (1.25rem) on the left, the torii in hanada. On the right the pages (Home, Galleries, Map, Subscribe, About) are words in 0.875rem bold Slate text, turning blue when active, with a Frost Hover pill on hover. After them come the tools, as icons: search, the notification bell (author only) and an account button. Search opens a rounded field in a row under the bar, which stays open while a search is active and carries a clear button; the account button opens a small menu with Admin (author only) and Log out. Below 1024px the pages move into a drop-down with icons and an overlay shadow, with the search icon beside the menu button and Admin and Log out at the end of the list; the drop-down closes on an outside tap or Escape.
+A sticky white bar with a bottom border: torii mark and "Tim goes to Japan" in the Mincho title face (1.25rem) on the left, the torii in hanada. On the right the pages (Home, Galleries, Map, Subscribe, About) are words in 0.875rem bold Slate text, turning blue when active, with a Hover pill on hover; the current page is also marked `aria-current="page"`, not by colour alone. After them come the tools, as icons: search, the notification bell (author only) and an account button. Search opens a rounded field in a row under the bar, which stays open while a search is active and carries a clear button; the account button opens a small menu with Admin (author only) and Log out. Below 1024px the pages move into a drop-down with icons and an overlay shadow, with the search icon beside the menu button and Admin and Log out at the end of the list; the drop-down closes on an outside tap or Escape.
 
 ### Lead Post (signature)
 The newest post: a 3:2 photo clipped to 16px corners, then a slate dateline (date and short place), the Display title in ink, three lines of its opening in Slate and a small primary "Read the post" button. The title never sits on the photo, so there is no gradient or text shadow. A post without a photo shows its text only, with no placeholder.
 
 ### Post Card
-A whole-card link in the month list: a 60px square thumbnail (omitted for a post with no media), the title in the Mincho title face on one line (truncated), then the date, then the short place on its own full-width line, both Slate. Search results add the match excerpt. No opening lines. No media-count badge.
+A whole-card link in the month list: a 60px square thumbnail (omitted for a post with no media), the title in the Mincho title face (whole on phones, up to 2 lines from 1024px), then the date, then the short place on its own full-width line, both Slate. Search results add the match excerpt. No opening lines. No media-count badge.
 
 ### Load More Link
 A `<button>` styled as a text link: 0.875rem semibold Indigo, underlined on hover, no fill or pill. It is a quiet way on, not an action that competes with the lead post's button. "Try again" after a failed batch looks the same.
@@ -261,7 +265,7 @@ A `<button>` styled as a text link: 0.875rem semibold Indigo, underlined on hove
 The end of every list: 終 ("end") in the Mincho face (600, 1.375rem), Indigo, in a 36px square with 6px corners and a 1.5px Indigo border, centred, inside a 44px tap target. Like a seal stamped at the end of a letter. It is a real button: pressing it stamps (scale to 0.88 and back, 200ms ease-out; no motion under reduced motion) and shows a caption under it in 0.875rem Slate, which stays. The caption, which is also the button's name, depends on the view: "That's the first post." (newest first), "You're all caught up." (oldest first), "That's every match." (search) and "That's every gallery." (galleries). Chosen by Tim from mockups, Dec 2026. An empty list shows its "No posts yet" message instead.
 
 ### Post Photos
-The post page opens with its media viewer: one fixed box for every post, as wide as the content area (across all three columns from 1024px) and half the visible screen tall (50svh), clipped to 16px corners. Every post opens the same way whatever its first photo, and the title still shows on the first screen. Each photo or video still fills the box by cropping when that cuts at most 15% of it; anything further from the box's shape shows whole over a colour wash made from itself (blurred 56px, saturation 0.55, brightness 0.8), so the box never shows empty bars and never ghosts the photo. Panoramas fill a laptop box; ordinary photos usually sit over the wash there, and squarer ones fill a phone box. The box keeps its size as the reader swipes. The full-screen viewer still shows every photo whole. Nothing is printed on the photos: no title, no gradient. The only chrome is the previous/next arrows, centred vertically, and a dark pill at the bottom right with the position ("1 / 8") and a zoom icon. There are no dots.
+The post page opens with its media viewer: one fixed box for every post, as wide as the content area (across all three columns from 1024px) and half the visible screen tall (50svh), clipped to 16px corners. Every post opens the same way whatever its first photo, and the title still shows on the first screen. Each photo or video still fills the box by cropping when that cuts at most 15% of it; anything further from the box's shape shows whole over a colour wash made from itself (blurred 56px, saturation 0.55, brightness 0.8), so the box never shows empty bars and never ghosts the photo. Panoramas fill a laptop box; ordinary photos usually sit over the wash there, and squarer ones fill a phone box. The box keeps its size as the reader swipes. The full-screen viewer still shows every photo whole. Nothing is printed on the photos: no title, no gradient. The only chrome is the previous/next arrows, centred vertically, and a dark pill at the bottom right with the position ("1 / 8") and a zoom icon. There are no dots. The full-screen viewer is a modal dialog: focus moves to its Close button, Tab stays inside, and closing returns focus to what opened it. Under reduced motion, photos snap instead of sliding and zoom without easing.
 
 ### Post Heading and Sign-off
 Under the photos: the date with the Share button beside it on phones (the date and Share sit in the right column from 1024px), then the title in the Display face, then every place by name as wrapping pin links. The small map follows the body on phones and sits in the left column from 1024px. The post ends with a quiet sign-off: a 1px Rule line either side of the torii in hanada. Older/Newer comes straight after it, then replies and the reply form, and the subscribe line closes the page (for readers and the author alike). Older/Newer is always one row, Older left and Newer right; below 640px the cards drop their thumbnails, Newer is right-aligned like a pager, and titles may run to 3 lines at 1rem.
@@ -272,10 +276,11 @@ Plain text on the page, no card per reply, with 24px between top-level replies. 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** treat everything in this file as the "before" picture: compare new work against it, but don't extend it.
-- **Do** keep what works structurally: familiar navigation, generous touch targets, the photo-led lead post, flat surfaces, and motion that respects reduced-motion.
+- **Do** extend this system: it is the shipped design, not a baseline. New screens reuse its tokens, faces and components.
+- **Do** keep what works structurally: familiar navigation, generous touch targets (32px or more for anything a thumb taps often), the photo-led lead post, flat surfaces, and motion that respects reduced-motion.
 - **Do** keep text readable at large OS text sizes (PRODUCT.md accessibility commitment).
-- **Do** keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); it's the one part of this baseline Tim has chosen to keep. It is set in hanada (#3a6ea5).
+- **Do** keep the simple line-drawn torii mark in the nav (or something better with the same simplicity); Tim chose to keep it through the redesign. It is set in hanada.
 
 ### Don't:
-- **Don't** add one-off hex colours or Tailwind palette colours (red-600, blue-500) in components; use the named tokens in app/globals.css.
+- **Don't** add one-off hex colours or Tailwind palette colours (red-600, blue-500) in components; use the named tokens in app/globals.css. Where a library needs a literal colour (a MapLibre marker), read the token at runtime. White and black overlays on photos are the exception.
+- **Don't** cut a post or gallery title to one line on phones; it's what a reader chooses by.
