@@ -1,18 +1,11 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState } from "react";
 import VideoStill from "@/components/VideoStill";
+import { VolumeOffIcon, VolumeOnIcon } from "@/components/icons";
 import { loadYouTubeApi, type YouTubePlayer } from "@/lib/youtube-api";
-import { hasUnmutedThisVisit, rememberUnmuted } from "@/lib/video-sound";
+import { setSoundOnThisVisit, soundOnThisVisit } from "@/lib/video-sound";
 import { cn } from "@/lib/cn";
-
-export interface VideoSlideHandle {
-  // Called by the lightbox's own unmute button (rendered a level up, in
-  // its own visual language — not YouTube's chrome, spec §5's "clearly
-  // visible, touch-sized control"), since the player instance itself lives
-  // inside this component.
-  unmute: () => void;
-}
 
 // codes 2 (invalid id), 5 (HTML5 error), 100 (removed/private), 101/150
 // (embedding disabled) — the only way a bare iframe embed's silence about
@@ -25,7 +18,6 @@ export default function VideoSlide({
   active,
   allowSound,
   interactive,
-  ref,
 }: {
   youtubeId: string;
   seed: string;
@@ -39,7 +31,9 @@ export default function VideoSlide({
   // (plan §5) — inline playback never unmutes regardless of this visit's
   // remembered preference.
   allowSound: boolean;
-  // False for the inline carousel, true in the fullscreen lightbox — a
+  // False for the inline carousel, true in the fullscreen lightbox. In the
+  // lightbox a video never autoplays: it opens on its still, with a play
+  // button and our sound toggle, and only a tap starts it. Inline, a
   // video in the main post area autoplays muted like any other slide, but
   // isn't a mini video player of its own: no YouTube controls, no tap to
   // pause/resume/seek. Tapping it is the carousel's job (opens the
@@ -48,7 +42,6 @@ export default function VideoSlide({
   // pass through to whatever wraps this component instead of landing on
   // the iframe.
   interactive: boolean;
-  ref?: Ref<VideoSlideHandle>;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
@@ -70,21 +63,17 @@ export default function VideoSlide({
   // of the still just sitting there unchanged for however long the player
   // takes to load and start.
   const [loading, setLoading] = useState(false);
+  // The sound toggle on the lightbox's still (ours, not YouTube's: spec §5
+  // asks for a clearly visible, touch-sized control). Seeded from this
+  // visit's preference on every mount, so coming back to a video shows
+  // whatever the reader last chose; read again at play time.
+  const [soundOn, setSoundOn] = useState(() => allowSound && soundOnThisVisit());
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      unmute() {
-        // Same readiness guard as handleStillTap below — the player
-        // object can exist before its real methods are grafted on.
-        if (typeof playerRef.current?.unMute === "function") {
-          playerRef.current.unMute();
-        }
-        rememberUnmuted();
-      },
-    }),
-    [],
-  );
+  function toggleSound() {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundOnThisVisit(next);
+  }
 
   useEffect(() => {
     if (!active) return;
@@ -92,13 +81,15 @@ export default function VideoSlide({
     const reducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // Reduced motion suppresses the automatic mount entirely (spec §5) —
-    // the still with its play control is the whole experience until
-    // manualPlay flips true from a tap. Only reachable at all when
-    // interactive: the inline carousel has no tap-to-play of its own, so a
-    // reduced-motion reader there just sees the still until they open the
-    // lightbox.
-    if (reducedMotion && !manualPlay) return;
+    // Only the inline carousel mounts a player on its own (muted
+    // autoplay), and not under reduced motion (spec §5). In the lightbox
+    // the still, with its play button and sound toggle, is the whole
+    // experience until manualPlay flips true from a tap. The inline
+    // carousel has no tap-to-play of its own, so a reduced-motion reader
+    // there just sees the still until they open the lightbox. An early
+    // return registers no cleanup, so it can't reset manualPlay.
+    const autoMount = !interactive && !reducedMotion;
+    if (!autoMount && !manualPlay) return;
 
     let cancelled = false;
     let player: YouTubePlayer | null = null;
@@ -125,7 +116,7 @@ export default function VideoSlide({
             // Muted autoplay is the only kind browsers reliably allow.
             event.target.mute();
             event.target.playVideo();
-            if (allowSound && hasUnmutedThisVisit()) {
+            if (allowSound && soundOnThisVisit()) {
               // Unmuting an already-playing muted player is permitted;
               // starting unmuted from the first frame is not.
               event.target.unMute();
@@ -168,6 +159,13 @@ export default function VideoSlide({
 
     return () => {
       cancelled = true;
+      // A mute/unmute done in YouTube's own controls becomes this visit's
+      // preference, so the next video's toggle starts where the reader
+      // left off. Guarded like handleStillTap: the real methods only
+      // exist once the player has initialised.
+      if (allowSound && typeof player?.isMuted === "function") {
+        setSoundOnThisVisit(!player.isMuted());
+      }
       player?.destroy();
       playerRef.current = null;
       // Runs on deactivation (and on any dep change while active) — the
@@ -178,6 +176,7 @@ export default function VideoSlide({
       setUnavailable(false);
       setManualPlay(false);
       setLoading(false);
+      setSoundOn(allowSound && soundOnThisVisit());
     };
   }, [active, youtubeId, allowSound, interactive, manualPlay]);
 
@@ -250,6 +249,22 @@ export default function VideoSlide({
           ) : (
             <div className="absolute inset-0">{still}</div>
           ))}
+
+        {/* Only on the lightbox's still, until the play tap: once YouTube
+            is playing, its own controls handle sound. Inside this slide
+            rather than the lightbox so it moves with a swipe and comes
+            back with the still whenever the reader returns. */}
+        {interactive && allowSound && active && !manualPlay && !hasStartedPlaying && !unavailable && (
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={soundOn}
+            aria-label={soundOn ? "Sound on: tap to mute" : "Sound off: tap to turn on"}
+            className="absolute right-2 md:right-4 top-2 z-10 size-11 rounded-full bg-black/50 hover:bg-black/70 transition-colors text-white flex items-center justify-center"
+          >
+            {soundOn ? <VolumeOnIcon className="size-5" /> : <VolumeOffIcon className="size-5" />}
+          </button>
+        )}
 
         {unavailable && (
           <div className="absolute inset-0 flex items-center justify-center bg-shell text-center px-6">

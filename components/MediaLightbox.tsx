@@ -4,15 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { placeholderGradientFor } from "@/lib/placeholderGradient";
 import SwipeableStage, { type SwipeableStageHandle } from "@/components/SwipeableStage";
-import VideoSlide, { type VideoSlideHandle } from "@/components/VideoSlide";
+import VideoSlide from "@/components/VideoSlide";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
-  VolumeOffIcon,
 } from "@/components/icons";
 import { cn } from "@/lib/cn";
-import { hasUnmutedThisVisit } from "@/lib/video-sound";
 import type { MediaItem } from "@/lib/media";
 
 const ZOOM_SCALE = 2.5;
@@ -76,14 +74,9 @@ export default function MediaLightbox({
   // never go unconsumed and leak forward the way a touch-based one could.
   const justPannedRef = useRef(false);
   const stageRef = useRef<SwipeableStageHandle>(null);
-  const videoSlideRef = useRef<VideoSlideHandle>(null);
 
   const activeItem = media[index];
   const isActiveVideo = activeItem?.type === "video";
-  // Only meaningful for a video slide — hides the unmute control once this
-  // visit already has sound on (rememberUnmuted persists it, so a later
-  // fullscreen video starts unmuted with nothing to press).
-  const [unmuted, setUnmuted] = useState(() => hasUnmutedThisVisit());
 
   function clampPan(x: number, y: number, rect: DOMRect) {
     const maxX = ((ZOOM_SCALE - 1) * rect.width) / 2;
@@ -282,7 +275,6 @@ export default function MediaLightbox({
           setZoomed(false);
           setPan({ x: 0, y: 0 });
           setIndex(i);
-          setUnmuted(hasUnmutedThisVisit());
         }}
         navEnabled={canNavigate}
         // Zoom/pan is photo-only — a video slide's own dragEnabled stays
@@ -297,7 +289,6 @@ export default function MediaLightbox({
             return (
               <div key={item.id} className="relative size-full">
                 <VideoSlide
-                  ref={isActive ? videoSlideRef : undefined}
                   youtubeId={item.youtubeId}
                   seed={item.id}
                   active={isActive}
@@ -394,24 +385,6 @@ export default function MediaLightbox({
           );
         }}
       />
-
-      {isActiveVideo && !unmuted && (
-        // Ours rather than the embed's own mute toggle — spec §5 asks for
-        // a clearly visible, touch-sized control, and the embed's own is a
-        // small desktop-shaped affordance. Same visual language as the
-        // close button below.
-        <button
-          type="button"
-          onClick={() => {
-            videoSlideRef.current?.unmute();
-            setUnmuted(true);
-          }}
-          aria-label="Turn on sound"
-          className="absolute right-2 md:right-4 top-4 size-11 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center"
-        >
-          <VolumeOffIcon className="size-5" />
-        </button>
-      )}
 
       {canNavigate && (
         <>

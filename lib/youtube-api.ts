@@ -10,6 +10,9 @@ export interface YouTubePlayer {
   destroy(): void;
   mute(): void;
   unMute(): void;
+  // Read on leaving a video, so a mute/unmute done in YouTube's own
+  // controls carries over as this visit's sound preference.
+  isMuted(): boolean;
   playVideo(): void;
   // Lets VideoSlide reclaim page-level keyboard focus (blur the iframe)
   // once a reader pauses — a cross-origin iframe's own keydown events are

@@ -67,7 +67,10 @@ The system must
 <!-- reader playback -->
 The system must
 - start a video playing, muted, as soon as it becomes the item on screen in
-  any carousel or fullscreen view, without requiring a tap
+  an inline carousel, without requiring a tap
+- in the fullscreen view, never autoplay: a video opens on its still with a
+  play control and the sound control below, and a tap starts it. Moving
+  away and coming back shows the still again (changed Dec 2026, Tim)
 - pause a video when the reader moves away from it, and never leave more
   than one video playing at a time
 - in the inline carousel, a video is a preview only — it plays, muted, but
@@ -92,11 +95,13 @@ The system must
 - keep every video in an inline carousel muted for the whole of a reader's
   visit, with no way for playback on the home timeline or a post's inline
   carousel to produce sound unexpectedly
-- offer a clearly visible, touch-sized control to turn sound on for the
-  video being watched fullscreen, working on phones as well as desktop
-- remember, for the rest of a reader's visit, that they turned sound on
-  fullscreen, and start subsequent fullscreen videos unmuted — while inline
-  playback stays muted regardless
+- offer a clearly visible, touch-sized control on a fullscreen video's
+  still that turns sound on or off before it plays, working on phones as
+  well as desktop; once the video is playing, YouTube's own controls handle
+  sound and this control is gone
+- remember, for the rest of a reader's visit, whether they last chose sound
+  on or off (with this control or YouTube's own), and start subsequent
+  fullscreen videos that way — while inline playback stays muted regardless
 
 <!-- a video that has gone away -->
 The system must
