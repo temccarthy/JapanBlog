@@ -97,9 +97,11 @@ export default function PostContent({
     <Link
       key={i}
       href={`/map?post=${postId}&loc=${i}`}
-      className="flex items-center gap-1 min-h-8 lg:min-h-0 text-sm text-subtle hover:text-brand-dark"
+      // py-1.5 around a 20px line: the same 32px tap row as min-h-8, but
+      // the pin stays on the first line when a long name wraps.
+      className="flex items-start gap-1 py-1.5 lg:py-0 text-sm text-subtle hover:text-brand-dark"
     >
-      <MapPinIcon className="size-3.5 shrink-0" />
+      <MapPinIcon className="size-3.5 shrink-0 mt-[0.1875rem]" />
       <span className="break-words">{label}</span>
     </Link>
   ));
@@ -115,9 +117,10 @@ export default function PostContent({
             the date and Share/Edit on the right, both aligned with the top
             of the title in the middle column. That column is one reading
             measure wide and centred, so the title, body, replies and
-            Older/Newer all share its edges. Below lg, the date and Share
-            sit in a row above the title and the places wrap under it (each
-            set is its own copy, not one reflowed across two layouts). */}
+            Older/Newer all share its edges. Below lg, the date with the
+            places under it sits beside Share/Edit in a row above the title
+            (each set is its own copy, not one reflowed across two
+            layouts). */}
         <aside className="hidden lg:flex lg:flex-col lg:gap-3 lg:pt-2">
           {hasLocations && (
             <div className="flex flex-col gap-1.5">
@@ -141,13 +144,17 @@ export default function PostContent({
             middle column (~90) and 38rem (~78); chosen by Tim from the
             prototype on 2026-12-09 (branch prototype/post-measure). */}
         <div className="max-w-[35rem] lg:max-w-[40rem] w-full mx-auto">
-          {/* Below lg only: date on the left, Share (and Edit) on the right. */}
+          {/* Below lg only: the date with every place by name under it on
+              the left, Share (and Edit) on the right. A long place name
+              wraps within the left column rather than into the buttons. */}
           <div className="lg:hidden mb-2 flex items-center justify-between gap-2">
-            {publishedAtLabel ? (
-              <p className="text-sm text-subtle">{publishedAtLabel}</p>
-            ) : (
-              <span />
-            )}
+            <div className="min-w-0 flex flex-col">
+              {publishedAtLabel && <p className="text-sm text-subtle">{publishedAtLabel}</p>}
+              {hasLocations && (
+                // 32px tall rows (py-1.5 above) so each place is an easy tap.
+                <div className="flex flex-wrap gap-x-4">{placeLinks}</div>
+              )}
+            </div>
             <div className="flex items-center gap-2 shrink-0">
               <ShareButton title={title} label={shareLabel} />
               {isAuthor && (
@@ -166,12 +173,6 @@ export default function PostContent({
           <h1 className="text-[1.75rem] md:text-4xl font-bold leading-snug text-pretty">
             {title}
           </h1>
-
-          {/* Below lg only: every place by name, wrapping. */}
-          {hasLocations && (
-            // 32px tall rows (min-h-8 above) so each place is an easy tap.
-            <div className="lg:hidden mt-1 flex flex-wrap gap-x-4">{placeLinks}</div>
-          )}
 
           <div className="mt-6">
             <PhotoLinkBridge onPhotoLinkClick={(index) => carouselRef.current?.open(index)}>
