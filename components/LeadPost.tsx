@@ -64,7 +64,7 @@ export default function LeadPost({
             </>
           )}
         </p>
-        <h2 className="mt-1 text-[1.75rem] md:text-4xl leading-snug text-balance">
+        <h2 className="mt-1 text-[1.75rem] md:text-4xl leading-snug text-pretty">
           <Link href={href} className="hover:text-brand-dark transition-colors">
             {post.title}
           </Link>

@@ -163,7 +163,7 @@ export default function PostContent({
             </div>
           </div>
 
-          <h1 className="text-[1.75rem] md:text-4xl font-bold leading-snug text-balance">
+          <h1 className="text-[1.75rem] md:text-4xl font-bold leading-snug text-pretty">
             {title}
           </h1>
 

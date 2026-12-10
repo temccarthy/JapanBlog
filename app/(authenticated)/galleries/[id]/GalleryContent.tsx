@@ -39,7 +39,7 @@ export default function GalleryContent({
       <div className="max-w-6xl mx-auto pt-4 md:pt-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <div className="flex flex-col gap-0.5">
-            <h1 className="text-[1.75rem] md:text-4xl font-bold leading-snug text-balance">
+            <h1 className="text-[1.75rem] md:text-4xl font-bold leading-snug text-pretty">
               {title}
             </h1>
             {publishedAtLabel && (
