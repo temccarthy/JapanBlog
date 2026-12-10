@@ -8,11 +8,14 @@ import { usePathname } from "next/navigation";
 // (like Delete) that shouldn't sit next to primary buttons at the same
 // weight. Closes on an outside click, Escape (focus goes back to the button)
 // or navigation. `icon` and `triggerClassName` (replacing the default button style) let the top bar's account
-// menu reuse this behaviour with its own button.
+// menu, and a post's "Multiple locations" list on phones, reuse this
+// behaviour with their own button. `align="left"` opens the popover from
+// the button's left edge, for a trigger on the left of the screen.
 export default function OverflowMenu({
   label,
   children,
   openUp = false,
+  align = "right",
   icon,
   triggerClassName,
 }: {
@@ -20,6 +23,7 @@ export default function OverflowMenu({
   children: ReactNode;
   // For a menu anchored near the bottom of the screen (e.g. a fixed bar).
   openUp?: boolean;
+  align?: "left" | "right";
   icon?: ReactNode;
   triggerClassName?: string;
 }) {
@@ -75,7 +79,8 @@ export default function OverflowMenu({
         <div
           role="menu"
           className={cn(
-            "absolute right-0 z-10 min-w-[9rem] rounded-xl border-2 border-line bg-surface p-1 shadow-md",
+            "absolute z-10 min-w-[9rem] rounded-xl border-2 border-line bg-surface p-1 shadow-md",
+            align === "left" ? "left-0" : "right-0",
             openUp ? "bottom-full mb-1" : "top-full mt-1",
           )}
         >

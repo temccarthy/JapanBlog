@@ -7,7 +7,8 @@ import MediaCarousel, { type MediaCarouselHandle } from "@/components/MediaCarou
 import PhotoLinkBridge from "@/components/PhotoLinkBridge";
 import type { MediaItem } from "@/lib/media";
 import { buttonClasses } from "@/components/Button";
-import { MapPinIcon, PencilIcon } from "@/components/icons";
+import { ChevronRightIcon, MapPinIcon, PencilIcon } from "@/components/icons";
+import OverflowMenu from "@/components/OverflowMenu";
 import Comments from "@/components/Comments";
 import SignOff from "@/components/SignOff";
 import type { Comment } from "@/lib/group-comments";
@@ -144,15 +145,42 @@ export default function PostContent({
             middle column (~90) and 38rem (~78); chosen by Tim from the
             prototype on 2026-12-09 (branch prototype/post-measure). */}
         <div className="max-w-[35rem] lg:max-w-[40rem] w-full mx-auto">
-          {/* Below lg only: the date with every place by name under it on
-              the left, Share (and Edit) on the right. A long place name
-              wraps within the left column rather than into the buttons. */}
+          {/* Below lg only: the date with the place under it on the left,
+              Share (and Edit) on the right. A long place name wraps within
+              the left column rather than into the buttons. Two or more
+              places fold into a "Multiple locations" menu, so a long list
+              doesn't push the title down the screen. */}
           <div className="lg:hidden mb-2 flex items-center justify-between gap-2">
             <div className="min-w-0 flex flex-col">
               {publishedAtLabel && <p className="text-sm text-subtle">{publishedAtLabel}</p>}
-              {hasLocations && (
-                // 32px tall rows (py-1.5 above) so each place is an easy tap.
-                <div className="flex flex-wrap gap-x-4">{placeLinks}</div>
+              {locations.length === 1 && placeLinks}
+              {locations.length > 1 && (
+                <OverflowMenu
+                  label="Multiple locations"
+                  align="left"
+                  icon={
+                    <>
+                      <MapPinIcon className="size-3.5 shrink-0" />
+                      Multiple locations
+                      <ChevronRightIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded:rotate-90" />
+                    </>
+                  }
+                  // py-1.5 around a 20px line: the same 32px tap row as a
+                  // single place link.
+                  triggerClassName="group flex items-center gap-1 py-1.5 text-sm text-subtle hover:text-brand-dark"
+                >
+                  {locationLabels.map((label, i) => (
+                    <Link
+                      key={i}
+                      href={`/map?post=${postId}&loc=${i}`}
+                      role="menuitem"
+                      className="flex items-start gap-1.5 w-max max-w-[min(20rem,80vw)] rounded-lg px-3 py-2 text-sm text-subtle transition-colors hover:bg-hover hover:text-brand-dark"
+                    >
+                      <MapPinIcon className="size-3.5 shrink-0 mt-[0.1875rem]" />
+                      <span className="break-words">{label}</span>
+                    </Link>
+                  ))}
+                </OverflowMenu>
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">

@@ -53,7 +53,7 @@ The system must
 <!-- heading -->
 The system must
 - show, below the photos: the publish date with the Share button beside it (phones) or in the right column (desktop), then the title, then every place by name
-- on phones, list all places in full (no "Multiple locations" collapse), and show the small map after the post body
+- on phones, show a single place in full under the date, and fold two or more into a "Multiple locations" menu there (reversed from "list all places in full" by Tim, Dec 2026: the full list pushed the title down); show the small map after the post body
 - on desktop, keep places and the small map in the left column, and the date and Share in the right column
 
 <!-- ending -->
