@@ -27,7 +27,7 @@ A reader's or the author's message under a post or gallery; replies can answer o
 _Avoid_: Comment
 
 **Lead post**:
-The newest post, shown first and larger on the home page.
+The first post in the home page's current order (newest or oldest first), shown larger above the rest.
 _Avoid_: Featured post, hero
 
 ## Viewing media
@@ -35,6 +35,10 @@ _Avoid_: Featured post, hero
 **Media viewer**:
 The box at the top of a post that shows its photos and videos one at a time.
 _Avoid_: Carousel, stage, slideshow
+
+**Photo link**:
+A link in a post's writing that opens one of that post's photos or videos in the full-screen viewer.
+_Avoid_: Picture hyperlink, photo reference
 
 **Full-screen viewer**:
 The view that opens when a reader taps a photo or video, showing it as large as the screen allows.
