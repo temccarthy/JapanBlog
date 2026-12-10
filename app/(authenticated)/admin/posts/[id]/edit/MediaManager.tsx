@@ -31,6 +31,7 @@ import {
 } from "@/lib/actions/media";
 import { describeMutationError } from "@/lib/mutation-error";
 import { parseYouTubeId } from "@/lib/youtube";
+import { firstLink } from "@/lib/first-link";
 import PostImage from "@/components/PostImage";
 import VideoStill from "@/components/VideoStill";
 import ExternalImageBadge from "@/components/ExternalImageBadge";
@@ -285,8 +286,11 @@ export default function MediaManager({
   // through mutationQueueRef so they can't race a concurrent upload/
   // reorder's position math.
   async function handleAddLink() {
-    const url = linkUrl.trim();
-    if (!url) return;
+    const pasted = linkUrl.trim();
+    if (!pasted) return;
+    // A share message ("look! https://youtu.be/…") works as well as a
+    // bare link: only the first link in it is used.
+    const url = firstLink(pasted) ?? pasted;
     const isYouTube = parseYouTubeId(url) !== null;
     if (!isYouTube && !looksLikeHttpUrl(url)) {
       setLinkError("That doesn't look like a YouTube or image link.");
