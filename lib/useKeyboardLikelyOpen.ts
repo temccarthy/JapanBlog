@@ -26,8 +26,8 @@ function isTextEntryElement(target: EventTarget | null): boolean {
 // True while a text field is focused on a touchscreen, i.e. the on-screen
 // keyboard is probably up. iOS Safari can paint a `fixed`/`sticky` bar
 // against a stale layout viewport in that state, so it floats mid-screen
-// instead of tracking the real bottom. Callers drop such a bar back to
-// normal flow for as long as this is true. Always false with a mouse.
+// instead of tracking the real bottom. Callers hide such a bar for as
+// long as this is true. Always false with a mouse.
 export function useKeyboardLikelyOpen(): boolean {
   const [open, setOpen] = useState(false);
 

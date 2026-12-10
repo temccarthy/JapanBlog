@@ -362,12 +362,16 @@ export default function EditPostForm({
       {/* Fixed to the bottom of the screen (not the form's own box) so
           Save/Publish stay reachable while scrolling through the photos and
           location sections below. `main` reserves bottom padding for it.
-          Falls back to normal flow while the on-screen keyboard is up (see
-          useKeyboardLikelyOpen). */}
+          Hidden while the on-screen keyboard is up (see
+          useKeyboardLikelyOpen): dropping it into the page instead put it
+          mid-form and shifted everything below on every focus change.
+          Autosave keeps running meanwhile, and a fixed bar takes no space,
+          so hiding it moves nothing. */}
       <div
         className={cn(
           "z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]",
-          keyboardLikelyOpen ? "static -mx-4 md:-mx-6" : "fixed inset-x-0 bottom-0",
+          "fixed inset-x-0 bottom-0",
+          keyboardLikelyOpen && "hidden",
         )}
       >
         <div className="mx-auto max-w-lg md:max-w-3xl px-4 md:px-6 py-3 flex flex-col gap-2">
