@@ -323,10 +323,11 @@ export default function LocationPicker({
       // they're torn down for free with the rest of the map on unmount —
       // nothing extra to clean up in this effect's own cleanup below.
       for (const saved of savedLocationsRef.current) {
-        // MapLibre writes this into an SVG fill attribute, where var()
-        // doesn't resolve, so read the token's value instead.
+        // The same teardrop as this post's own pins, in indigo. The colour
+        // lands in an SVG fill attribute, where var() doesn't resolve, so
+        // read the token's value instead.
         const brand = getComputedStyle(document.documentElement).getPropertyValue("--color-brand").trim();
-        const savedMarker = new Marker({ draggable: false, color: brand })
+        const savedMarker = new Marker({ element: createPinElement(brand), anchor: "bottom", draggable: false })
           .setLngLat([saved.longitude, saved.latitude])
           .addTo(map);
         const el = savedMarker.getElement();
