@@ -1,15 +1,5 @@
-import {
-  Body,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Link,
-  Preview,
-  Section,
-  Text,
-} from "@react-email/components";
+import { Heading, Link, Section, Text } from "@react-email/components";
+import EmailLayout from "./EmailLayout";
 import * as s from "./styles";
 
 export interface CommentDigestEntry {
@@ -28,37 +18,34 @@ export default function CommentDigestEmail({
 }: CommentDigestEmailProps) {
   const commentWord = comments.length === 1 ? "comment" : "comments";
   return (
-    <Html>
-      <Head />
-      <Preview>{`${comments.length} new ${commentWord} on Tim goes to Japan`}</Preview>
-      <Body style={s.main}>
-        <Container style={s.container}>
-          <Text style={s.eyebrow}>Comment digest</Text>
-          <Heading style={s.heading}>
-            {comments.length} new {commentWord}
-          </Heading>
-          {comments.map((comment, index) => (
-            <Section key={comment.url} style={entrySection}>
-              <Text style={entryMeta}>
-                {comment.authorName} on &quot;{comment.postTitle}&quot;
-              </Text>
-              <Section style={quoteBlock}>
-                <Text style={quoteText}>{comment.body}</Text>
-              </Section>
-              <Link href={comment.url} style={entryLink}>
-                View &amp; reply →
-              </Link>
-              {index < comments.length - 1 && <Hr style={s.hr} />}
-            </Section>
-          ))}
-          <Hr style={s.hr} />
-          <Text style={s.footer}>
-            You&apos;re getting this because comment notifications are set to
-            a digest. Change this anytime in the admin panel.
+    <EmailLayout
+      preview={`${comments.length} new ${commentWord} on Tim goes to Japan`}
+      footer="You're getting this because comment notifications are set to a digest. Change this anytime in the admin panel."
+    >
+      <Text style={s.eyebrow}>Comment digest</Text>
+      <Heading style={s.heading}>
+        {comments.length} new {commentWord}
+      </Heading>
+      {comments.map((comment, index) => (
+        <Section
+          key={comment.url}
+          style={index === 0 ? firstEntry : { ...entry, ...s.entryDivider }}
+        >
+          <Text style={entryMeta}>
+            <strong style={{ color: s.colors.ink }}>
+              {comment.authorName}
+            </strong>{" "}
+            on {comment.postTitle}
           </Text>
-        </Container>
-      </Body>
-    </Html>
+          <Section style={{ ...s.quoteBlock, margin: "0 0 10px" }}>
+            <Text style={s.quoteText}>{comment.body}</Text>
+          </Section>
+          <Link href={comment.url} style={s.entryLink}>
+            View and reply →
+          </Link>
+        </Section>
+      ))}
+    </EmailLayout>
   );
 }
 
@@ -79,36 +66,17 @@ CommentDigestEmail.PreviewProps = {
   ],
 } satisfies CommentDigestEmailProps;
 
-const entrySection = {
-  margin: "0 0 8px",
+const firstEntry = {
+  padding: "4px 0 18px",
+};
+
+const entry = {
+  padding: "18px 0",
 };
 
 const entryMeta = {
-  color: "#5c5f66",
-  fontSize: "13px",
-  fontWeight: 700,
-  margin: "0 0 8px",
-};
-
-const quoteBlock = {
-  backgroundColor: "#f3f3f1",
-  borderLeft: "3px solid #2b4a78",
-  borderRadius: "8px",
-  margin: "0 0 8px",
-  padding: "16px 20px",
-};
-
-const quoteText = {
-  color: "#1f2328",
-  fontSize: "15px",
-  fontStyle: "italic" as const,
-  lineHeight: "1.6",
-  margin: 0,
-};
-
-const entryLink = {
-  color: "#2b4a78",
+  color: s.colors.subtle,
   fontSize: "14px",
-  fontWeight: 700,
-  textDecoration: "none",
+  lineHeight: "1.5",
+  margin: "0 0 8px",
 };

@@ -1,15 +1,5 @@
-import {
-  Body,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Link,
-  Preview,
-  Section,
-  Text,
-} from "@react-email/components";
+import { Heading, Link, Section, Text } from "@react-email/components";
+import EmailLayout from "./EmailLayout";
 import * as s from "./styles";
 
 export interface CommentNotificationEmailProps {
@@ -26,33 +16,23 @@ export default function CommentNotificationEmail({
   commentUrl,
 }: CommentNotificationEmailProps) {
   return (
-    <Html>
-      <Head />
-      <Preview>
-        {commentAuthorName} commented on &quot;{postTitle}&quot;
-      </Preview>
-      <Body style={s.main}>
-        <Container style={s.container}>
-          <Text style={s.eyebrow}>New comment</Text>
-          <Heading style={s.heading}>
-            {commentAuthorName} commented on &quot;{postTitle}&quot;
-          </Heading>
-          <Section style={quoteBlock}>
-            <Text style={quoteText}>{commentBody}</Text>
-          </Section>
-          <Section style={s.buttonSection}>
-            <Link href={commentUrl} style={s.button}>
-              View &amp; reply
-            </Link>
-          </Section>
-          <Hr style={s.hr} />
-          <Text style={s.footer}>
-            You&apos;re getting this because comment notifications are set to
-            instant. Change this anytime in the admin panel.
-          </Text>
-        </Container>
-      </Body>
-    </Html>
+    <EmailLayout
+      preview={`${commentAuthorName} commented on "${postTitle}"`}
+      footer="You're getting this because comment notifications are set to instant. Change this anytime in the admin panel."
+    >
+      <Text style={s.eyebrow}>New comment</Text>
+      <Heading style={s.heading}>
+        {commentAuthorName} commented on {postTitle}
+      </Heading>
+      <Section style={{ ...s.quoteBlock, margin: "0 0 24px" }}>
+        <Text style={s.quoteText}>{commentBody}</Text>
+      </Section>
+      <Section style={s.buttonSection}>
+        <Link href={commentUrl} style={s.button}>
+          View and reply
+        </Link>
+      </Section>
+    </EmailLayout>
   );
 }
 
@@ -64,19 +44,3 @@ CommentNotificationEmail.PreviewProps = {
     "clears up.",
   commentUrl: "https://example.com/posts/ab12cd34#comment-1",
 } satisfies CommentNotificationEmailProps;
-
-const quoteBlock = {
-  backgroundColor: "#f3f3f1",
-  borderLeft: "3px solid #2b4a78",
-  borderRadius: "8px",
-  margin: "0 0 24px",
-  padding: "16px 20px",
-};
-
-const quoteText = {
-  color: "#1f2328",
-  fontSize: "15px",
-  fontStyle: "italic" as const,
-  lineHeight: "1.6",
-  margin: 0,
-};

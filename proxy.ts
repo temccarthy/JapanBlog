@@ -22,8 +22,11 @@ export const config = {
   // api/webhooks/resend
   // is hit by Resend's infrastructure the same way, authenticated via its
   // Svix signature instead.
+  // email-torii.png is the torii mark in every email (lib/emails/
+  // EmailLayout.tsx), loaded by the reader's mail client, which never
+  // has a session.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|relakkuma.jpg|self.jpg|maplibre-gl-worker.mjs|maplibre-gl-shared.mjs|api/photos/upload|api/cron/digests|api/cron/publish-scheduled|api/webhooks/resend).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|relakkuma.jpg|self.jpg|email-torii.png|maplibre-gl-worker.mjs|maplibre-gl-shared.mjs|api/photos/upload|api/cron/digests|api/cron/publish-scheduled|api/webhooks/resend).*)",
   ],
 };
 

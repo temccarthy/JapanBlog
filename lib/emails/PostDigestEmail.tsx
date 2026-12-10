@@ -1,16 +1,13 @@
 import {
-  Body,
-  Container,
-  Head,
+  Column,
   Heading,
-  Hr,
-  Html,
   Img,
   Link,
-  Preview,
+  Row,
   Section,
   Text,
 } from "@react-email/components";
+import EmailLayout from "./EmailLayout";
 import * as s from "./styles";
 
 export interface PostDigestEntry {
@@ -25,53 +22,65 @@ export interface PostDigestEmailProps {
   manageUrl: string;
 }
 
+// Each post is a row: a square thumbnail beside its title and excerpt,
+// like the site's timeline cards, so a busy week stays a short email.
+const THUMB = 104;
+
 export default function PostDigestEmail({
   posts,
   manageUrl,
 }: PostDigestEmailProps) {
   const postWord = posts.length === 1 ? "post" : "posts";
   return (
-    <Html>
-      <Head />
-      <Preview>{`${posts.length} new ${postWord} this week from Tim goes to Japan`}</Preview>
-      <Body style={s.main}>
-        <Container style={s.container}>
-          <Text style={s.eyebrow}>Weekly digest</Text>
-          <Heading style={s.heading}>
-            {posts.length} new {postWord} this week
-          </Heading>
-          {posts.map((post, index) => (
-            <Section key={post.url} style={entrySection}>
-              {post.photoUrl && (
+    <EmailLayout
+      preview={`${posts.length} new ${postWord} this week from Tim goes to Japan`}
+      footer={
+        <>
+          You&apos;re getting this because you subscribed to the weekly
+          digest.{" "}
+          <Link href={manageUrl} style={s.footerLink}>
+            Manage your subscription
+          </Link>
+        </>
+      }
+    >
+      <Text style={s.eyebrow}>Weekly digest</Text>
+      <Heading style={s.heading}>
+        {posts.length} new {postWord} this week
+      </Heading>
+      {posts.map((post, index) => (
+        <Section
+          key={post.url}
+          style={index === 0 ? firstEntry : { ...entry, ...s.entryDivider }}
+        >
+          <Row>
+            {post.photoUrl && (
+              <Column
+                width={THUMB + 16}
+                style={{ verticalAlign: "top", width: `${THUMB + 16}px` }}
+              >
                 <Img
                   src={post.photoUrl}
                   alt=""
-                  width={416}
-                  height={200}
-                  style={s.photo}
+                  width={THUMB}
+                  height={THUMB}
+                  style={thumb}
                 />
-              )}
-              <Heading as="h2" style={entryHeading}>
+              </Column>
+            )}
+            <Column style={{ verticalAlign: "top" }}>
+              <Heading as="h2" style={s.entryHeading}>
                 {post.title}
               </Heading>
               <Text style={entryExcerpt}>{post.excerpt}</Text>
-              <Link href={post.url} style={entryLink}>
-                Read the full post →
+              <Link href={post.url} style={s.entryLink}>
+                Read the post →
               </Link>
-              {index < posts.length - 1 && <Hr style={s.hr} />}
-            </Section>
-          ))}
-          <Hr style={s.hr} />
-          <Text style={s.footer}>
-            You&apos;re getting this because you subscribed to the weekly
-            digest.{" "}
-            <Link href={manageUrl} style={s.footerLink}>
-              Manage your subscription
-            </Link>
-          </Text>
-        </Container>
-      </Body>
-    </Html>
+            </Column>
+          </Row>
+        </Section>
+      ))}
+    </EmailLayout>
   );
 }
 
@@ -96,28 +105,25 @@ PostDigestEmail.PreviewProps = {
   manageUrl: "https://example.com/subscriptions/manage?token=preview",
 } satisfies PostDigestEmailProps;
 
-const entrySection = {
-  margin: "0 0 8px",
+const firstEntry = {
+  padding: "4px 0 18px",
 };
 
-const entryHeading = {
-  color: "#1f2328",
-  fontSize: "18px",
-  fontWeight: 700,
-  lineHeight: "1.3",
-  margin: "0 0 8px",
+const entry = {
+  padding: "18px 0",
+};
+
+const thumb = {
+  borderRadius: "10px",
+  display: "block",
+  height: `${THUMB}px`,
+  objectFit: "cover" as const,
+  width: `${THUMB}px`,
 };
 
 const entryExcerpt = {
-  color: "#1f2328",
+  color: s.colors.ink,
   fontSize: "15px",
-  lineHeight: "1.6",
-  margin: "0 0 8px",
-};
-
-const entryLink = {
-  color: "#2b4a78",
-  fontSize: "14px",
-  fontWeight: 700,
-  textDecoration: "none",
+  lineHeight: "1.65",
+  margin: "0 0 6px",
 };

@@ -1,16 +1,5 @@
-import {
-  Body,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Img,
-  Link,
-  Preview,
-  Section,
-  Text,
-} from "@react-email/components";
+import { Heading, Img, Link, Section, Text } from "@react-email/components";
+import EmailLayout from "./EmailLayout";
 import * as s from "./styles";
 
 export interface PostNotificationEmailProps {
@@ -39,39 +28,29 @@ export default function PostNotificationEmail({
 }: PostNotificationEmailProps) {
   const noun = kind === "gallery" ? "gallery" : "post";
   return (
-    <Html>
-      <Head />
-      <Preview>{postTitle} — a new {noun} from Tim goes to Japan</Preview>
-      <Body style={s.main}>
-        <Container style={s.container}>
-          <Text style={s.eyebrow}>New {noun}</Text>
-          {photoUrl && (
-            <Img
-              src={photoUrl}
-              alt=""
-              width={416}
-              height={240}
-              style={s.photo}
-            />
-          )}
-          <Heading style={s.heading}>{postTitle}</Heading>
-          <Text style={s.body}>{excerpt}</Text>
-          <Section style={s.buttonSection}>
-            <Link href={postUrl} style={s.button}>
-              {kind === "gallery" ? "View the gallery" : "Read the full post"}
-            </Link>
-          </Section>
-          <Hr style={s.hr} />
-          <Text style={s.footer}>
-            You&apos;re getting this because you subscribed to new post
-            notifications.{" "}
-            <Link href={manageUrl} style={s.footerLink}>
-              Manage your subscription
-            </Link>
-          </Text>
-        </Container>
-      </Body>
-    </Html>
+    <EmailLayout
+      preview={`${postTitle} — a new ${noun} from Tim goes to Japan`}
+      footer={
+        <>
+          You&apos;re getting this because you subscribed to new posts.{" "}
+          <Link href={manageUrl} style={s.footerLink}>
+            Manage your subscription
+          </Link>
+        </>
+      }
+    >
+      <Text style={s.eyebrow}>New {noun}</Text>
+      {photoUrl && (
+        <Img src={photoUrl} alt="" width={416} height={240} style={s.photo} />
+      )}
+      <Heading style={s.heading}>{postTitle}</Heading>
+      <Text style={s.body}>{excerpt}</Text>
+      <Section style={s.buttonSection}>
+        <Link href={postUrl} style={s.button}>
+          {kind === "gallery" ? "View the gallery" : "Read the full post"}
+        </Link>
+      </Section>
+    </EmailLayout>
   );
 }
 
