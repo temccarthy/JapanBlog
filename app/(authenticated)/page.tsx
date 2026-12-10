@@ -36,12 +36,12 @@ export default async function TimelinePage({
   });
   const firstItems = firstBatch.items;
 
-  // The newest post leads only in the default view: newest first, no
-  // search. Search results are scanned, not admired, so they are a flat
-  // list; oldest-first is the month list alone. The lead is item 0 of the
-  // first batch, rendered here above the list.
+  // The first post in the current order leads, newest or oldest first,
+  // so switching the sort doesn't make the page's shape jump. Search
+  // results are scanned, not admired, so they stay a flat list. The lead
+  // is item 0 of the first batch, rendered here above the list.
   const isSearch = Boolean(parsedParams.q);
-  const hasLead = !isSearch && parsedParams.sort === "new";
+  const hasLead = !isSearch;
   const lead = hasLead ? firstItems[0] : undefined;
   const restCount = lead ? firstItems.length - 1 : firstItems.length;
 

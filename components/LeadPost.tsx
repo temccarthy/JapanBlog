@@ -8,7 +8,8 @@ import VideoStill from "@/components/VideoStill";
 import { MapPinIcon } from "@/components/icons";
 import type { MediaItem } from "@/lib/media";
 
-// The newest post, leading the home page (specs/018 spec §5): photo, then
+// The first post in the current order (newest or oldest first), leading
+// the home page (specs/018 spec §5): photo, then
 // date and short place, title, its opening lines and a way in. The title
 // sits beside or below the photo, never on it. A post with no media shows
 // its text only, with no placeholder.

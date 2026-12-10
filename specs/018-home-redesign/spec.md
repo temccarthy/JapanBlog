@@ -12,7 +12,7 @@ The layouts were chosen from side-by-side mockups at real phone and laptop sizes
 
 ## 2. Goals
 <!-- The handful of outcomes that matter, as capabilities not tasks. -->
-- The newest post leads the home page: its photo, date and place, title, and its opening lines, with a clear way to read it. The title sits beside or below the photo, never on top of it.
+- The first post in the current order (the newest, unless the reader switched to oldest first) leads the home page, so switching the sort doesn't change the page's shape: its photo, date and place, title, and its opening lines, with a clear way to read it. The title sits beside or below the photo, never on top of it.
 - Earlier posts are grouped under month headings, each shown as a compact card with a small photo, date and place, the title, and one line of its opening. One column on phones, two on desktop.
 - More posts appear automatically as the reader scrolls; there are no page numbers. *(Deferred; see Status.)*
 - Search is one tap from any page and takes no space on screen until it's opened.
