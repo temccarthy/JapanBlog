@@ -170,15 +170,16 @@ function PhotoLink({
       {/* Shows on hover OR focus, not hover alone — there's no hover on
           touch, but tapping a tabIndex=0 element does focus it, so
           group-focus-within is what actually makes this visible on
-          mobile (where PhotoLinkBridge, wired up a level above on a real
-          post/gallery page, also opens the full lightbox on that same
-          tap — this small popup just isn't gated out before then). The
+          mobile. On a real post/gallery page, though, that tap also opens
+          the full-screen viewer (PhotoLinkBridge, a level above), so
+          globals.css hides this popup there on touch screens — otherwise
+          focus returning to the link on close left it stuck on. The
           admin editor's own Preview tab has no PhotoLinkBridge at all
           (nothing there to open a lightbox onto), so this hover/focus
           popup is the only photo preview it gets — which is exactly why
           it can't be hidden below md the way it used to be. Pure CSS
           (group-hover/group-focus-within), so this needs no client JS. */}
-      <span className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden -translate-x-1/2 group-hover:block group-focus-within:block">
+      <span className="photo-link-preview pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden -translate-x-1/2 group-hover:block group-focus-within:block">
         <Image
           src={stillUrl(item)}
           alt=""

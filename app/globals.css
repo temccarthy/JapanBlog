@@ -108,6 +108,17 @@ button:disabled {
 /* Readable defaults for author-written post/about body text — no
    Tailwind Typography plugin installed, so Preflight's reset (no default
    margins or heading sizes) needs these to make a wall of markdown legible. */
+/* A photo link's hover preview, on a reader page (inside PhotoLinkBridge),
+   on a touch screen: tapping already opens the full-screen viewer, and focus
+   returning to the link on close left the preview stuck on. The editor's
+   Preview tab has no bridge, so it keeps the preview as its only one.
+   Unlayered, so it beats the group-hover/group-focus-within utilities. */
+@media (hover: none) {
+  [data-photo-link-bridge] .photo-link-preview {
+    display: none;
+  }
+}
+
 .markdown-body p {
   margin: 0 0 1.1em;
 }

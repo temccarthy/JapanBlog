@@ -25,7 +25,11 @@ export default function PhotoLinkBridge({
   }
 
   return (
+    // data-photo-link-bridge: globals.css hides the hover preview inside
+    // this on touch screens, where tapping opens the full-screen viewer
+    // and the preview would otherwise stay stuck on after closing it.
     <div
+      data-photo-link-bridge
       onClick={handleActivate}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
