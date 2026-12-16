@@ -1,6 +1,6 @@
 {
   "name": "japan-site",
-  "version": "1.28.23",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
