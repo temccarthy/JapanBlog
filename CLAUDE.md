@@ -122,12 +122,15 @@ doing first.
 Vercel project `japan-blog`, Git-connected:
 
 - `main` → production, `www.timgoestojapan.com` (apex redirects to www).
-- `beta` → `beta.timgoestojapan.com`, a Vercel *preview* deployment pinned
-  to the `beta` branch. It's the place to live with unmerged work (currently
-  the redesign) before it reaches main. Point it at other work by pushing
-  that branch to `beta`, e.g. `git push origin design/impeccable:beta`.
-  `www.beta.` redirects to it (308, a Vercel domain redirect). DNS is at
-  Namecheap (`beta` and `www.beta` CNAMEs), not Vercel.
+- `beta.timgoestojapan.com` is **parked**: since the redesign merged to main
+  (2026-12-16), it and `www.beta.` are 308 Vercel domain redirects to
+  `www.timgoestojapan.com`. To bring beta back for unmerged work, edit the
+  `beta.` domain in Vercel (Settings → Domains) to connect to the `beta` Git
+  branch instead of redirecting, point `www.beta.` back at `beta.`, then push
+  the work there, e.g. `git push origin design/impeccable:beta`. DNS is at
+  Namecheap (`beta` and `www.beta` CNAMEs to Vercel), not Vercel; redirects
+  are done in Vercel, not Namecheap, so HTTPS keeps working.
+- The rest of this section describes beta while it's live.
 
 **Beta shares production's database, Blob store and Resend.** Everything
 done on beta is real: posts, comments, deletes, subscriber emails. Two
