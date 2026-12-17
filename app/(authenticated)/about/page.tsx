@@ -85,7 +85,15 @@ If you have any questions or comments, site feedback, or just wanna chat, you ca
         </div>
       </div>
       <p className="mt-10 text-center text-xs text-[color:var(--color-subtle)]">
-        Site version v{packageJson.version}
+        Site version v{packageJson.version} ·{" "}
+        <a
+          href="https://github.com/temccarthy/JapanBlog"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2 hover:text-[color:var(--color-ink)]"
+        >
+          Source on GitHub
+        </a>
       </p>
     </main>
   );
