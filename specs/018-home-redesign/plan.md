@@ -71,10 +71,10 @@ Next's own docs (`node_modules/next/dist/docs/01-app/01-getting-started/07-mutat
 
 ## 7. Short place labels
 
-`lib/format-location.ts` `shortLocationLabel(label)`: split on commas, trim, drop parts that are a postcode (digits with an optional hyphen) or the country ("Japan", "日本"), keep the first two that remain, and join them with ", ". Examples:
+`lib/format-location.ts` `shortLocationLabel(label)`: split on commas, trim, drop parts that are a postcode (digits with an optional hyphen) or the country ("Japan", "日本"), keep the last two that remain (city and prefecture), and join them with ", ". Examples:
 
-- "長崎市平和公園, 岡町, 長崎市, 長崎県, 850-8685, 日本" becomes "長崎市平和公園, 岡町"
-- "Unzen Hells, Unzen, Nagasaki" becomes "Unzen Hells, Unzen"
+- "長崎市平和公園, 岡町, 長崎市, 長崎県, 850-8685, 日本" becomes "長崎市, 長崎県"
+- "Unzen Hells, Unzen, Nagasaki" becomes "Unzen, Nagasaki"
 - "Hirado, Nagasaki" stays "Hirado, Nagasaki"
 
 It's used on cards and the lead post only. The post page's location list and map keep the full label.
