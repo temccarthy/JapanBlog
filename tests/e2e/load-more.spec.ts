@@ -1,7 +1,6 @@
 import { test, expect, request } from "@playwright/test";
 import { createTestPost, resetDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
-import { READER_PASSWORD } from "./fixtures";
+import { signInAs } from "./login-helper";
 
 // specs/020-load-as-you-scroll: loading more posts is a Server Action, and
 // every Server Action is a public endpoint. This takes the real request a
@@ -21,7 +20,7 @@ test.describe("020: the load-more action needs a session", () => {
       await createTestPost({ title: `Load-more filler ${i}` });
     }
 
-    await loginAs(page, READER_PASSWORD, "/?sort=old");
+    await signInAs(page, "reader", "/?sort=old");
     // At this size the first batch fills the screen, so nothing loads by
     // itself before the link is pressed.
     await page.setViewportSize({ width: 390, height: 664 });

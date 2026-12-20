@@ -1,8 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { createTestPost, resetDb, testDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
-import { AUTHOR_PASSWORD } from "./fixtures";
+import { signInAs } from "./login-helper";
 import { posts } from "../../lib/db/schema";
 
 // Two tabs on one post stand in for desktop and phone (015-edit-conflicts).
@@ -37,7 +36,7 @@ test.describe("015-edit-conflicts", () => {
     const post = await createTestPost({ title: "Shared post", published: false });
     const context = await browser.newContext();
     const desktop = await context.newPage();
-    await loginAs(desktop, AUTHOR_PASSWORD, `/admin/posts/${post.id}/edit`);
+    await signInAs(desktop, "author", `/admin/posts/${post.id}/edit`);
     const phone = await context.newPage();
     await phone.goto(`/admin/posts/${post.id}/edit`);
 
@@ -68,7 +67,7 @@ test.describe("015-edit-conflicts", () => {
     const post = await createTestPost({ title: "Shared post", published: false });
     const context = await browser.newContext();
     const desktop = await context.newPage();
-    await loginAs(desktop, AUTHOR_PASSWORD, `/admin/posts/${post.id}/edit`);
+    await signInAs(desktop, "author", `/admin/posts/${post.id}/edit`);
     const phone = await context.newPage();
     await phone.goto(`/admin/posts/${post.id}/edit`);
 
@@ -93,7 +92,7 @@ test.describe("015-edit-conflicts", () => {
     const post = await createTestPost({ title: "Shared post", published: false });
     const context = await browser.newContext();
     const desktop = await context.newPage();
-    await loginAs(desktop, AUTHOR_PASSWORD, `/admin/posts/${post.id}/edit`);
+    await signInAs(desktop, "author", `/admin/posts/${post.id}/edit`);
     const phone = await context.newPage();
     await phone.goto(`/admin/posts/${post.id}/edit`);
 

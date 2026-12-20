@@ -1,8 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { createTestPhoto, createTestPost, resetDb, testDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
-import { AUTHOR_PASSWORD } from "./fixtures";
+import { signInAs } from "./login-helper";
 import { posts } from "../../lib/db/schema";
 
 // 017-architecture-deepening Part C: the server renumbers the stored body's
@@ -49,7 +48,7 @@ test.describe("017 media body remap", () => {
     page,
   }) => {
     const post = await setup();
-    await loginAs(page, AUTHOR_PASSWORD, `/admin/posts/${post.id}/edit`);
+    await signInAs(page, "author", `/admin/posts/${post.id}/edit`);
 
     await removeFirstPhoto(page);
     await expect
@@ -68,7 +67,7 @@ test.describe("017 media body remap", () => {
     const post = await setup();
     const context = await browser.newContext();
     const a = await context.newPage();
-    await loginAs(a, AUTHOR_PASSWORD, `/admin/posts/${post.id}/edit`);
+    await signInAs(a, "author", `/admin/posts/${post.id}/edit`);
     const b = await context.newPage();
     await b.goto(`/admin/posts/${post.id}/edit`);
 
@@ -91,7 +90,7 @@ test.describe("017 media body remap", () => {
     const post = await setup();
     const context = await browser.newContext();
     const a = await context.newPage();
-    await loginAs(a, AUTHOR_PASSWORD, `/admin/posts/${post.id}/edit`);
+    await signInAs(a, "author", `/admin/posts/${post.id}/edit`);
     const b = await context.newPage();
     await b.goto(`/admin/posts/${post.id}/edit`);
 

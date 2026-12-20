@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { resetDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
-import { AUTHOR_PASSWORD } from "./fixtures";
+import { signInAs } from "./login-helper";
 
 // Regression test for a race where DraftCleanupWatcher's effect cleanup —
 // meant to delete an abandoned empty draft on real unmount — also fires
@@ -19,7 +18,7 @@ test.describe("T052: new post survives the Strict Mode draft-cleanup race", () =
   }) => {
     await resetDb();
 
-    await loginAs(page, AUTHOR_PASSWORD, "/admin");
+    await signInAs(page, "author", "/admin");
     await page.getByRole("button", { name: "New post" }).click();
     await expect(page).toHaveURL(/\/admin\/posts\/.+\/edit/);
 

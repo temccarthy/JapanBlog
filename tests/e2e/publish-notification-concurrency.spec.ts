@@ -1,7 +1,7 @@
 import { test, expect, chromium } from "@playwright/test";
 import { createTestPost, createTestSubscription, resetDb, testDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
-import { AUTHOR_PASSWORD, SCHEDULED_PUBLISH_SECRET } from "./fixtures";
+import { signInAs } from "./login-helper";
+import { SCHEDULED_PUBLISH_SECRET } from "./fixtures";
 import { posts } from "../../lib/db/schema";
 import { eq } from "drizzle-orm";
 
@@ -33,7 +33,7 @@ test("concurrent Publish clicks on the same draft: one publishes, none crash, no
   );
 
   await Promise.all(
-    pages.map((page) => loginAs(page, AUTHOR_PASSWORD, `/admin/posts/${post.id}/edit`)),
+    pages.map((page) => signInAs(page, "author", `/admin/posts/${post.id}/edit`)),
   );
   await Promise.all(pages.map((page) => page.waitForLoadState("networkidle")));
 

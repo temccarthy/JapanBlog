@@ -1,7 +1,6 @@
 import { test, expect, chromium } from "@playwright/test";
 import { createTestPost, resetDb, testDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
-import { READER_PASSWORD } from "./fixtures";
+import { signInAs } from "./login-helper";
 import { comments } from "../../lib/db/schema";
 import { eq } from "drizzle-orm";
 import { COMMENT_RATE_LIMIT_MAX_ATTEMPTS } from "../../lib/comment-rate-limit";
@@ -29,7 +28,7 @@ test("a concurrent burst from one IP never exceeds the threshold", async () => {
   );
 
   await Promise.all(
-    pages.map((page) => loginAs(page, READER_PASSWORD, `/posts/${post.id}`)),
+    pages.map((page) => signInAs(page, "reader", `/posts/${post.id}`)),
   );
   await Promise.all(pages.map((page) => page.waitForLoadState("networkidle")));
 

@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createTestPost, resetDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
-import { READER_PASSWORD } from "./fixtures";
+import { signInAs } from "./login-helper";
 import { COMMENT_RATE_LIMIT_MAX_ATTEMPTS } from "../../lib/comment-rate-limit";
 
 // Covers the IP-based limiter in lib/actions/comments.ts (002-replies
@@ -16,7 +15,7 @@ test.describe("comment rate limiting", () => {
     await resetDb();
     const post = await createTestPost({ title: "Rate limit test post" });
 
-    await loginAs(page, READER_PASSWORD, `/posts/${post.id}`);
+    await signInAs(page, "reader", `/posts/${post.id}`);
 
     const commentForm = page
       .locator("form")

@@ -1,8 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createTestPost, resetDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
+import { signInAs } from "./login-helper";
 import { expectNotFoundPage } from "./not-found-helper";
-import { AUTHOR_PASSWORD, READER_PASSWORD } from "./fixtures";
 
 test.describe("T051: unpublished post visibility", () => {
   test("404s for a reader and is absent from the timeline", async ({
@@ -14,7 +13,7 @@ test.describe("T051: unpublished post visibility", () => {
       published: false,
     });
 
-    await loginAs(page, READER_PASSWORD, "/");
+    await signInAs(page, "reader", "/");
     await expect(page).toHaveURL("/");
     await expect(page.getByText("T051 unpublished post")).not.toBeVisible();
 
@@ -28,7 +27,7 @@ test.describe("T051: unpublished post visibility", () => {
     await resetDb();
     const post = await createTestPost({ title: "T051 published post", published: true });
 
-    await loginAs(page, READER_PASSWORD, `/posts/${post.id}`);
+    await signInAs(page, "reader", `/posts/${post.id}`);
     await expect(page).toHaveTitle("T051 published post · Tim goes to Japan");
   });
 
@@ -39,7 +38,7 @@ test.describe("T051: unpublished post visibility", () => {
       published: false,
     });
 
-    await loginAs(page, AUTHOR_PASSWORD, `/posts/${post.id}`);
+    await signInAs(page, "author", `/posts/${post.id}`);
     await expect(page).toHaveURL(`/posts/${post.id}`);
     await expect(page.getByText("Preview — not yet published.")).toBeVisible();
     await expect(
@@ -59,7 +58,7 @@ test.describe("013-scheduled-posts: scheduled draft visibility", () => {
       scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
 
-    await loginAs(page, READER_PASSWORD, "/");
+    await signInAs(page, "reader", "/");
     await expect(page.getByText("Scheduled and hidden")).not.toBeVisible();
 
     await page.goto(`/posts/${post.id}`);

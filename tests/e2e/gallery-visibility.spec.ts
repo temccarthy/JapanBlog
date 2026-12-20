@@ -1,8 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createTestGallery, createTestPost, resetDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
+import { signInAs } from "./login-helper";
 import { expectNotFoundPage } from "./not-found-helper";
-import { AUTHOR_PASSWORD, READER_PASSWORD } from "./fixtures";
 
 test.describe("010-galleries: gallery visibility", () => {
   test("404s for a reader and is absent from the galleries list", async ({
@@ -14,7 +13,7 @@ test.describe("010-galleries: gallery visibility", () => {
       published: false,
     });
 
-    await loginAs(page, READER_PASSWORD, "/galleries");
+    await signInAs(page, "reader", "/galleries");
     await expect(page).toHaveURL("/galleries");
     await expect(page.getByText("Unpublished gallery")).not.toBeVisible();
 
@@ -29,7 +28,7 @@ test.describe("010-galleries: gallery visibility", () => {
       published: false,
     });
 
-    await loginAs(page, AUTHOR_PASSWORD, `/galleries/${gallery.id}`);
+    await signInAs(page, "author", `/galleries/${gallery.id}`);
     await expect(page).toHaveURL(`/galleries/${gallery.id}`);
     await expect(page.getByText("Preview — not yet published.")).toBeVisible();
     await expect(
@@ -44,7 +43,7 @@ test.describe("010-galleries: gallery visibility", () => {
     const gallery = await createTestGallery({ title: "Cross-kind gallery" });
     const post = await createTestPost({ title: "Cross-kind post" });
 
-    await loginAs(page, READER_PASSWORD, "/");
+    await signInAs(page, "reader", "/");
 
     await page.goto(`/posts/${gallery.id}`);
     await expectNotFoundPage(page);
@@ -65,7 +64,7 @@ test.describe("013-scheduled-posts: scheduled gallery visibility", () => {
       scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
 
-    await loginAs(page, READER_PASSWORD, "/galleries");
+    await signInAs(page, "reader", "/galleries");
     await expect(page.getByText("Scheduled gallery")).not.toBeVisible();
 
     await page.goto(`/galleries/${gallery.id}`);

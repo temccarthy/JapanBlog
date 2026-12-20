@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createTestComment, createTestPost, resetDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
-import { AUTHOR_PASSWORD } from "./fixtures";
+import { signInAs } from "./login-helper";
 
 // Covers 005-threading/plan.md §3's delete branching: a comment with
 // replies is soft-deleted ("[deleted]", replies stay), a comment with none
@@ -28,7 +27,7 @@ test.describe("comment soft-delete on replies", () => {
       body: "Reply body",
     });
 
-    await loginAs(page, AUTHOR_PASSWORD, `/posts/${post.id}`);
+    await signInAs(page, "author", `/posts/${post.id}`);
     await expect(page.getByText("Parent Author")).toBeVisible();
 
     page.once("dialog", (d) => d.accept());
@@ -55,7 +54,7 @@ test.describe("comment soft-delete on replies", () => {
       body: "Lonely body",
     });
 
-    await loginAs(page, AUTHOR_PASSWORD, `/posts/${post.id}`);
+    await signInAs(page, "author", `/posts/${post.id}`);
     await expect(page.getByText("Lonely Author")).toBeVisible();
 
     page.once("dialog", (d) => d.accept());
@@ -83,7 +82,7 @@ test.describe("comment soft-delete on replies", () => {
       body: "Reply body",
     });
 
-    await loginAs(page, AUTHOR_PASSWORD, `/posts/${post.id}`);
+    await signInAs(page, "author", `/posts/${post.id}`);
 
     // Delete the parent first — it has a reply, so it soft-deletes to
     // "[deleted]" instead of disappearing.

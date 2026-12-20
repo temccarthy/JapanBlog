@@ -1,8 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { createTestPost, resetDb, testDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
-import { AUTHOR_PASSWORD } from "./fixtures";
+import { signInAs } from "./login-helper";
 import { postMedia } from "../../lib/db/schema";
 
 // 017-architecture-deepening Part A: every attach source shares one
@@ -13,7 +12,7 @@ test.describe("017 media attachments", () => {
   test("pasting the same YouTube link twice attaches it once", async ({ page }) => {
     await resetDb();
     const post = await createTestPost({ title: "Video dedup", published: false });
-    await loginAs(page, AUTHOR_PASSWORD, `/admin/posts/${post.id}/edit`);
+    await signInAs(page, "author", `/admin/posts/${post.id}/edit`);
 
     const linkBox = page.getByLabel("YouTube or image link");
     // Scoped to the sortable tile grid: the page has a second "Delete video"

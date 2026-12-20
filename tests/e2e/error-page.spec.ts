@@ -1,6 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { loginAs } from "./login-helper";
-import { READER_PASSWORD } from "./fixtures";
+import { signInAs } from "./login-helper";
 
 // Runs against `next dev`, so it proves the boundary renders and keeps the
 // shell, not production status codes or error-message redaction.
@@ -8,7 +7,7 @@ test.describe("Unexpected errors show a friendly error page", () => {
   test("a page that throws keeps the nav and offers a way home", async ({
     page,
   }) => {
-    await loginAs(page, READER_PASSWORD, "/");
+    await signInAs(page, "reader", "/");
     await expect(page).toHaveURL("/");
 
     await page.goto("/e2e-throw");
