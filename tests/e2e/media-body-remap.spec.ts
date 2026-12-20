@@ -75,8 +75,14 @@ test.describe("017 media body remap", () => {
     await removeFirstPhoto(a);
     await expect.poll(async () => (await stored(post.id)).revision).toBe(1);
 
-    await b.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    await expect(body(b)).toHaveValue("See first and [second](photo:1).");
+    // Re-fire until it lands: under load tab B may not have hydrated its
+    // listener yet when the first event goes out.
+    await expect(async () => {
+      await b.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      await expect(body(b)).toHaveValue("See first and [second](photo:1).", {
+        timeout: 1000,
+      });
+    }).toPass({ timeout: 15000 });
     await expect(b.getByText("Updated with changes from another device.")).toBeVisible();
     await context.close();
   });

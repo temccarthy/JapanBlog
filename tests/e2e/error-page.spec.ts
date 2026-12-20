@@ -20,7 +20,7 @@ test.describe("Unexpected errors show a friendly error page", () => {
     // authenticated shell survive; the bare global-error.tsx sets its own.
     await expect(page).toHaveTitle("Tim goes to Japan");
     await expect(page.getByRole("banner")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Contact me" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Pages" })).toBeVisible();
     // Message redaction for Server Component errors is Next's own
     // production-only behavior (see error.md's "Good to know" on
     // error.message), not something this app's code controls, and dev

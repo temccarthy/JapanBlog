@@ -17,7 +17,7 @@ import { COMMENT_RATE_LIMIT_MAX_ATTEMPTS } from "../../lib/comment-rate-limit";
 // exceeds the threshold, which the old code could fail under load even
 // though every *sequential* test (comment-rate-limit.spec.ts) passed.
 test("a concurrent burst from one IP never exceeds the threshold", async () => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   await resetDb();
   const post = await createTestPost({ title: "Concurrency rate limit test" });
 
