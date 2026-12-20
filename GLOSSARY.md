@@ -12,6 +12,20 @@ _Avoid_: Admin, owner
 A family member or friend who has the shared reader password.
 _Avoid_: User, visitor, subscriber (a subscriber is a reader who also gets email)
 
+**Subscriber**:
+Someone whose email address gets an email for each new post or a weekly digest.
+_Avoid_: Member, follower, mailing list
+
+## Email
+
+**New-post email**:
+The email a subscriber gets when a post or gallery is published.
+_Avoid_: Notification, alert, announcement
+
+**Test email**:
+A copy of the latest new-post email, marked [Test], that the author sends to one subscriber to check it reaches them.
+_Avoid_: Debug email, resend
+
 ## Content
 
 **Post**:
