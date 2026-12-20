@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { createTestPost, resetDb } from "./db-helpers";
+import { createTestPost, resetDb, testDb } from "./db-helpers";
 import { signInAs } from "./login-helper";
 import { COMMENT_RATE_LIMIT_MAX_ATTEMPTS } from "../../lib/comment-rate-limit";
+import { commentAttempts } from "../../lib/db/schema";
 
 // Covers the IP-based limiter in lib/actions/comments.ts (002-replies
 // plan.md §5a) — same "not unit-testable, needs a real request context"
@@ -21,12 +22,24 @@ test.describe("comment rate limiting", () => {
       .locator("form")
       .filter({ has: page.getByRole("button", { name: "Post reply" }) });
 
-    for (let i = 0; i < COMMENT_RATE_LIMIT_MAX_ATTEMPTS; i++) {
-      await commentForm.getByLabel("Your name").fill("Reader");
-      await commentForm.getByLabel("Write a reply").fill(`Attempt ${i}`);
-      await commentForm.getByRole("button", { name: "Post reply" }).click();
-      await expect(page.getByText(`Attempt ${i}`, { exact: true })).toBeVisible();
-    }
+    // One real submission, so the server records the IP it derives for this
+    // browser. The remaining attempts up to the threshold are seeded for
+    // that same IP rather than clicked through the form one by one (each
+    // click costs a server action round-trip). Sequential posting is still
+    // exercised by the first submission; the burst test covers the race.
+    await commentForm.getByLabel("Your name").fill("Reader");
+    await commentForm.getByLabel("Write a reply").fill("Attempt 0");
+    await commentForm.getByRole("button", { name: "Post reply" }).click();
+    await expect(page.getByText("Attempt 0", { exact: true })).toBeVisible();
+
+    const [first] = await testDb.select().from(commentAttempts);
+    await testDb
+      .insert(commentAttempts)
+      .values(
+        Array.from({ length: COMMENT_RATE_LIMIT_MAX_ATTEMPTS - 1 }, () => ({
+          ip: first.ip,
+        })),
+      );
 
     // One more than the threshold — should be rejected, not posted.
     await commentForm.getByLabel("Your name").fill("Reader");

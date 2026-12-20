@@ -45,7 +45,17 @@ test("a concurrent burst from one IP never exceeds the threshold", async () => {
       await commentForm.getByRole("button", { name: "Post reply" }).click();
     }),
   );
-  await Promise.all(pages.map((page) => page.waitForTimeout(3000)));
+  // Each submission ends in one of two visible outcomes: its reply appears,
+  // or the "too quickly" error does. Waiting for that replaces a fixed sleep.
+  await Promise.all(
+    pages.map((page, i) =>
+      expect(
+        page
+          .getByText(`Concurrent ${i}`, { exact: true })
+          .or(page.getByRole("alert").filter({ hasText: "too quickly" })),
+      ).toBeVisible(),
+    ),
+  );
 
   const inserted = await testDb
     .select()
