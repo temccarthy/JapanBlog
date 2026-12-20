@@ -21,33 +21,38 @@ if (!url) {
 export const testDb = drizzle(neon(url), { schema });
 
 export async function resetDb() {
-  // posts first — cascades away post_media rows, which is required before
-  // photos itself can be cleared (photos has no cascade from post_media,
-  // deliberately, since a photo can outlive any one post/gallery —
-  // 010-galleries/plan.md §1b).
-  await testDb.delete(schema.posts);
-  await testDb.delete(schema.photos);
-  // Videos, like photos, outlive posts (no cascade from post_media).
-  await testDb.delete(schema.videos);
-  // None of these are FK-linked to posts, so post deletion doesn't cascade
-  // them away — each needs its own explicit clear.
-  await testDb.delete(schema.commentAttempts);
-  await testDb.delete(schema.subscriptions);
-  await testDb.delete(schema.subscriptionAttempts);
-  // notificationSettings is a fixed-id singleton (003-subscriptions/plan.md
-  // §2), not something to delete — reset to defaults instead, so a
-  // previous test's changes (e.g. commentFrequency) can't leak into the
-  // next one.
-  await testDb
-    .update(schema.notificationSettings)
-    .set({
-      commentFrequency: "instant",
-      commentDigestDay: null,
-      lastCommentDigestSentAt: null,
-      readerDigestDay: 1,
-      lastReaderDigestSentAt: null,
-    })
-    .where(eq(schema.notificationSettings.id, 1));
+  // One batched request (a single transaction, statements in order) instead
+  // of seven sequential round-trips to the remote Neon branch — the round
+  // trips were most of this helper's ~1.5s.
+  await testDb.batch([
+    // posts first — cascades away post_media rows, which is required before
+    // photos itself can be cleared (photos has no cascade from post_media,
+    // deliberately, since a photo can outlive any one post/gallery —
+    // 010-galleries/plan.md §1b).
+    testDb.delete(schema.posts),
+    testDb.delete(schema.photos),
+    // Videos, like photos, outlive posts (no cascade from post_media).
+    testDb.delete(schema.videos),
+    // None of these are FK-linked to posts, so post deletion doesn't cascade
+    // them away — each needs its own explicit clear.
+    testDb.delete(schema.commentAttempts),
+    testDb.delete(schema.subscriptions),
+    testDb.delete(schema.subscriptionAttempts),
+    // notificationSettings is a fixed-id singleton (003-subscriptions/plan.md
+    // §2), not something to delete — reset to defaults instead, so a
+    // previous test's changes (e.g. commentFrequency) can't leak into the
+    // next one.
+    testDb
+      .update(schema.notificationSettings)
+      .set({
+        commentFrequency: "instant",
+        commentDigestDay: null,
+        lastCommentDigestSentAt: null,
+        readerDigestDay: 1,
+        lastReaderDigestSentAt: null,
+      })
+      .where(eq(schema.notificationSettings.id, 1)),
+  ]);
 }
 
 export async function createTestPost(overrides: {
