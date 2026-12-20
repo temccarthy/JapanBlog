@@ -56,11 +56,11 @@ export async function sendOne(email: OutgoingEmail): Promise<void> {
  */
 export async function sendBatch(
   emails: (OutgoingEmail & { manageUrl: string })[],
-): Promise<void> {
-  if (emails.length === 0) return;
+): Promise<string[]> {
+  if (emails.length === 0) return [];
 
   const from = getFrom();
-  const { error } = await getClient().batch.send(
+  const { data, error } = await getClient().batch.send(
     emails.map((email) => ({
       from,
       to: email.to,
@@ -75,4 +75,17 @@ export async function sendBatch(
   if (error) {
     throw new Error(`Failed to send batch email: ${error.message}`);
   }
+  return data?.data.map((sent) => sent.id) ?? [];
+}
+
+/**
+ * The provider's latest event for one sent email (021-test-emails/plan.md
+ * §2) — only the status, never the email's content or recipients.
+ */
+export async function getEmailStatus(id: string): Promise<string> {
+  const { data, error } = await getClient().emails.get(id);
+  if (error) {
+    throw new Error(`Failed to read email status: ${error.message}`);
+  }
+  return data.last_event;
 }

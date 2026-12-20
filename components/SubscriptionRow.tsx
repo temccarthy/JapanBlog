@@ -1,34 +1,84 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   adminUpdateSubscription,
   adminDeleteSubscription,
+  adminSendTestEmail,
+  adminGetTestEmailStatus,
   type AdminSubscriptionState,
 } from "@/lib/actions/subscriptions";
 import Button from "@/components/Button";
 import FormError from "@/components/FormError";
+import OverflowMenu from "@/components/OverflowMenu";
+import { cn } from "@/lib/cn";
+import { describeEmailStatus } from "@/lib/email-status";
 
 const initialState: AdminSubscriptionState = {};
+
+const menuItemClass =
+  "block w-full text-left whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors hover:bg-hover";
+
+// What the row shows under itself after a test send. Held only in this
+// component, so a reload clears it (021-test-emails spec §5).
+interface TestEmailState {
+  emailId?: string;
+  status?: string;
+  error?: string;
+  checking: boolean;
+}
+
+// Resend takes a moment to report a first status; one automatic check this
+// long after sending usually catches "Delivered" (plan §4).
+const AUTO_CHECK_DELAY_MS = 3000;
 
 export default function SubscriptionRow({
   id,
   email,
   frequency,
   confirmed,
+  canSendTest,
 }: {
   id: string;
   email: string;
   frequency: string;
   confirmed: boolean;
+  canSendTest: boolean;
 }) {
   const boundUpdate = adminUpdateSubscription.bind(null, id);
   const [state, formAction, pending] = useActionState(boundUpdate, initialState);
+  const [test, setTest] = useState<TestEmailState | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  async function checkStatus(emailId: string) {
+    setTest((t) => ({ ...t, emailId, checking: true }));
+    const result = await adminGetTestEmailStatus(emailId);
+    setTest(
+      "error" in result
+        ? { emailId, error: result.error, checking: false }
+        : { emailId, status: result.status, checking: false },
+    );
+  }
+
+  async function sendTest() {
+    clearTimeout(timer.current);
+    setTest({ checking: true });
+    const result = await adminSendTestEmail(id);
+    if ("error" in result) {
+      setTest({ error: result.error, checking: false });
+      return;
+    }
+    timer.current = setTimeout(() => checkStatus(result.emailId), AUTO_CHECK_DELAY_MS);
+    setTest({ emailId: result.emailId, checking: true });
+  }
+
+  const described = test?.status ? describeEmailStatus(test.status) : null;
 
   return (
     // Below sm the form is display:contents so its fields and the Delete
     // form wrap together in this row: Save and Delete share the last line.
-    <li className="flex flex-wrap sm:flex-nowrap sm:items-center gap-2 sm:gap-4 px-4 py-3.5 border-b border-line last:border-b-0">
+    <li className="flex flex-wrap sm:items-center gap-2 sm:gap-4 px-4 py-3.5 border-b border-line last:border-b-0">
       <form
         action={formAction}
         className="contents sm:flex sm:flex-1 sm:items-center sm:gap-2 sm:min-w-0"
@@ -70,14 +120,64 @@ export default function SubscriptionRow({
           <FormError message={state.error} />
         </div>
       </form>
-      <form action={adminDeleteSubscription.bind(null, id)}>
+      <OverflowMenu label={`Actions for ${email}`}>
         <button
-          type="submit"
-          className="text-sm font-bold text-danger hover:text-danger-dark transition-colors px-2"
+          type="button"
+          role="menuitem"
+          disabled={!canSendTest}
+          onClick={sendTest}
+          className={cn(
+            menuItemClass,
+            "text-ink disabled:text-subtle disabled:hover:bg-transparent",
+          )}
         >
-          Delete
+          Send test email
         </button>
-      </form>
+        {!canSendTest && (
+          <p className="px-3 pb-2 text-xs text-subtle">Publish something first</p>
+        )}
+        <form action={adminDeleteSubscription.bind(null, id)}>
+          <button
+            type="submit"
+            role="menuitem"
+            className={cn(menuItemClass, "text-danger font-bold")}
+          >
+            Delete
+          </button>
+        </form>
+      </OverflowMenu>
+      {test && (
+        <p className="basis-full text-xs text-subtle -mt-1" aria-live="polite">
+          Test email:{" "}
+          {test.error ? (
+            <span className="font-bold text-danger">{test.error}</span>
+          ) : described ? (
+            <span
+              className={cn(
+                "font-bold",
+                described.tone === "success" && "text-success",
+                described.tone === "danger" && "text-danger",
+              )}
+            >
+              {described.label}
+            </span>
+          ) : (
+            <span className="font-bold">Sending…</span>
+          )}
+          {test.emailId && !test.checking && (
+            <button
+              type="button"
+              onClick={() => checkStatus(test.emailId!)}
+              className="ml-2 underline"
+            >
+              Check again
+            </button>
+          )}
+          {test.emailId && test.checking && described && (
+            <span className="ml-2">Checking…</span>
+          )}
+        </p>
+      )}
     </li>
   );
 }

@@ -78,6 +78,14 @@ export default function OverflowMenu({
       {open && (
         <div
           role="menu"
+          // Close once an item is chosen. Deferred so a menu item that
+          // submits a form (Delete) submits before the popover unmounts
+          // (021-test-emails/plan.md §5).
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest('[role="menuitem"]')) {
+              setTimeout(() => setOpen(false), 0);
+            }
+          }}
           className={cn(
             "absolute z-10 min-w-[9rem] rounded-xl border-2 border-line bg-surface p-1 shadow-md",
             align === "left" ? "left-0" : "right-0",

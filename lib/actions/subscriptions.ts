@@ -12,7 +12,12 @@ import { requireAuthor } from "@/lib/require-author";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { normalizeEmail } from "@/lib/normalize-email";
 import { generateSubscriptionToken } from "@/lib/subscription-token";
-import { sendOne } from "@/lib/email";
+import { sendOne, sendBatch, getEmailStatus } from "@/lib/email";
+import {
+  buildPublishEmail,
+  getLatestPublishedContent,
+  getPublishPhotoUrl,
+} from "@/lib/notifications";
 import ConfirmSubscriptionEmail from "@/lib/emails/ConfirmSubscriptionEmail";
 import ManagementLinkEmail from "@/lib/emails/ManagementLinkEmail";
 import { describeMutationError } from "@/lib/mutation-error";
@@ -432,4 +437,65 @@ export async function adminDeleteSubscription(id: string): Promise<void> {
   await requireAuthor();
   await db.delete(subscriptions).where(eq(subscriptions.id, id));
   revalidatePath("/admin/subscriptions");
+}
+
+export type TestEmailResult = { emailId: string } | { error: string };
+
+// Re-sends the real new-post email for the latest published item to one
+// subscriber, confirmed or not (021-test-emails/plan.md §3). Writes nothing:
+// no notifiedAt claim, no revalidation. Goes through sendBatch (not sendOne)
+// so it carries the same List-Unsubscribe headers as the real thing.
+export async function adminSendTestEmail(
+  subscriptionId: string,
+): Promise<TestEmailResult> {
+  await requireAuthor();
+
+  const [subscription] = await db
+    .select({
+      email: subscriptions.email,
+      managementToken: subscriptions.managementToken,
+    })
+    .from(subscriptions)
+    .where(eq(subscriptions.id, subscriptionId));
+  if (!subscription) return { error: "That subscriber no longer exists." };
+
+  const content = await getLatestPublishedContent();
+  if (!content) return { error: "Publish something first." };
+
+  try {
+    const [photoUrl, origin] = await Promise.all([
+      getPublishPhotoUrl(content.id),
+      getRequestOrigin(),
+    ]);
+    const [emailId] = await sendBatch([
+      buildPublishEmail(content, photoUrl, subscription, origin, { test: true }),
+    ]);
+    if (!emailId) return { error: "The email provider didn't confirm the send." };
+    return { emailId };
+  } catch (error) {
+    return {
+      error: describeMutationError(error, "Couldn't send the test email."),
+    };
+  }
+}
+
+export type TestEmailStatusResult = { status: string } | { error: string };
+
+const RESEND_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Returns only the status, never the email's content or recipients, so an
+// ID sent from the client can't be used to read mail (plan §3).
+export async function adminGetTestEmailStatus(
+  emailId: string,
+): Promise<TestEmailStatusResult> {
+  await requireAuthor();
+  if (!RESEND_ID_PATTERN.test(emailId)) return { error: "Not a valid email ID." };
+  try {
+    return { status: await getEmailStatus(emailId) };
+  } catch (error) {
+    return {
+      error: describeMutationError(error, "Couldn't check the email's status."),
+    };
+  }
 }

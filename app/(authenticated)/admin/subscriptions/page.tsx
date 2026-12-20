@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAuthor } from "@/lib/require-author";
+import { getLatestPublishedContent } from "@/lib/notifications";
 import { adminListSubscriptions } from "@/lib/actions/subscriptions";
 import { getOrCreateSettings } from "@/lib/notification-settings";
 import { buttonClasses } from "@/components/Button";
@@ -15,9 +16,10 @@ export const metadata: Metadata = {
 export default async function AdminSubscriptionsPage() {
   await requireAuthor();
 
-  const [subscriptions, settings] = await Promise.all([
+  const [subscriptions, settings, latest] = await Promise.all([
     adminListSubscriptions(),
     getOrCreateSettings(),
+    getLatestPublishedContent(),
   ]);
 
   return (
@@ -38,7 +40,7 @@ export default async function AdminSubscriptionsPage() {
         {subscriptions.length === 0 ? (
           <p className="text-subtle">No subscribers yet.</p>
         ) : (
-          <ul className="flex flex-col bg-surface border border-line rounded-2xl overflow-hidden">
+          <ul className="flex flex-col bg-surface border border-line rounded-2xl">
             {subscriptions.map((subscription) => (
               <SubscriptionRow
                 key={subscription.id}
@@ -46,6 +48,7 @@ export default async function AdminSubscriptionsPage() {
                 email={subscription.email}
                 frequency={subscription.frequency}
                 confirmed={subscription.confirmedAt !== null}
+                canSendTest={latest !== null}
               />
             ))}
           </ul>
