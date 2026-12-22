@@ -58,6 +58,14 @@
   --color-danger-tint: #f7e1dc;
 }
 
+/* Room for the fixed bars (sticky header on top, share/new-post buttons and
+   the edit page's save bar at the bottom) so the browser's scroll-into-view
+   when you focus or type in a field lands it clear of them. */
+html {
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: 6rem;
+}
+
 /* rem, never px: a px body ignores the reader's browser text-size setting,
    so post text stayed put while everything rem-sized around it grew. */
 body {

@@ -38,7 +38,12 @@ const pageItems: NavItem[] = [
   { href: "/subscriptions", label: "Subscribe", icon: MailIcon },
   { href: "/about", label: "About", icon: UserIcon },
 ];
-const adminItem: NavItem = { href: "/admin", label: "Admin", icon: FileIcon };
+const adminItem: NavItem = { href: "/admin", label: "Edit posts", icon: FileIcon };
+const adminSubscriptionsItem: NavItem = {
+  href: "/admin/subscriptions",
+  label: "Subscriptions",
+  icon: MailIcon,
+};
 
 const iconButton =
   "p-2 rounded-lg text-subtle transition-colors hover:bg-hover hover:text-brand-dark";
@@ -172,12 +177,15 @@ export function TopNav({
               icon={<UserIcon className="size-5" />}
               triggerClassName={iconButton}
             >
-              {isAuthor && (
-                <Link href={adminItem.href} role="menuitem" className={menuItem}>
-                  <adminItem.icon className="size-[18px]" />
-                  Admin
-                </Link>
-              )}
+              {isAuthor &&
+                [adminItem, adminSubscriptionsItem].map(
+                  ({ href, label, icon: Icon }) => (
+                    <Link key={href} href={href} role="menuitem" className={menuItem}>
+                      <Icon className="size-[18px]" />
+                      {label}
+                    </Link>
+                  ),
+                )}
               <form action={logout}>
                 <button type="submit" role="menuitem" className={menuItem}>
                   <LogOutIcon className="size-[18px]" />

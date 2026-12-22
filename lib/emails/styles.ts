@@ -31,7 +31,8 @@ export const main = {
   backgroundColor: colors.shell,
   color: colors.ink,
   fontFamily: gothic,
-  padding: "32px 0",
+  // Side padding keeps the card off the screen edge on a phone.
+  padding: "32px 16px",
 };
 
 // The masthead and footer sit outside the white card, on the shell, so
