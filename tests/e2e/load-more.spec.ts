@@ -1,5 +1,5 @@
 import { test, expect, request } from "@playwright/test";
-import { createTestPost, resetDb } from "./db-helpers";
+import { createTestPosts, resetDb } from "./db-helpers";
 import { signInAs } from "./login-helper";
 
 // specs/020-load-as-you-scroll: loading more posts is a Server Action, and
@@ -15,10 +15,10 @@ test.describe("020: the load-more action needs a session", () => {
     await resetDb();
     // More than one batch, so there is a second batch to ask for. The
     // oldest is created first, so it is last in the newest-first list.
-    const oldest = await createTestPost({ title: "Load-more oldest post" });
-    for (let i = 0; i < 21; i++) {
-      await createTestPost({ title: `Load-more filler ${i}` });
-    }
+    const [oldest] = await createTestPosts([
+      "Load-more oldest post",
+      ...Array.from({ length: 21 }, (_, i) => `Load-more filler ${i}`),
+    ]);
 
     await signInAs(page, "reader", "/?sort=old");
     // At this size the first batch fills the screen, so nothing loads by

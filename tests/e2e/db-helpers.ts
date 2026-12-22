@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 if (existsSync(".env.e2e")) process.loadEnvFile(".env.e2e");
 
@@ -73,6 +74,25 @@ export async function createTestPost(overrides: {
   return post;
 }
 
+// Many published posts in one request. The first title is the oldest, so it
+// comes last in a newest-first list; timestamps are a second apart so the
+// order is explicit, not left to how fast the inserts ran.
+export async function createTestPosts(titles: string[]) {
+  const base = Date.now() - titles.length * 1000;
+  const rows = await testDb
+    .insert(schema.posts)
+    .values(
+      titles.map((title, i) => ({
+        title,
+        body: "",
+        publishedAt: new Date(base + i * 1000),
+        scheduledAt: null,
+      })),
+    )
+    .returning();
+  return titles.map((title) => rows.find((r) => r.title === title)!);
+}
+
 // Inserts a photo + its post_media link directly, bypassing the real
 // upload pipeline (Vercel Blob) — this test environment has no Blob
 // credentials, same as it has no real Resend credentials for email.
@@ -80,19 +100,25 @@ export async function createTestPost(overrides: {
 // URL — the image itself 404s, which is fine for tests that only check
 // DOM structure (title, selection state), not that the pixels load.
 export async function createTestPhoto(overrides: { postId: string; position?: number }) {
-  const [photo] = await testDb
-    .insert(schema.photos)
-    .values({
-      blobUrl: `https://e2e-fixture.public.blob.vercel-storage.com/${Date.now()}.jpg`,
-      contentHash: `e2e-fixture-${Date.now()}-${Math.random()}`,
-    })
-    .returning();
-  await testDb.insert(schema.postMedia).values({
-    postId: overrides.postId,
-    photoId: photo.id,
-    position: overrides.position ?? 0,
-  });
-  return photo;
+  // One batched request: the id is generated here so the post_media row can
+  // reference the photo without waiting on the first insert's RETURNING.
+  const id = randomUUID();
+  const [photoRows] = await testDb.batch([
+    testDb
+      .insert(schema.photos)
+      .values({
+        id,
+        blobUrl: `https://e2e-fixture.public.blob.vercel-storage.com/${Date.now()}.jpg`,
+        contentHash: `e2e-fixture-${Date.now()}-${Math.random()}`,
+      })
+      .returning(),
+    testDb.insert(schema.postMedia).values({
+      postId: overrides.postId,
+      photoId: id,
+      position: overrides.position ?? 0,
+    }),
+  ]);
+  return photoRows[0];
 }
 
 export async function createTestGallery(overrides: {
