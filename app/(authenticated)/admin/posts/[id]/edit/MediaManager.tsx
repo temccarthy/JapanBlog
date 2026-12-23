@@ -20,6 +20,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { reEncodePhoto } from "@/lib/re-encode-photo";
+import { beginUpload } from "@/lib/upload-activity";
 import {
   insertPhoto,
   reorderMedia,
@@ -155,6 +156,9 @@ export default function MediaManager({
   // claimed its spot in the insert queue (not once it's fully saved) —
   // see insertTurnRef above.
   async function runJob(job: UploadJob, myTurn: Promise<void> = Promise.resolve()) {
+    // Tells DraftCleanupWatcher this draft may be about to get a photo
+    // (lib/upload-activity.ts). Ended in the `finally` below.
+    const endUpload = beginUpload(postId);
     updateJob(job.jobId, { status: "hashing", error: undefined });
     let turnClaimed = false;
     const claimTurn = () => {
@@ -240,6 +244,8 @@ export default function MediaManager({
         status: "error",
         error: describeMutationError(error, "Upload failed."),
       });
+    } finally {
+      endUpload();
     }
   }
 

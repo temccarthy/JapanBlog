@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { uploadsInFlight, whenUploadsIdle } from "@/lib/upload-activity";
 
 // Mounted only for a post whose title was still "" on page load (see the
 // edit page) — deletes it once the author leaves without ever saving.
@@ -27,7 +28,13 @@ export default function DraftCleanupWatcher({ postId }: { postId: string }) {
 
     const url = `/api/drafts/${postId}/cleanup`;
 
-    function onPageHide() {
+    // Uploads still running for this draft (lib/upload-activity.ts) mean it
+    // may be about to get its first photo. A page going into the
+    // back/forward cache (`persisted`) can come back and finish them, so
+    // it's left alone; a real unload kills them, so cleanup goes ahead
+    // and the server's own check keeps the draft if any photo had saved.
+    function onPageHide(event: PageTransitionEvent) {
+      if (event.persisted && uploadsInFlight(postId)) return;
       navigator.sendBeacon(url);
     }
     window.addEventListener("pagehide", onPageHide);
@@ -35,7 +42,12 @@ export default function DraftCleanupWatcher({ postId }: { postId: string }) {
     return () => {
       window.removeEventListener("pagehide", onPageHide);
       pendingCleanupCall.current = setTimeout(() => {
-        fetch(url, { method: "POST", keepalive: true }).catch(() => {});
+        // Client-side navigation doesn't stop uploads already running, so
+        // wait for them to settle first: any that saves makes the draft
+        // non-empty and the server keeps it.
+        void whenUploadsIdle(postId).then(() =>
+          fetch(url, { method: "POST", keepalive: true }).catch(() => {}),
+        );
       }, 0);
     };
   }, [postId]);
