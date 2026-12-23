@@ -1,3 +1,4 @@
+import { publicPath, type ContentKind } from "@/lib/content-kind";
 import { groupComments, type Comment } from "@/lib/group-comments";
 
 // Split out from lib/notifications.ts so this grouping/filtering logic can
@@ -14,6 +15,8 @@ export interface UnreadThreadItem {
 export interface UnreadThread {
   postId: string;
   postTitle: string;
+  // The post's or gallery's own page, without the comment hash.
+  path: string;
   // Anchor target for the thread as a whole — the top-level comment's id,
   // whether or not the top-level comment itself is one of the unread items
   // (a thread can be "unread" purely because of an unread reply under an
@@ -29,11 +32,15 @@ export interface UnreadThread {
 // itself does, then filtered down to just the unread items.
 export function buildUnreadThreads(
   commentsByPostId: Map<string, Comment[]>,
-  titleByPostId: Map<string, string>,
+  contentByPostId: Map<string, { title: string; kind: ContentKind }>,
 ): UnreadThread[] {
   const threads: UnreadThread[] = [];
 
   for (const [postId, postComments] of commentsByPostId) {
+    // Missing only if the post was deleted between the two reads, and its
+    // comments went with it.
+    const content = contentByPostId.get(postId);
+    if (!content) continue;
     for (const topLevel of groupComments(postComments)) {
       // readAt alone is normally sufficient (createComment stamps it at
       // insert for byAuthor rows), but this filter is a cheap, explicit
@@ -51,7 +58,8 @@ export function buildUnreadThreads(
       if (unreadItems.length === 0) continue;
       threads.push({
         postId,
-        postTitle: titleByPostId.get(postId) ?? "",
+        postTitle: content.title,
+        path: publicPath(content.kind, postId),
         topLevelId: topLevel.id,
         items: unreadItems,
       });

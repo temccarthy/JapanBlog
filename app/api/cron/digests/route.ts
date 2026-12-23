@@ -3,9 +3,9 @@ import { isValidBearer } from "@/lib/bearer";
 import { publishDueContent } from "@/lib/content-lifecycle";
 import { rearmUpcomingTimers } from "@/lib/schedule-timer";
 import {
-  runAuthorCommentDigestIfDue,
   runReaderDigestIfDue,
-} from "@/lib/digest-send";
+  runReplyDigestIfDue,
+} from "@/lib/send-content-emails";
 import { sweepOrphanBlobs } from "@/lib/orphan-blob-sweep";
 
 // The site's one daily maintenance run, despite the name: scheduled
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    await runAuthorCommentDigestIfDue(now);
+    await runReplyDigestIfDue(now);
     results.comment = "ok";
   } catch (error) {
     console.error("Author comment digest run failed:", error);

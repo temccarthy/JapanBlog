@@ -7,33 +7,27 @@ import {
   Section,
   Text,
 } from "@react-email/components";
+import { countNewContent, type ContentSummary } from "@/lib/content-emails";
 import EmailLayout from "./EmailLayout";
 import * as s from "./styles";
 
-export interface PostDigestEntry {
-  title: string;
-  excerpt: string;
-  url: string;
-  photoUrl?: string;
-}
-
 export interface PostDigestEmailProps {
-  posts: PostDigestEntry[];
+  items: Omit<ContentSummary, "id">[];
   manageUrl: string;
 }
 
-// Each post is a row: a square thumbnail beside its title and excerpt,
+// Each post or gallery is a row: a square thumbnail beside its title and excerpt,
 // like the site's timeline cards, so a busy week stays a short email.
 const THUMB = 104;
 
 export default function PostDigestEmail({
-  posts,
+  items,
   manageUrl,
 }: PostDigestEmailProps) {
-  const postWord = posts.length === 1 ? "post" : "posts";
+  const thisWeek = `${countNewContent(items)} this week`;
   return (
     <EmailLayout
-      preview={`${posts.length} new ${postWord} this week from Tim goes to Japan`}
+      preview={`${thisWeek} from Tim goes to Japan`}
       footer={
         <>
           You&apos;re getting this because you subscribed to the weekly
@@ -46,21 +40,21 @@ export default function PostDigestEmail({
     >
       <Text style={s.eyebrow}>Weekly digest</Text>
       <Heading style={s.heading}>
-        {posts.length} new {postWord} this week
+        {thisWeek}
       </Heading>
-      {posts.map((post, index) => (
+      {items.map((item, index) => (
         <Section
-          key={post.url}
+          key={item.url}
           style={index === 0 ? firstEntry : { ...entry, ...s.entryDivider }}
         >
           <Row>
-            {post.photoUrl && (
+            {item.photoUrl && (
               <Column
                 width={THUMB + 16}
                 style={{ verticalAlign: "top", width: `${THUMB + 16}px` }}
               >
                 <Img
-                  src={post.photoUrl}
+                  src={item.photoUrl}
                   alt=""
                   width={THUMB}
                   height={THUMB}
@@ -70,11 +64,11 @@ export default function PostDigestEmail({
             )}
             <Column style={{ verticalAlign: "top" }}>
               <Heading as="h2" style={s.entryHeading}>
-                {post.title}
+                {item.title}
               </Heading>
-              <Text style={entryExcerpt}>{post.excerpt}</Text>
-              <Link href={post.url} style={s.entryLink}>
-                Read the post →
+              <Text style={entryExcerpt}>{item.excerpt}</Text>
+              <Link href={item.url} style={s.entryLink}>
+                {item.kind === "gallery" ? "View the gallery →" : "Read the post →"}
               </Link>
             </Column>
           </Row>
@@ -85,8 +79,9 @@ export default function PostDigestEmail({
 }
 
 PostDigestEmail.PreviewProps = {
-  posts: [
+  items: [
     {
+      kind: "post",
       title: "A rainy weekend in Nagasaki",
       excerpt:
         "The typhoon rolled through on Saturday, so we spent most of the " +
@@ -95,11 +90,10 @@ PostDigestEmail.PreviewProps = {
       photoUrl: "https://example.com/harbor-photo.jpg",
     },
     {
-      title: "First day back at school",
-      excerpt:
-        "The kids were far more curious about my lunch than my lesson plan, " +
-        "which felt like a fair trade.",
-      url: "https://example.com/posts/ef56gh78",
+      kind: "gallery",
+      title: "Harbor lights",
+      excerpt: "An evening walk along the water.",
+      url: "https://example.com/galleries/ef56gh78",
     },
   ],
   manageUrl: "https://example.com/subscriptions/manage?token=preview",

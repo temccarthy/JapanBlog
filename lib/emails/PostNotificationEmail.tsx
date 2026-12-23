@@ -11,8 +11,7 @@ export interface PostNotificationEmailProps {
   // its thumbnail on the timeline/admin list (lib/posts.ts's
   // getRepresentativeMediaByPost) — undefined for a post with no photos.
   photoUrl?: string;
-  // Shared by notifyPostPublished and notifyGalleryPublished
-  // (010-galleries/plan.md §9) — swaps the wording that differs between
+  // Posts and galleries share this template (010-galleries/plan.md §9) — swaps the wording that differs between
   // the two ("New post" vs "New gallery", etc.) without a second, nearly
   // identical email template.
   kind?: "post" | "gallery";

@@ -5,16 +5,16 @@ pushed without asking.
 
 ## Part A: Emails and the bell (2.3.1)
 
-- [ ] A001 Write `tests/unit/content-emails.test.ts` and the gallery case in `unread-threads.test.ts` (plan A4); watch them fail
-- [ ] A002 Create `lib/content-emails.ts` (plan A1); move `publishSubject` in
-- [ ] A003 `PostDigestEmail`: per-entry kind, "View the gallery →", heading and preview from `countNewContent`
-- [ ] A004 Create `lib/send-content-emails.ts` (plan A2); delete `lib/digest-send.ts`; update the cron route
-- [ ] A005 `content-lifecycle.ts`: call `sendNewPostEmails(id)`, no kind branch
-- [ ] A006 `createComment` uses `sendReplyEmail`; `adminSendTestEmail` uses `sendTestEmail`; the subscriptions page uses `hasPublishedContent`
-- [ ] A007 Bell: `path` on `UnreadThread`, used by `NotificationBell` (plan A3)
-- [ ] A008 `tests/e2e/bell-gallery-reply.spec.ts`
-- [ ] A009 Correct `specs/010-galleries/plan.md` section 9
-- [ ] A010 All checks; bump to 2.3.1; commit
+- [x] A001 Write `tests/unit/content-emails.test.ts` and the gallery case in `unread-threads.test.ts` (plan A4); watch them fail
+- [x] A002 Create `lib/content-emails.ts` (plan A1); move `publishSubject` in
+- [x] A003 `PostDigestEmail`: per-entry kind, "View the gallery →", heading and preview from `countNewContent`
+- [x] A004 Create `lib/send-content-emails.ts` (plan A2); delete `lib/digest-send.ts`; update the cron route
+- [x] A005 `content-lifecycle.ts`: call `sendNewPostEmails(id)`, no kind branch
+- [x] A006 `createComment` uses `sendReplyEmail`; `adminSendTestEmail` uses `sendTestEmail`; the subscriptions page uses `hasPublishedContent`
+- [x] A007 Bell: `path` on `UnreadThread`, used by `NotificationBell` (plan A3)
+- [x] A008 `tests/e2e/bell-gallery-reply.spec.ts`
+- [x] A009 Correct `specs/010-galleries/plan.md` section 9
+- [x] A010 All checks; bump to 2.3.1; commit
 
 ## Part B: Subscribers (2.3.2)
 

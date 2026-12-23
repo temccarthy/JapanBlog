@@ -14,11 +14,9 @@ import {
   COMMENT_RATE_LIMIT_MAX_ATTEMPTS,
   COMMENT_RATE_LIMIT_WINDOW_MS,
 } from "@/lib/comment-rate-limit";
-import { getOrCreateSettings } from "@/lib/notification-settings";
 import { getUnreadCommentThreads } from "@/lib/notifications";
-import { getRequestOrigin } from "@/lib/request-origin";
-import { sendOne } from "@/lib/email";
-import CommentNotificationEmail from "@/lib/emails/CommentNotificationEmail";
+import { sendReplyEmail } from "@/lib/send-content-emails";
+import { publicPath, toContentKind } from "@/lib/content-kind";
 
 export interface CommentFormState {
   error?: string;
@@ -123,7 +121,6 @@ export async function createComment(
   if (!post || post.publishedAt === null) {
     return { error: "This post isn't up anymore, so you can't reply to it." };
   }
-  const contentUrlPath = post.kind === "gallery" ? "galleries" : "posts";
 
   const result = sanitizeCommentInput(
     formData.get("authorName"),
@@ -167,26 +164,18 @@ export async function createComment(
     readAt: byAuthor ? new Date() : null,
   });
 
-  revalidatePath(`/${contentUrlPath}/${postId}`);
+  revalidatePath(publicPath(toContentKind(post.kind), postId));
 
   // Best-effort side work, same reasoning as publishContent's notification
   // call (lib/actions/content.ts) — posting a comment must succeed
   // regardless of whether alerting the author does.
   try {
-    const settings = await getOrCreateSettings();
-    if (settings.commentFrequency === "instant") {
-      const origin = await getRequestOrigin();
-      await sendOne({
-        to: process.env.AUTHOR_EMAIL ?? "",
-        subject: `${result.value.authorName} commented on "${post.title}"`,
-        react: CommentNotificationEmail({
-          postTitle: post.title,
-          commentAuthorName: result.value.authorName,
-          commentBody: result.value.body,
-          commentUrl: `${origin}/${contentUrlPath}/${postId}`,
-        }),
-      });
-    }
+    await sendReplyEmail({
+      content: { id: postId, kind: post.kind, title: post.title },
+      authorName: result.value.authorName,
+      body: result.value.body,
+      byAuthor,
+    });
   } catch (error) {
     console.error(`Failed to send comment notification for post ${postId}:`, error);
   }

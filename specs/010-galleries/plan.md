@@ -285,7 +285,15 @@ the admin page renders one instance per active tab.
   and `Comments` both already work unmodified, since they only need
   `postId` (here, the gallery's `posts.id`) and don't care about `kind`.
 
-## 9. Comments & notifications — verified zero changes needed
+## 9. Comments & notifications
+
+**Correction (024-architecture-deepening-2, Part A):** this section
+originally claimed the notification bell needed no changes for galleries.
+That was wrong. Reading and grouping replies did work unmodified, but the
+bell's links, the reply digest's and the weekly digest's were hardcoded to
+`/posts/{id}`, which 404s for a gallery. All of them now go through
+`publicPath(kind, id)`, and the functions named below have moved to
+`lib/content-emails.ts` and `lib/send-content-emails.ts`.
 
 Checked every touch point in `lib/actions/comments.ts` and
 `lib/notifications.ts` (`comments.postId`, `getCommentCountsByPost`,

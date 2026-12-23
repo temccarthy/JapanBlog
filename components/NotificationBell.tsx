@@ -70,14 +70,14 @@ export default function NotificationBell({
     setOpen(false);
   }
 
-  // Already on that post: Next would jump straight to the hash (and the
+  // Already on that post or gallery: Next would jump straight to the hash (and the
   // page never remounts, so Comments' own scroll-on-mount doesn't run).
   // Turn Next's scroll off and animate there instead, same as arriving
   // from another page.
-  function commentLinkProps(postId: string, commentId: string) {
-    const samePage = pathname === `/posts/${postId}`;
+  function commentLinkProps(path: string, commentId: string) {
+    const samePage = pathname === path;
     return {
-      href: `/posts/${postId}#comment-${commentId}`,
+      href: `${path}#comment-${commentId}`,
       scroll: !samePage,
       onClick: () => {
         setOpen(false);
@@ -153,7 +153,7 @@ export default function NotificationBell({
               {threads.map((thread) => (
                 <li key={`${thread.postId}-${thread.topLevelId}`} className="p-3">
                   <Link
-                    {...commentLinkProps(thread.postId, thread.topLevelId)}
+                    {...commentLinkProps(thread.path, thread.topLevelId)}
                     className="block text-xs font-bold text-subtle uppercase tracking-wide mb-1.5 hover:text-brand-dark truncate"
                   >
                     {thread.postTitle}
@@ -162,7 +162,7 @@ export default function NotificationBell({
                     {thread.items.map((item) => (
                       <li key={item.id}>
                         <Link
-                          {...commentLinkProps(thread.postId, item.id)}
+                          {...commentLinkProps(thread.path, item.id)}
                           className="block rounded-lg px-2 py-1.5 -mx-2 transition-colors hover:bg-hover"
                         >
                           <p className="text-sm font-bold truncate">

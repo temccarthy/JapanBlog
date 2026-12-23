@@ -12,12 +12,9 @@ import { requireAuthor } from "@/lib/require-author";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { normalizeEmail } from "@/lib/normalize-email";
 import { generateSubscriptionToken } from "@/lib/subscription-token";
-import { sendOne, sendBatch, getEmailStatus } from "@/lib/email";
-import {
-  buildPublishEmail,
-  getLatestPublishedContent,
-  getPublishPhotoUrl,
-} from "@/lib/notifications";
+import { sendOne, getEmailStatus } from "@/lib/email";
+import { manageUrl } from "@/lib/content-emails";
+import { sendTestEmail } from "@/lib/send-content-emails";
 import ConfirmSubscriptionEmail from "@/lib/emails/ConfirmSubscriptionEmail";
 import ManagementLinkEmail from "@/lib/emails/ManagementLinkEmail";
 import { describeMutationError } from "@/lib/mutation-error";
@@ -66,7 +63,7 @@ async function sendManagementLinkEmail(
     to: email,
     subject: "Your subscription link for Tim goes to Japan",
     react: ManagementLinkEmail({
-      manageUrl: `${origin}/subscriptions/manage?token=${token}`,
+      manageUrl: manageUrl(origin, token),
     }),
   });
 }
@@ -443,8 +440,7 @@ export type TestEmailResult = { emailId: string } | { error: string };
 
 // Re-sends the real new-post email for the latest published item to one
 // subscriber, confirmed or not (021-test-emails/plan.md §3). Writes nothing:
-// no notifiedAt claim, no revalidation. Goes through sendBatch (not sendOne)
-// so it carries the same List-Unsubscribe headers as the real thing.
+// no notifiedAt claim, no revalidation.
 export async function adminSendTestEmail(
   subscriptionId: string,
 ): Promise<TestEmailResult> {
@@ -459,19 +455,8 @@ export async function adminSendTestEmail(
     .where(eq(subscriptions.id, subscriptionId));
   if (!subscription) return { error: "That subscriber no longer exists." };
 
-  const content = await getLatestPublishedContent();
-  if (!content) return { error: "Publish something first." };
-
   try {
-    const [photoUrl, origin] = await Promise.all([
-      getPublishPhotoUrl(content.id),
-      getRequestOrigin(),
-    ]);
-    const [emailId] = await sendBatch([
-      buildPublishEmail(content, photoUrl, subscription, origin, { test: true }),
-    ]);
-    if (!emailId) return { error: "The email provider didn't confirm the send." };
-    return { emailId };
+    return await sendTestEmail(subscription);
   } catch (error) {
     return {
       error: describeMutationError(error, "Couldn't send the test email."),

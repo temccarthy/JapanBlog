@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, rawSql } from "@/lib/db";
 import { postMedia, posts } from "@/lib/db/schema";
-import { notifyPostPublished, notifyGalleryPublished } from "@/lib/notifications";
+import { sendNewPostEmails } from "@/lib/send-content-emails";
 import { parseLocationList } from "@/lib/location";
 import { armPublishTimer, MAX_ARM_AHEAD_MS } from "@/lib/schedule-timer";
 import { deletePostWithMedia } from "@/lib/media-attachments";
@@ -97,11 +97,9 @@ async function claimNotificationAndSend(id: string) {
     .returning({
       id: posts.id,
       skipNotification: posts.skipNotification,
-      kind: posts.kind,
     });
 
   if (claimed && !claimed.skipNotification) {
-    const kind = toContentKind(claimed.kind);
     // Publishing itself must succeed regardless of whether notifying
     // subscribers does — this is best-effort side work riding along on
     // the publish, not the thing the author is actually here to do. The
@@ -110,13 +108,9 @@ async function claimNotificationAndSend(id: string) {
     // other way; a failure here is only ever a missed notification, never
     // a duplicate one.
     try {
-      if (kind === "gallery") {
-        await notifyGalleryPublished(id);
-      } else {
-        await notifyPostPublished(id);
-      }
+      await sendNewPostEmails(id);
     } catch (error) {
-      console.error(`Failed to send publish notifications for ${kind} ${id}:`, error);
+      console.error(`Failed to send publish notifications for ${id}:`, error);
     }
   }
 }

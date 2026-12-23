@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAuthor } from "@/lib/require-author";
-import { getLatestPublishedContent } from "@/lib/notifications";
+import { hasPublishedContent } from "@/lib/send-content-emails";
 import { adminListSubscriptions } from "@/lib/actions/subscriptions";
 import { getOrCreateSettings } from "@/lib/notification-settings";
 import { buttonClasses } from "@/components/Button";
@@ -16,10 +16,10 @@ export const metadata: Metadata = {
 export default async function AdminSubscriptionsPage() {
   await requireAuthor();
 
-  const [subscriptions, settings, latest] = await Promise.all([
+  const [subscriptions, settings, canSendTest] = await Promise.all([
     adminListSubscriptions(),
     getOrCreateSettings(),
-    getLatestPublishedContent(),
+    hasPublishedContent(),
   ]);
 
   return (
@@ -48,7 +48,7 @@ export default async function AdminSubscriptionsPage() {
                 email={subscription.email}
                 frequency={subscription.frequency}
                 confirmed={subscription.confirmedAt !== null}
-                canSendTest={latest !== null}
+                canSendTest={canSendTest}
               />
             ))}
           </ul>
