@@ -62,10 +62,22 @@ components/                 shared UI: Button, icons.tsx, SiteNav (hamburger
                              PhotoCountBadge, DeletePostButton, NewPostButton
 lib/
   db/                       Drizzle schema (schema.ts) + client (index.ts)
-  actions/                  Server Actions: posts.ts, photos.ts, auth.ts
+  actions/                  Server Actions, one file per area: content.ts, media.ts, …
   session.ts, require-author.ts, safe-redirect.ts   auth/security helpers
-  sanitize.ts               Markdown -> sanitized HTML for post bodies
-  useSwipeNav.ts, useUnsavedChangesGuard.ts, cn.ts, placeholderGradient.ts
+  sanitize.tsx              Markdown -> sanitized HTML for post bodies
+  content-emails.ts         which emails a new post/gallery or a digest needs
+                            (pure); send-content-emails.ts sends them
+  subscribers.ts            every subscriber rule and write; subscription-input.ts
+                            parses the forms (pure)
+  attempt-limit.ts          per-visitor limits, numbers in attempt-policies.ts
+  stored-media.ts           a stored photo/video from upload to deletion, files
+                            included; orphan-blobs.ts decides what's unused (pure)
+  media-attachments.ts      attach/move/remove on a post, with body link remap
+  edit-session.ts, location-list.ts, media-session.ts
+                            the editor's state: saving, places, uploads and
+                            media order (no React, no DB; unit tested)
+  content-lifecycle.ts      save, publish, schedule, delete
+  useUnsavedChangesGuard.ts, cn.ts, placeholderGradient.ts
 specs/                      spec-driven design docs (see below)
 tests/e2e/                  Playwright suite, own throwaway Neon branch
 drizzle/                    generated SQL migrations

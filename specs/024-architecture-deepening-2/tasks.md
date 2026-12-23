@@ -66,5 +66,5 @@ pushed without asking.
 
 ## Finish
 
-- [ ] F001 Update CLAUDE.md's Structure section for the new and removed `lib/` files
+- [x] F001 Update CLAUDE.md's Structure section for the new and removed `lib/` files
 - [ ] F002 Ask before pushing; C009 must be done first
