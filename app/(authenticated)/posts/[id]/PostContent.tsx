@@ -10,6 +10,8 @@ import { buttonClasses } from "@/components/Button";
 import { ChevronRightIcon, MapPinIcon, PencilIcon } from "@/components/icons";
 import OverflowMenu from "@/components/OverflowMenu";
 import Comments from "@/components/Comments";
+import DateTooltip from "@/components/DateTooltip";
+import { formatDate } from "@/lib/format-date";
 import SignOff from "@/components/SignOff";
 import type { Comment } from "@/lib/group-comments";
 import type { ParsedLocation } from "@/lib/location";
@@ -59,7 +61,7 @@ export default function PostContent({
   media,
   seed,
   title,
-  publishedAtLabel,
+  publishedAt,
   locations,
   postId,
   isAuthor,
@@ -71,7 +73,7 @@ export default function PostContent({
   media: MediaItem[];
   seed: string;
   title: string;
-  publishedAtLabel: string | null;
+  publishedAt: Date | null;
   // Every one of the post's locations, in display order — unlike the
   // timeline/admin list (which show only the primary), a post's own page
   // shows all of them, each linking to its own pin on the map, plus a
@@ -152,7 +154,11 @@ export default function PostContent({
               doesn't push the title down the screen. */}
           <div className="lg:hidden mb-2 flex items-center justify-between gap-2">
             <div className="min-w-0 flex flex-col">
-              {publishedAtLabel && <p className="text-sm text-subtle">{publishedAtLabel}</p>}
+              {publishedAt && (
+                <p className="text-sm text-subtle">
+                  <DateTooltip date={publishedAt}>{formatDate(publishedAt)}</DateTooltip>
+                </p>
+              )}
               {locations.length === 1 && placeLinks}
               {locations.length > 1 && (
                 <OverflowMenu
@@ -242,8 +248,12 @@ export default function PostContent({
         </div>
 
         <div className="hidden lg:flex lg:flex-col lg:gap-2 lg:pt-2">
-          {publishedAtLabel && (
-            <p className="text-sm text-subtle whitespace-nowrap text-center mb-1">{publishedAtLabel}</p>
+          {publishedAt && (
+            <p className="text-sm text-subtle whitespace-nowrap text-center mb-1">
+              <DateTooltip date={publishedAt} align="center">
+                {formatDate(publishedAt)}
+              </DateTooltip>
+            </p>
           )}
           <ShareButton fullWidth title={title} label={shareLabel} />
           {isAuthor && (

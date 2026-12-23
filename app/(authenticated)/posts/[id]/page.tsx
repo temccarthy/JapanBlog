@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { contentMetadata } from "@/lib/content-title";
-import { formatDate } from "@/lib/format-date";
 import { getSession } from "@/lib/session";
 import {
   getAdjacentPosts,
@@ -91,11 +90,7 @@ export default async function PostPage({
         media={postMedia}
         seed={post.id}
         title={post.title}
-        publishedAtLabel={
-          post.publishedAt
-            ? formatDate(post.publishedAt)
-            : null
-        }
+        publishedAt={post.publishedAt}
         locations={locations}
         postId={post.id}
         isAuthor={session.role === "author"}

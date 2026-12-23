@@ -4,6 +4,8 @@ import GalleryMediaGrid from "./GalleryMediaGrid";
 import { buttonClasses } from "@/components/Button";
 import { PencilIcon } from "@/components/icons";
 import Comments from "@/components/Comments";
+import DateTooltip from "@/components/DateTooltip";
+import { formatDate } from "@/lib/format-date";
 import type { Comment } from "@/lib/group-comments";
 import type { MediaItem } from "@/lib/media";
 import ShareButton from "../../posts/[id]/ShareButton";
@@ -16,7 +18,7 @@ import ShareButton from "../../posts/[id]/ShareButton";
 export default function GalleryContent({
   media,
   title,
-  publishedAtLabel,
+  publishedAt,
   galleryId,
   isAuthor,
   isPublished,
@@ -25,7 +27,7 @@ export default function GalleryContent({
 }: {
   media: MediaItem[];
   title: string;
-  publishedAtLabel: string | null;
+  publishedAt: Date | null;
   galleryId: string;
   isAuthor: boolean;
   isPublished: boolean;
@@ -42,8 +44,10 @@ export default function GalleryContent({
             <h1 className="text-[1.75rem] md:text-4xl font-bold leading-snug text-pretty">
               {title}
             </h1>
-            {publishedAtLabel && (
-              <p className="text-sm text-subtle">{publishedAtLabel}</p>
+            {publishedAt && (
+              <p className="text-sm text-subtle">
+                <DateTooltip date={publishedAt}>{formatDate(publishedAt)}</DateTooltip>
+              </p>
             )}
           </div>
           <div className="flex items-center gap-2">

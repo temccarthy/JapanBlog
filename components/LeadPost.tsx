@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatDate } from "@/lib/format-date";
+import DateTooltip from "@/components/DateTooltip";
 import { shortLocationLabel } from "@/lib/format-location";
 import { excerptFromMarkdown } from "@/lib/email-excerpt";
 import { buttonClasses } from "@/components/Button";
@@ -56,7 +57,9 @@ export default function LeadPost({
       <div className="min-w-0">
         <p className="flex items-center gap-1 text-sm font-semibold text-subtle min-w-0">
           {post.publishedAt && (
-            <span className="shrink-0">{formatDate(post.publishedAt)}</span>
+            <DateTooltip date={post.publishedAt} className="shrink-0">
+              {formatDate(post.publishedAt)}
+            </DateTooltip>
           )}
           {place && (
             <>

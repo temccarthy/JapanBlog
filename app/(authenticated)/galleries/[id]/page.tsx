@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { contentMetadata } from "@/lib/content-title";
-import { formatDate } from "@/lib/format-date";
 import { getSession } from "@/lib/session";
 import { getPostMedia, getPostOrNotFound } from "@/lib/posts";
 import { getPostComments } from "@/lib/comments";
@@ -78,11 +77,7 @@ export default async function GalleryPage({
       <GalleryContent
         media={galleryMedia}
         title={gallery.title}
-        publishedAtLabel={
-          gallery.publishedAt
-            ? formatDate(gallery.publishedAt)
-            : null
-        }
+        publishedAt={gallery.publishedAt}
         galleryId={gallery.id}
         isAuthor={session.role === "author"}
         isPublished={isPublished}
