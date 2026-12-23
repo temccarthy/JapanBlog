@@ -7,7 +7,6 @@ import {
   getSavedLocations,
 } from "@/lib/posts";
 import { buttonClasses } from "@/components/Button";
-import DraftCleanupWatcher from "@/components/DraftCleanupWatcher";
 import DeletePostButton from "@/components/DeletePostButton";
 import { ChevronLeftIcon } from "@/components/icons";
 import { publicPath, toContentKind } from "@/lib/content-kind";
@@ -36,7 +35,6 @@ export default async function EditPostPage({
 
   return (
     <main className="page-fade-in mx-auto max-w-lg md:max-w-3xl w-full px-4 md:px-6 pt-8 md:pt-12 pb-12">
-      {post.title === "" && <DraftCleanupWatcher postId={post.id} />}
       <Link
         href="/admin"
         className="inline-flex items-center gap-1 text-sm font-bold text-subtle hover:text-brand-dark mb-4"

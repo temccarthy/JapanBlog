@@ -1,14 +1,20 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { uploadsInFlight, whenUploadsIdle } from "@/lib/upload-activity";
+import type { MediaSession } from "@/lib/media-session";
 
-// Mounted only for a post whose title was still "" on page load (see the
-// edit page) — deletes it once the author leaves without ever saving.
+// Mounted only for a post whose title was still "" on page load (see
+// EditPostSync) — deletes it once the author leaves without ever saving.
 // pagehide covers a real page unload (tab close, refresh, typing a new
 // URL); the effect's own cleanup covers Next's client-side navigation,
 // where the page never actually unloads so pagehide doesn't fire.
-export default function DraftCleanupWatcher({ postId }: { postId: string }) {
+export default function DraftCleanupWatcher({
+  postId,
+  mediaSession,
+}: {
+  postId: string;
+  mediaSession: MediaSession;
+}) {
   // React Strict Mode (on by default, active under `next dev`) mounts,
   // cleans up, and remounts every effect once to prove it tolerates
   // being torn down and set back up — that synthetic cleanup fires this
@@ -28,13 +34,13 @@ export default function DraftCleanupWatcher({ postId }: { postId: string }) {
 
     const url = `/api/drafts/${postId}/cleanup`;
 
-    // Uploads still running for this draft (lib/upload-activity.ts) mean it
+    // Uploads still running for this draft mean it
     // may be about to get its first photo. A page going into the
     // back/forward cache (`persisted`) can come back and finish them, so
     // it's left alone; a real unload kills them, so cleanup goes ahead
     // and the server's own check keeps the draft if any photo had saved.
     function onPageHide(event: PageTransitionEvent) {
-      if (event.persisted && uploadsInFlight(postId)) return;
+      if (event.persisted && mediaSession.getSnapshot().uploading) return;
       navigator.sendBeacon(url);
     }
     window.addEventListener("pagehide", onPageHide);
@@ -42,15 +48,18 @@ export default function DraftCleanupWatcher({ postId }: { postId: string }) {
     return () => {
       window.removeEventListener("pagehide", onPageHide);
       pendingCleanupCall.current = setTimeout(() => {
-        // Client-side navigation doesn't stop uploads already running, so
-        // wait for them to settle first: any that saves makes the draft
-        // non-empty and the server keeps it.
-        void whenUploadsIdle(postId).then(() =>
+        // Client-side navigation doesn't stop uploads already running: their
+        // promises outlive the editor, and a big batch can take minutes to
+        // save its first photo. Deleting the draft meanwhile would leave
+        // every one of them with no post to save to. So wait for them to
+        // settle first: any that saves makes the draft non-empty and the
+        // server keeps it.
+        void mediaSession.whenIdle().then(() =>
           fetch(url, { method: "POST", keepalive: true }).catch(() => {}),
         );
       }, 0);
     };
-  }, [postId]);
+  }, [postId, mediaSession]);
 
   return null;
 }

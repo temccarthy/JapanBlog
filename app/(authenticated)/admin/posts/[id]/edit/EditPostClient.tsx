@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import EditPostForm, { type EditPostFormHandle } from "./EditPostForm";
 import MediaManager from "./MediaManager";
 import { useEditSession } from "./useEditSession";
 import type { MediaItem } from "@/lib/media";
+import type { MediaSession } from "@/lib/media-session";
 import type { ParsedLocation } from "@/lib/location";
 
 // ssr: false — maplibre-gl (used inside LocationPicker) touches `window`
@@ -16,15 +17,13 @@ const LocationPicker = dynamic(() => import("./LocationPicker"), { ssr: false })
 
 // Wires the edit session (useEditSession: every typed field, the saved
 // baseline, conflicts, autosave, the freshness check) to the three things
-// that render it. It also holds the one other thing EditPostForm and
-// MediaManager both need: the current media list. MediaManager is a fully
-// controlled component here — it owns none of this state itself, just the
-// upload/reorder/delete mutations against it — so the body editor's
-// markdown preview always reads exactly what MediaManager last wrote, with
-// no separate mirrored copy to drift. Locations work the same way:
-// LocationPicker owns the map/markers, but the actual list lives in the
-// session so EditPostForm can submit it as hidden fields on the same
-// save/publish submission (011-multiple-post-locations/plan.md §3-4).
+// that render it, and connects it to the media session (the photos and
+// uploads, which outlive this component: see EditPostSync). MediaManager and
+// the body editor's markdown preview read the same media list from there.
+// Locations work the same way: LocationPicker owns the map/markers, but the
+// actual list lives in the edit session so EditPostForm can submit it as
+// hidden fields on the same save/publish submission
+// (011-multiple-post-locations/plan.md §3-4).
 export default function EditPostClient({
   postId,
   kind = "post",
@@ -33,7 +32,8 @@ export default function EditPostClient({
   publishedAt,
   scheduledAt,
   skipNotification,
-  media: initialMedia,
+  media: loadedMedia,
+  mediaSession,
   locations: initialLocations,
   savedLocations,
   revision,
@@ -47,7 +47,9 @@ export default function EditPostClient({
   publishedAt: Date | null;
   scheduledAt: Date | null;
   skipNotification: boolean;
+  // As the server had it when this mounted.
   media: MediaItem[];
+  mediaSession: MediaSession;
   locations: ParsedLocation[];
   savedLocations: ParsedLocation[];
   revision: number;
@@ -56,15 +58,29 @@ export default function EditPostClient({
   // the server has reached `latestRevision`.
   onLoadLatest: (latestRevision: number | null) => void;
 }) {
-  const [media, setMedia] = useState(initialMedia);
+  // On mount only: a mount is the first load or a reload, and either way the
+  // server's list is the one to start from. The prop also changes after this
+  // tab's own saves, when the session is ahead of it. A layout effect, so the
+  // old list never paints.
+  useLayoutEffect(() => {
+    mediaSession.replaceItems(loadedMedia);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const media = useSyncExternalStore(
+    mediaSession.subscribe,
+    mediaSession.getSnapshot,
+    mediaSession.getSnapshot,
+  );
   const session = useEditSession({
     postId,
     title,
     body,
     locations: initialLocations,
     revision,
+    uploading: media.uploading,
     onLoadLatest,
   });
+  useEffect(() => mediaSession.connect(session.mediaSync));
   const formHandleRef = useRef<EditPostFormHandle>(null);
 
   return (
@@ -78,7 +94,7 @@ export default function EditPostClient({
         publishedAt={publishedAt}
         scheduledAt={scheduledAt}
         skipNotification={skipNotification}
-        media={media}
+        media={media.items}
         loadingLatest={loadingLatest}
         onLoadLatest={() => onLoadLatest(null)}
       />
@@ -86,15 +102,11 @@ export default function EditPostClient({
       <div className="mt-8 pt-6 border-t border-line">
         <h2 className="text-lg font-extrabold mb-4">Photos &amp; Videos</h2>
         <MediaManager
-          key={postId}
           postId={postId}
-          media={media}
-          setMedia={setMedia}
-          mediaSync={{
-            ...session.mediaSync,
-            // A gallery shows no link warning.
-            linkedCaptions: kind === "gallery" ? undefined : session.mediaSync.linkedCaptions,
-          }}
+          session={mediaSession}
+          snapshot={media}
+          // A gallery shows no link warning.
+          linkedCaptions={kind === "gallery" ? undefined : session.linkedCaptions}
           onLinkPhoto={
             // No long-form body to link photos into on a gallery
             // (010-galleries/plan.md §6) — MediaManager hides the

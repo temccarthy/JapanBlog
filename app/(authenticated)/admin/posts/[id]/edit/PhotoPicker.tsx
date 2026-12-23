@@ -41,9 +41,8 @@ export default function PhotoPicker({
   // Photos already in the post or gallery being edited — shown as taken and
   // not selectable (attachExistingPhoto also guards this server-side).
   attachedPhotoIds: string[];
-  // Provided by MediaManager, which queues this through its own
-  // mutationQueueRef so an attach here can't race a concurrent upload's
-  // position math.
+  // The media session's attachExisting, so an attach here waits its turn
+  // behind every other change.
   onAttach: (photoId: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);

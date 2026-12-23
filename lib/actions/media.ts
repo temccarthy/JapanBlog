@@ -21,7 +21,7 @@ export async function fetchPostsForPicker(excludeId?: string) {
 
 // Looked up client-side before uploading a freshly-selected file, keyed on
 // a hash of its original (pre-re-encode) bytes — a hit means this exact
-// file is already stored somewhere and MediaManager can skip straight to
+// file is already stored somewhere and the editor can skip straight to
 // attachExistingPhoto instead of encoding/uploading a duplicate
 // (010-galleries/plan.md §2).
 export async function findPhotoByHash(hash: string) {
@@ -58,7 +58,7 @@ export async function attachExistingPhoto(
 }
 
 // Adds a video by pasting a YouTube URL (spec §4). Throws on a bad link:
-// MediaManager's own client-side check already filtered obvious misses, so
+// the media session's own check already filtered obvious misses, so
 // this only fires on a tampered or stale request.
 export async function attachVideo(postId: string, rawUrl: string): Promise<MediaItem> {
   await requireAuthor();

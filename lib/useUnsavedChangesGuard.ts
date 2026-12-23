@@ -2,7 +2,12 @@
 
 import { useEffect } from "react";
 
-const CONFIRM_MESSAGE = "You have unsaved changes. Leave without saving?";
+export type LeaveReason = "unsaved" | "uploading";
+
+const CONFIRM_MESSAGES: Record<LeaveReason, string> = {
+  unsaved: "You have unsaved changes. Leave without saving?",
+  uploading: "Photos are still uploading. Leave anyway?",
+};
 
 // Elements matching this are exempt from the generic warning below —
 // either because they're the save form itself (submitting it is exactly
@@ -11,7 +16,8 @@ const CONFIRM_MESSAGE = "You have unsaved changes. Leave without saving?";
 // (e.g. deleting the post entirely).
 const SKIP_SELECTOR = "[data-skip-unsaved-guard]";
 
-// Warns before losing typed-but-unsaved content. Three exit paths, three
+// Warns before losing typed-but-unsaved content or running uploads, whichever
+// `reason` says; null means there's nothing to lose. Three exit paths, three
 // mechanisms — none of them redundant:
 //   - beforeunload: a real page unload (tab close, refresh, typed URL).
 //   - a capturing click listener: Next's client-side <Link> navigation,
@@ -21,9 +27,10 @@ const SKIP_SELECTOR = "[data-skip-unsaved-guard]";
 //     listener alone wouldn't catch it.
 // Browser back/forward (popstate) isn't covered — modern browsers don't
 // allow cancelling it, so there's no reliable way to intercept that one.
-export function useUnsavedChangesGuard(dirty: boolean) {
+export function useUnsavedChangesGuard(reason: LeaveReason | null) {
   useEffect(() => {
-    if (!dirty) return;
+    if (!reason) return;
+    const message = CONFIRM_MESSAGES[reason];
 
     function onBeforeUnload(e: BeforeUnloadEvent) {
       e.preventDefault();
@@ -32,7 +39,7 @@ export function useUnsavedChangesGuard(dirty: boolean) {
 
     function confirmOrBlock(e: Event) {
       if ((e.target as HTMLElement)?.closest(SKIP_SELECTOR)) return;
-      if (!window.confirm(CONFIRM_MESSAGE)) {
+      if (!window.confirm(message)) {
         e.preventDefault();
         e.stopPropagation();
       }
@@ -62,5 +69,5 @@ export function useUnsavedChangesGuard(dirty: boolean) {
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", confirmOrBlock, true);
     };
-  }, [dirty]);
+  }, [reason]);
 }

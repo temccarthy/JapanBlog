@@ -52,16 +52,16 @@ pushed without asking.
 
 ## Part E: Media queue (2.3.5)
 
-- [ ] E001 Write `tests/unit/media-session.test.ts` (plan E6); watch it fail
-- [ ] E002 Create `lib/media-session.ts` until E001 passes
-- [ ] E003 Create `EDIT/media-ports.ts`
-- [ ] E004 `EditPostSync` creates the session; `EditPostClient` reads it and calls `replaceItems` (plan E2)
-- [ ] E005 `MediaManager` and `PhotoPicker` render from it; delete the refs and repeated rules (plan E5)
-- [ ] E006 `DraftCleanupWatcher` moves in; delete `lib/upload-activity.ts` and its tests
-- [ ] E007 Freshness check and "Load latest" wait for uploads (plan E3)
-- [ ] E008 `useUnsavedChangesGuard` takes a reason (plan E4)
-- [ ] E009 Browser check on the E2E server: keyboard and touch reorder, remove a linked photo, reorder as autosave is about to fire, the same link pasted twice
-- [ ] E010 All checks; bump to 2.3.5; commit
+- [x] E001 Write `tests/unit/media-session.test.ts` (plan E6); watch it fail
+- [x] E002 Create `lib/media-session.ts` until E001 passes
+- [x] E003 Create `EDIT/media-ports.ts`
+- [x] E004 `EditPostSync` creates the session; `EditPostClient` reads it and calls `replaceItems` (plan E2)
+- [x] E005 `MediaManager` and `PhotoPicker` render from it; delete the refs and repeated rules (plan E5)
+- [x] E006 `DraftCleanupWatcher` moves in; delete `lib/upload-activity.ts` and its tests
+- [x] E007 Freshness check and "Load latest" wait for uploads (plan E3)
+- [x] E008 `useUnsavedChangesGuard` takes a reason (plan E4)
+- [x] E009 Browser check on the E2E server: keyboard and touch reorder, remove a linked photo, reorder as autosave is about to fire, the same link pasted twice
+- [x] E010 All checks; bump to 2.3.5; commit
 - [ ] E011 (Human) with real uploads: pick ten photos and save the post on another device meanwhile; leave mid-upload by link and by closing the tab; retry a failed upload
 
 ## Finish

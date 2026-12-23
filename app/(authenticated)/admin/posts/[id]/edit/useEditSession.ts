@@ -22,6 +22,7 @@ import {
 import type { ParsedLocation } from "@/lib/location";
 import type { LocationEvent } from "@/lib/location-list";
 import type { MediaOrderChange } from "@/lib/media";
+import type { MediaSync } from "@/lib/media-session";
 import { linkedCaptions as linkedCaptionsIn } from "@/lib/photo-link";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 
@@ -58,19 +59,15 @@ export interface EditSession {
   submitSave: (opts: { requireDirty: boolean }) => void;
   // Returns whether a submission started.
   submitSchedule: (iso: string) => boolean;
-  mediaSync: {
-    linkedCaptions: (mediaNumber: number) => string[];
-    remapLocal: (oldIds: string[], newIds: string[]) => void;
-    // Runs a reorder/remove (`assumedOld` = the order the caller assumed)
-    // once no save is in flight, with saving paused meanwhile, then adopts
-    // the stored body and revision as the saved baseline, or flags a
-    // conflict when another device changed the item since this tab last
-    // synced. Errors from `run` propagate to the caller.
-    commitMediaChange: (
-      assumedOld: string[],
-      run: () => Promise<MediaOrderChange | null>,
-    ) => Promise<void>;
-  };
+  // The captions of the body's links to item N.
+  linkedCaptions: (mediaNumber: number) => string[];
+  // For the media session. commitMediaChange runs a reorder/remove
+  // (`assumedOld` = the order the caller assumed) once no save is in flight,
+  // with saving paused meanwhile, then adopts the stored body and revision as
+  // the saved baseline, or flags a conflict when another device changed the
+  // item since this tab last synced. Errors from `run` propagate to the
+  // caller.
+  mediaSync: MediaSync;
 }
 
 // All of the edit screen's state and the work around it: the pure reducer in
@@ -82,6 +79,7 @@ export function useEditSession({
   body,
   locations,
   revision,
+  uploading,
   onLoadLatest,
 }: {
   postId: string;
@@ -89,6 +87,8 @@ export function useEditSession({
   body: string;
   locations: ParsedLocation[];
   revision: number;
+  // Photos are uploading (the media session's).
+  uploading: boolean;
   // Asks EditPostSync to reload the latest version in place, once the server
   // has reached `latestRevision`.
   onLoadLatest: (latestRevision: number | null) => void;
@@ -119,7 +119,7 @@ export function useEditSession({
   const conflicted = isConflicted(state);
   const mediaSyncing = state.mediaOps > 0;
 
-  useUnsavedChangesGuard(dirty);
+  useUnsavedChangesGuard(dirty ? "unsaved" : uploading ? "uploading" : null);
 
   const formRef = useRef<HTMLFormElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -129,9 +129,9 @@ export function useEditSession({
   // so they aren't torn down and recreated every keystroke, and reading
   // through a ref at fire time always sees what's current instead of what
   // it was on mount. Same pattern as LocationPicker.tsx's listRef.
-  const latestRef = useRef({ state, pending });
+  const latestRef = useRef({ state, pending, uploading });
   useEffect(() => {
-    latestRef.current = { state, pending };
+    latestRef.current = { state, pending, uploading };
   });
 
   // Releases commitMediaChange calls waiting for an in-flight save. Declared
@@ -143,6 +143,19 @@ export function useEditSession({
     idleWaitersRef.current = [];
     for (const resolve of waiters) resolve();
   });
+  // The media session outlives this one, and a media change can still be
+  // waiting here, or come later, once this is gone. Nothing would ever tell
+  // it the save had settled, and every later change queues behind it, so
+  // stop waiting.
+  const goneRef = useRef(false);
+  useEffect(() => {
+    goneRef.current = false;
+    return () => {
+      goneRef.current = true;
+      for (const resolve of idleWaitersRef.current) resolve();
+      idleWaitersRef.current = [];
+    };
+  }, []);
 
   // Media changes in flight, counted synchronously. latestRef only catches up
   // after a render, and a media change queued behind an upload starts from a
@@ -156,7 +169,7 @@ export function useEditSession({
     mediaOpsInFlightRef.current > 0 || latestRef.current.state.mediaOps > 0;
 
   function waitForSaveIdle(): Promise<void> {
-    if (!latestRef.current.pending) return Promise.resolve();
+    if (!latestRef.current.pending || goneRef.current) return Promise.resolve();
     return new Promise((resolve) => idleWaitersRef.current.push(resolve));
   }
 
@@ -211,11 +224,20 @@ export function useEditSession({
     return () => clearInterval(interval);
   }, [submitSave]);
 
-  // When the tab comes back into view, check whether another device saved
+  // When the tab comes back into view, or its uploads finish, check whether another device saved
   // a newer version (015-edit-conflicts/plan.md §3). The decision itself is
   // the reducer's: clean → reloadTo (below), unsaved changes → the conflict
   // banner, never a silent replace.
+  //
+  // Not while photos are uploading: a reload would come back without them.
+  // The check that runs once they finish decides then, so anything typed
+  // during the wait gives the banner.
+  const uploadedRef = useRef(false);
   useEffect(() => {
+    if (uploading) {
+      uploadedRef.current = true;
+      return;
+    }
     let checking = false;
 
     async function check() {
@@ -238,7 +260,14 @@ export function useEditSession({
       // `pending` is re-read after the await: a save of this tab's own that
       // started or finished meanwhile would otherwise look like another
       // device's. The reducer compares against the baseline as it is now.
+      // Uploads that started meanwhile bring their own check at the end.
+      if (latestRef.current.uploading) return;
       dispatch({ type: "freshnessChecked", latest, pending: latestRef.current.pending });
+    }
+
+    if (uploadedRef.current) {
+      uploadedRef.current = false;
+      void check();
     }
 
     function onPageShow(e: PageTransitionEvent) {
@@ -251,7 +280,7 @@ export function useEditSession({
       document.removeEventListener("visibilitychange", check);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, [postId]);
+  }, [postId, uploading]);
 
   const { reloadTo } = state;
   useEffect(() => {
@@ -304,9 +333,9 @@ export function useEditSession({
     undoPhotoLink: () => dispatch({ type: "photoLinkUndone" }),
     submitSave,
     submitSchedule,
+    linkedCaptions: (mediaNumber) =>
+      linkedCaptionsIn(textareaRef.current?.value ?? state.current.body, mediaNumber),
     mediaSync: {
-      linkedCaptions: (mediaNumber) =>
-        linkedCaptionsIn(textareaRef.current?.value ?? state.current.body, mediaNumber),
       // flushSync so the typed text is renumbered on screen before the
       // server call that follows.
       remapLocal: (oldIds, newIds) =>

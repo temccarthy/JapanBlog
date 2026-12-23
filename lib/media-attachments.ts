@@ -92,7 +92,7 @@ type Ref = { photoId: string } | { videoId: string };
 // by construction. post_media has no (post_id, photo_id) or (post_id,
 // video_id) uniqueness, so this check is the only thing stopping the same
 // photo/video attaching to a post twice; the existing attachment is
-// returned instead, and MediaManager skips an id it already holds.
+// returned instead, and lib/media-session.ts skips an id it already holds.
 async function attachOnce(
   postId: string,
   ref: Ref,
@@ -182,7 +182,7 @@ function photoMediaItem(
 
 // No revalidatePath anywhere in here: revalidating the path a Server Action
 // was called from triggers Next's "update the UI immediately" behavior — an
-// automatic re-reconciliation of the live view that fights MediaManager's
+// automatic re-reconciliation of the live view that fights the media session's
 // own client-owned state (it applies these results directly) and was the
 // actual source of a hydration-mismatch warning.
 export async function attach(postId: string, source: AttachSource): Promise<AttachResult> {

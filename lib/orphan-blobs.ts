@@ -13,7 +13,7 @@ export interface StoredBlob {
   uploadedAt: Date;
 }
 
-// MediaManager's upload paths, `<postId>/<jobId>[-thumb].jpg`, plus the
+// The media session's upload paths, `<postId>/<jobId>[-thumb].jpg`, plus the
 // random suffix Blob adds (addRandomSuffix in app/api/photos/upload).
 // Only these are ever eligible for deletion: anything else in the store
 // wasn't put there by the upload pipeline, so it's reported, not touched.
