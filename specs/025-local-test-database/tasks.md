@@ -1,0 +1,49 @@
+# Tasks: Local Test Database
+
+Parts run in order. Each ends in one commit and can ship alone. No version
+bumps. Nothing is pushed without asking.
+
+## Part A: Local database
+
+- [ ] A001 Install `postgresql@17`; check `postgresql@16` holds nothing of the author's, then remove it; ask first if it does (plan A1)
+- [ ] A002 Add `pg` and `@types/pg` as dev dependencies; write `scripts/test-db/neon-adapter.mts` and `redirect-neon.cjs` (plan A2)
+- [ ] A003 `scripts/test-db/postgres.mts`: throwaway and kept databases, migrated from a template, always stopped on exit; share the migrate step with `scripts/migrate.mts`
+- [ ] A004 Port, build folder, sign-ins and output folder come from the environment; `tsconfig.json` and `eslint.config.mjs` know the new build folders (plan A3)
+- [ ] A005 `playwright.config.ts` and `db-helpers.ts` stop reading `.env.e2e` and explain what to run when no database is given
+- [ ] A006 `scripts/e2e.mts` with three groups started in turn, and one group when given arguments; point `test:e2e` at it. Include `--neon` (plan C2) here, so the Neon run is never lost
+- [ ] A007 `scripts/dev-test.mts` and `npm run dev:test`; delete `run-e2e-dev.sh`; update the seed and design-check scripts (plan A4)
+- [ ] A008 Update the commands in `CLAUDE.md` and `README.md` that this part changes
+- [ ] A009 Check: all browser tests pass locally and with `--neon`; a second run passes with the network off; Ctrl-C and a failing test leave no Postgres running; 3100's data survives a test run; a `neon.tech` address is refused
+- [ ] A010 Lint, types, unit tests; commit
+
+## Part B: Database tests
+
+- [ ] B001 `vitest.db.config.ts`, its setup files, `tests/db/fakes.ts`, shared insert helpers, `npm run test:db` (plan B1)
+- [ ] B002 `digests.test.ts`
+- [ ] B003 `photo-cleanup.test.ts`
+- [ ] B004 `daily-job.test.ts`
+- [ ] B005 `bounce-webhook.test.ts`
+- [ ] B006 Upload permission in `access-control.spec.ts`
+- [ ] B007 Break each covered rule once and see its test fail (plan B2)
+- [ ] B008 All checks; commit. If a test finds a real bug, report it and fix it in its own commit with a version bump
+
+## Part C: When to run what
+
+- [ ] C001 `test:all` and `test:e2e:neon` commands (plan C1)
+- [ ] C002 Rewrite the testing and migration rules in `CLAUDE.md`; match `README.md` (plan C3)
+- [ ] C003 Constitution principle 5
+- [ ] C004 Update Claude's saved notes on the old setup
+- [ ] C005 Run `test:all` and `test:e2e:neon`; commit
+
+## Part D: Phone test
+
+- [ ] D001 `scripts/phone-test.mts`: a copy with no `.env*` files, built and served with fixture values only (plan D)
+- [ ] D002 `tests/phone/reader.spec.ts` and its config; `npm run test:phone`
+- [ ] D003 Add it to the end of `test:all`; list it in `CLAUDE.md` and `README.md`
+- [ ] D004 Check the copy has no `.env*` file and is deleted afterwards
+- [ ] D005 All checks; commit
+
+## Finish
+
+- [ ] F001 (Human) Decide what a failed digest should do (spec section 9)
+- [ ] F002 Ask before pushing
