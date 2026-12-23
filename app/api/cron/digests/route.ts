@@ -6,7 +6,10 @@ import {
   runAuthorCommentDigestIfDue,
   runReaderDigestIfDue,
 } from "@/lib/digest-send";
+import { sweepOrphanBlobs } from "@/lib/orphan-blob-sweep";
 
+// The site's one daily maintenance run, despite the name: scheduled
+// publishing, digests, and the orphan Blob sweep.
 // Hit by Vercel Cron once a day (vercel.json), never by a browser — no
 // session, authenticated via the CRON_SECRET bearer header Vercel sends
 // automatically when the env var is set (003-subscriptions/plan.md §1).
@@ -62,6 +65,15 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Author comment digest run failed:", error);
     results.comment = "error";
+  }
+
+  // Last, so nothing above waits on listing the whole Blob store.
+  try {
+    await sweepOrphanBlobs(now);
+    results.orphanBlobs = "ok";
+  } catch (error) {
+    console.error("Orphan blob sweep failed:", error);
+    results.orphanBlobs = "error";
   }
 
   return NextResponse.json(results);
