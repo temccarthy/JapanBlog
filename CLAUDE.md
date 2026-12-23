@@ -18,28 +18,34 @@ whole new feature. Don't bump for docs-only or non-shipping changes.
   `READER_PASSWORD_HASH`/`AUTHOR_PASSWORD_HASH` (bcrypt), sessions via
   `iron-session` (`lib/session.ts`). No usernames — it's a shared-password
   gate, not per-person accounts.
-- **Auth is checked twice, deliberately.** `proxy.ts` (middleware) gates every
-  route, but every role-dependent Server Component/Action *also* calls
-  `requireAuthor()`/`getSession()` itself. This is intentional defense-in-depth
+- **Auth is checked twice, deliberately.** `proxy.ts` (middleware) gates
+  everything except the public pages below and the cron, webhook and upload
+  routes, which check their own credentials. Every role-dependent Server
+  Component/Action *also* calls `requireAuthor()`/`getSession()` itself. This is intentional defense-in-depth
   against middleware-bypass CVEs (see the comments in `lib/require-author.ts`)
   — don't "simplify" it down to just the middleware check.
 - **Posts have short, human-friendly IDs** (`lib/db/schema.ts`'s
   `generatePostId`), not UUIDs — they end up in links texted to family, so
   they're 8 chars from an alphabet with ambiguous characters (`0/O/1/I/l`)
   removed.
-- **Photos live in Vercel Blob, not the DB** — `photos.blobUrl` just points at
-  it. Uploading requires a real `postId` to exist first (storage path + a
-  DB foreign key both need it), which is why creating a new post
-  (`createDraftPost`) inserts an empty-titled row immediately and redirects
-  into the edit screen, rather than collecting a title on a separate first
-  screen. An abandoned empty draft cleans itself up client-side on leaving
-  the page (`components/DraftCleanupWatcher.tsx` + `deleteIfEmptyDraft`,
-  with a grace-period recheck to avoid racing an in-flight upload/save).
+- **Photos live in Vercel Blob or at an outside link, not the DB.** A `photos`
+  row holds either `blobUrl` (an upload) or `sourceUrl` (an image linked from
+  elsewhere), never both. Photos and YouTube videos attach to posts through
+  `post_media`, so several posts and galleries can share one: never delete a
+  photo's file just because one post drops it (`lib/stored-media.ts` decides).
+- **Galleries are posts.** A gallery is a `posts` row with a different `kind`;
+  most code handles both.
+- **New posts start as an empty row.** Attaching media needs a real post id,
+  so `createDraftPost`/`createDraftGallery` insert an empty-titled row and
+  redirect to the edit screen. An abandoned empty draft is deleted when the
+  author leaves the page (`components/DraftCleanupWatcher.tsx` +
+  `deleteIfEmptyDraft`), after waiting for uploads still running and a short
+  grace period.
 - **Design tokens are final ("Indigo harbour").** `app/globals.css`'s
   `--color-brand` etc. are the chosen palette, not placeholders. DESIGN.md
   (a compact map; full text in `.impeccable/design-full.md`) records the
   design system and why each choice was made: extend it, don't swap tokens.
-- **This is spec-driven.** See "Specs" below before adding a feature.
+- **This is spec-driven.** See "Specs before code" below before adding a feature.
 
 ## Structure
 
@@ -48,8 +54,11 @@ app/
   (authenticated)/        route group behind the password gate
     page.tsx              home timeline (lead post, then posts by month; sort + search)
     about/                 bio page
-    admin/                 author-only: post list, edit/new (unified), photos
-    posts/[id]/             single post + photo carousel/lightbox
+    admin/                 author-only: post and gallery list, editor, subscribers
+    posts/[id]/             single post + media carousel/lightbox
+    galleries/              gallery list + single gallery
+    map/                    every location on one map
+    subscriptions/          subscribe to email updates
     layout.tsx             shared nav/footer for every gated page
   login/                    public (no session)
   subscriptions/            confirm/ and manage/: also public, opened from emailed
@@ -58,6 +67,13 @@ app/
     photos/upload/          Vercel Blob client-upload handshake
     drafts/[id]/cleanup/    empty-draft cleanup (hit via sendBeacon/fetch,
                             not a Server Action — sendBeacon needs a URL)
+    external-image/, video-still/   outside images and YouTube stills, served
+                            through this site
+    geocode/                place names for the location picker
+    cron/digests/           the one daily job: overdue scheduled posts, digests,
+                            unused-photo cleanup
+    cron/publish-scheduled/ called by QStash when a scheduled post is due
+    webhooks/resend/        drops subscribers whose address permanently bounces
   globals.css               design tokens + base typography
 components/                 shared UI: Button, icons.tsx, SiteNav (hamburger
                              on mobile), MediaCarousel/MediaLightbox, FormError,
@@ -82,6 +98,7 @@ lib/
   content-lifecycle.ts      save, publish, schedule, delete
   useUnsavedChangesGuard.ts, cn.ts, placeholderGradient.ts
 specs/                      spec-driven design docs (see below)
+tests/unit/                 Vitest suite
 tests/e2e/                  Playwright suite, own throwaway Neon branch
 drizzle/                    generated SQL migrations
 proxy.ts                    Next middleware — the first (not only) auth gate
@@ -151,37 +168,18 @@ doing first.
 Vercel project `japan-blog`, Git-connected:
 
 - `main` → production, `www.timgoestojapan.com` (apex redirects to www).
-- `beta.timgoestojapan.com` is **parked**: since the redesign merged to main
-  (2026-12-16), it and `www.beta.` are 308 Vercel domain redirects to
-  `www.timgoestojapan.com`. To bring beta back for unmerged work, edit the
-  `beta.` domain in Vercel (Settings → Domains) to connect to the `beta` Git
-  branch instead of redirecting, point `www.beta.` back at `beta.`, then push
-  the work there, e.g. `git push origin <branch>:beta`. DNS is at
-  Namecheap (`beta` and `www.beta` CNAMEs to Vercel), not Vercel; redirects
-  are done in Vercel, not Namecheap, so HTTPS keeps working.
-- The rest of this section describes beta while it's live.
-
-**Beta shares production's database, Blob store and Resend.** Everything
-done on beta is real: posts, comments, deletes, subscriber emails. Two
-consequences:
-
-- **Schema first.** Before pushing a branch with a new migration to `beta`,
-  the migration must already be applied to prod (`npm run db:migrate`) and be
-  backward-compatible with main's code, since both sites read one database.
-- **Previews never get their own Neon branch.** Keep the Vercel–Neon
-  integration's per-preview branching off. A database copy that shares the
-  Blob store means deleting a photo on beta deletes the file prod still
-  points at.
-
-Behaviour that differs on beta (preview, `VERCEL_ENV !== "production"`):
-
-- Cron jobs run only on production; prod's daily run covers both sites.
-- Scheduling a post skips the QStash timer (`lib/schedule-timer.ts`). Prod's
-  daily cron (12:00 UTC) publishes anything due and arms timers for the next
-  6 days, so a post scheduled on beta for before that run publishes late.
-- Email links use `VERCEL_PROJECT_PRODUCTION_URL`, so they point at the main
-  site even when sent from beta.
-- Session cookies are host-only: a beta login is separate from the main site.
+- There is no staging site. Try changes out on the E2E server instead.
+- DNS is at Namecheap; domain redirects are set in Vercel.
+- **Migrate before pushing.** A push to `main` deploys straight away, so apply
+  any new migration to prod first (the human runs `npm run db:migrate`), and keep it
+  compatible with the code already live.
+- **Previews never get their own Neon branch.** Vercel can build a preview for
+  any other pushed branch. Keep the Vercel–Neon integration's per-preview
+  branching off: a database copy that shares the Blob store means deleting a
+  photo on a preview deletes the file prod still points at.
+- **Scheduled posts** publish through a QStash timer that is only set in
+  production (`lib/schedule-timer.ts`). The daily cron (12:00 UTC) publishes
+  anything overdue and sets timers for the next 6 days.
 
 ## Key Principles
 
@@ -203,8 +201,8 @@ Behaviour that differs on beta (preview, `VERCEL_ENV !== "production"`):
   variant library — `cva`/`clsx` aren't dependencies), `lib/cn.ts` for
   conditional classes (use it instead of a bare `.join(" ")`, which leaves
   stray spaces on an empty branch). Photo-heavy, mobile-first, built for a
-  non-technical audience (family) — see git log on the UI-redesign work for
-  the reasoning trail if extending it.
+  non-technical audience (family) — see DESIGN.md for the
+  reasoning if extending it.
 - **Keep the E2E database in sync with prod.** Whenever a migration is added
   (`drizzle-kit generate`, or `--custom` for hand-written SQL), apply it to
   BOTH databases in the same sitting: `npm run db:migrate` (human, real DB)
