@@ -4,8 +4,8 @@ import { useActionState } from "react";
 import {
   updateSubscriptionByToken,
   type ManageSubscriptionState,
-  type SubscriptionFrequency,
 } from "@/lib/actions/subscriptions";
+import type { SubscriptionFrequency } from "@/lib/subscription-input";
 import Button from "@/components/Button";
 import FormError from "@/components/FormError";
 import UnsubscribeButton from "@/components/UnsubscribeButton";

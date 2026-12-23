@@ -6,6 +6,7 @@ import {
   type ResendLinkState,
 } from "@/lib/actions/subscriptions";
 import Button from "@/components/Button";
+import FormError from "@/components/FormError";
 
 const initialState: ResendLinkState = {};
 
@@ -36,6 +37,7 @@ export default function ResendLinkForm() {
           className="flex-1 min-w-0 outline-none placeholder:text-subtle"
         />
       </label>
+      <FormError message={state.error} />
       <Button type="submit" disabled={pending} fullWidth>
         {pending ? "Sending…" : "Send me a link"}
       </Button>

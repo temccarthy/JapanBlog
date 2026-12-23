@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { createTestPost, resetDb, testDb } from "./db-helpers";
 import { signInAs } from "./login-helper";
-import { COMMENT_RATE_LIMIT_MAX_ATTEMPTS } from "../../lib/comment-rate-limit";
+import { ATTEMPT_POLICIES } from "../../lib/attempt-policies";
 import { commentAttempts } from "../../lib/db/schema";
 
-// Covers the IP-based limiter in lib/actions/comments.ts (002-replies
+// Covers the IP-based limiter in lib/attempt-limit.ts (002-replies
 // plan.md §5a) — same "not unit-testable, needs a real request context"
 // reasoning as comment-soft-delete.spec.ts. Every request in this test
 // comes from the same Playwright-driven browser, so it shares one IP and
@@ -36,7 +36,7 @@ test.describe("comment rate limiting", () => {
     await testDb
       .insert(commentAttempts)
       .values(
-        Array.from({ length: COMMENT_RATE_LIMIT_MAX_ATTEMPTS - 1 }, () => ({
+        Array.from({ length: ATTEMPT_POLICIES.reply.max - 1 }, () => ({
           ip: first.ip,
         })),
       );

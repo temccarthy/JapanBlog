@@ -204,7 +204,7 @@ export const comments = pgTable("comments", {
 });
 
 // One row per comment-post attempt, IP + timestamp only — the anti-spam
-// check in lib/actions/comments.ts counts recent rows for the requester's
+// check in lib/attempt-limit.ts counts recent rows for the requester's
 // IP before allowing another comment. Comments have no reader identity to
 // key off (name is free text), so IP is the only signal available, same
 // as 001-japan-blog-mvp/plan.md's (unused, Firewall covered login instead)
@@ -245,7 +245,7 @@ export const subscriptions = pgTable("subscriptions", {
     .defaultNow(),
 });
 
-// One row per subscribe-form attempt, mirrors commentAttempts exactly —
+// One row per try at subscribing or asking for a fresh link, mirrors commentAttempts exactly —
 // same IP-based abuse guard shape as comments (003-subscriptions/plan.md
 // §8), pruned on every write so it can't grow unbounded.
 export const subscriptionAttempts = pgTable("subscription_attempts", {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getSubscriptionByToken } from "@/lib/subscriptions";
-import type { SubscriptionFrequency } from "@/lib/actions/subscriptions";
+import { getSubscriberByToken } from "@/lib/subscribers";
+import type { SubscriptionFrequency } from "@/lib/subscription-input";
 import { buttonClasses } from "@/components/Button";
 import ManageSubscriptionForm from "@/components/ManageSubscriptionForm";
 import ResendLinkForm from "@/components/ResendLinkForm";
@@ -17,7 +17,7 @@ export default async function ManageSubscriptionPage({
   searchParams: Promise<{ token?: string; unsubscribed?: string }>;
 }) {
   const { token, unsubscribed } = await searchParams;
-  const subscription = token ? await getSubscriptionByToken(token) : null;
+  const subscription = token ? await getSubscriberByToken(token) : null;
 
   return (
     <main className="min-h-screen flex items-center justify-center px-6 py-10">

@@ -1,6 +1,6 @@
 // Cadence math for the digest cron (app/api/cron/digests/route.ts) — kept
 // pure and DB-free so it's unit-testable, same split as
-// lib/comment-rate-limit.ts. Vercel Cron always runs in UTC, so `now` and
+// lib/orphan-blobs.ts. Vercel Cron always runs in UTC, so `now` and
 // `lastSentAt` are compared/day-matched in UTC throughout
 // (003-subscriptions/plan.md §6).
 //

@@ -18,14 +18,14 @@ pushed without asking.
 
 ## Part B: Subscribers (2.3.2)
 
-- [ ] B001 Write `subscription-input.test.ts` and the new `mutation-error.test.ts` cases; watch them fail
-- [ ] B002 `describeMutationError` hides database errors; same for the photo upload route (plan B3)
-- [ ] B003 Create `lib/attempt-policies.ts` and `lib/attempt-limit.ts`; move `createComment` onto them; delete both rate-limit files and their unit tests; fix the e2e imports
-- [ ] B004 Create `lib/subscription-input.ts` and `lib/subscribers.ts` (plan B2)
-- [ ] B005 `lib/actions/subscriptions.ts` becomes thin; the bounce webhook and manage page use the module; delete `lib/subscriptions.ts`
-- [ ] B006 `resendManagementLink` limited; `ResendLinkForm` shows the message
-- [ ] B007 `tests/e2e/subscribers.spec.ts`
-- [ ] B008 All checks; bump to 2.3.2; commit
+- [x] B001 Write `subscription-input.test.ts` and the new `mutation-error.test.ts` cases; watch them fail
+- [x] B002 `describeMutationError` hides database errors; same for the photo upload route (plan B3)
+- [x] B003 Create `lib/attempt-policies.ts` and `lib/attempt-limit.ts`; move `createComment` onto them; delete both rate-limit files and their unit tests; fix the e2e imports
+- [x] B004 Create `lib/subscription-input.ts` and `lib/subscribers.ts` (plan B2)
+- [x] B005 `lib/actions/subscriptions.ts` becomes thin; the bounce webhook and manage page use the module; delete `lib/subscriptions.ts`
+- [x] B006 `resendManagementLink` limited; `ResendLinkForm` shows the message
+- [x] B007 `tests/e2e/subscribers.spec.ts`
+- [x] B008 All checks; bump to 2.3.2; commit
 
 ## Part C: Stored photos (2.3.3)
 

@@ -3,13 +3,13 @@ import { createTestPost, resetDb, testDb } from "./db-helpers";
 import { signInAs } from "./login-helper";
 import { comments } from "../../lib/db/schema";
 import { eq } from "drizzle-orm";
-import { COMMENT_RATE_LIMIT_MAX_ATTEMPTS } from "../../lib/comment-rate-limit";
+import { ATTEMPT_POLICIES } from "../../lib/attempt-policies";
 
 // Regression test for the race a code review caught: the original
 // check-then-insert rate limit ran the count check and the insert as two
 // separate round trips, so concurrent requests from the same IP could all
 // read the same pre-insert count and all pass, blowing past the threshold
-// in one burst. lib/actions/comments.ts now gates the INSERT itself on a
+// in one burst. lib/attempt-limit.ts now gates the INSERT itself on a
 // subquery COUNT in one statement — this fires a real burst of concurrent
 // submissions (same browser, same IP, separate tabs so each has its own
 // independent form state) and asserts the total accepted comments never
@@ -22,7 +22,7 @@ test("a concurrent burst from one IP never exceeds the threshold", async () => {
 
   const browser = await chromium.launch();
   const context = await browser.newContext();
-  const burstSize = COMMENT_RATE_LIMIT_MAX_ATTEMPTS + 5;
+  const burstSize = ATTEMPT_POLICIES.reply.max + 5;
   const pages = await Promise.all(
     Array.from({ length: burstSize }, () => context.newPage()),
   );
@@ -62,7 +62,7 @@ test("a concurrent burst from one IP never exceeds the threshold", async () => {
     .from(comments)
     .where(eq(comments.postId, post.id));
 
-  expect(inserted.length).toBeLessThanOrEqual(COMMENT_RATE_LIMIT_MAX_ATTEMPTS);
+  expect(inserted.length).toBeLessThanOrEqual(ATTEMPT_POLICIES.reply.max);
 
   await browser.close();
 });

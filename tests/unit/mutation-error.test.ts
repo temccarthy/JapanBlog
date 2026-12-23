@@ -33,4 +33,15 @@ describe("describeMutationError", () => {
     const message = describeMutationError("boom", "Delete failed.");
     expect(message).toBe("Delete failed.");
   });
+
+  it("hides a database error behind the fallback", () => {
+    const driverError = new Error('duplicate key value violates "subscriptions_email_unique"');
+    driverError.name = "NeonDbError";
+    expect(describeMutationError(driverError, "Couldn't save.")).toBe("Couldn't save.");
+  });
+
+  it("hides Drizzle's wrapped query error, which quotes the SQL", () => {
+    const wrapped = new Error('Failed query: update "subscriptions" set "email" = $1');
+    expect(describeMutationError(wrapped, "Couldn't save.")).toBe("Couldn't save.");
+  });
 });

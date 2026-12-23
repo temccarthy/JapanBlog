@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { getSession } from "@/lib/session";
+import { describeMutationError } from "@/lib/mutation-error";
 
 // 10 MB — generous headroom over the client's ~2000px re-encode output,
 // still bounded well under Blob's free-tier limits.
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(jsonResponse);
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Upload token error." },
+      { error: describeMutationError(error, "Upload token error.") },
       { status: 400 },
     );
   }

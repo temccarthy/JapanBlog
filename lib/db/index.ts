@@ -17,6 +17,6 @@ export const db = drizzle(sql, { schema });
 // client still supports a non-interactive `sql.transaction([...queries])`
 // that runs a fixed batch of queries as one real Postgres transaction —
 // including a real isolation level — in a single HTTP round trip. Needed
-// by lib/actions/comments.ts's rate limiter, which requires a genuinely
+// by lib/attempt-limit.ts, which requires a genuinely
 // serializable check-and-insert (see that file for why).
 export const rawSql = sql;

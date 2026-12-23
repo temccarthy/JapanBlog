@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Webhook, WebhookVerificationError } from "svix";
-import { eq } from "drizzle-orm";
 import type { WebhookEventPayload } from "resend";
-import { db } from "@/lib/db";
-import { subscriptions } from "@/lib/db/schema";
-import { normalizeEmail } from "@/lib/normalize-email";
+import { removeByEmail } from "@/lib/subscribers";
 
 // Hit by Resend's own infrastructure, never a browser — no session,
 // authenticated instead by verifying Resend's Svix-signed request
@@ -46,9 +43,7 @@ export async function POST(request: NextRequest) {
   // "Undetermined" get left alone, since those can still succeed later.
   if (event.type === "email.bounced" && event.data.bounce.type === "Permanent") {
     for (const recipient of event.data.to) {
-      await db
-        .delete(subscriptions)
-        .where(eq(subscriptions.email, normalizeEmail(recipient)));
+      await removeByEmail(recipient);
     }
   }
 
