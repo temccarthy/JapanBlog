@@ -2,7 +2,12 @@
 
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
-import { getSession, type Role } from "@/lib/session";
+import {
+  getSession,
+  passwordHash,
+  stampSignIn,
+  type Role,
+} from "@/lib/session";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { getRequestOrigin } from "@/lib/request-origin";
 
@@ -21,13 +26,8 @@ export async function login(
     return { error: "Password is required." };
   }
 
-  const authorHash = process.env.AUTHOR_PASSWORD_HASH;
-  const readerHash = process.env.READER_PASSWORD_HASH;
-  if (!authorHash || !readerHash) {
-    throw new Error(
-      "AUTHOR_PASSWORD_HASH / READER_PASSWORD_HASH not set — see .env.example.",
-    );
-  }
+  const authorHash = passwordHash("author");
+  const readerHash = passwordHash("reader");
 
   // Compare against both hashes unconditionally (never short-circuit) so a
   // response-time difference can't leak which password matched.
@@ -45,7 +45,7 @@ export async function login(
   }
 
   const session = await getSession();
-  session.role = role;
+  await stampSignIn(session, role);
   await session.save();
 
   const origin = await getRequestOrigin();

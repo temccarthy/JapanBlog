@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getIronSession } from "iron-session";
-import { sessionOptions, type SessionData } from "@/lib/session";
+import {
+  sessionOptions,
+  signInStatus,
+  stampSignIn,
+  type SessionData,
+} from "@/lib/session";
+import { needsRenewal } from "@/lib/sign-in";
 
 export const config = {
   // relakkuma.jpg and self.jpg (static site photos, not post content) have
@@ -53,23 +59,49 @@ export async function proxy(request: NextRequest) {
     sessionOptions,
   );
 
-  const needsAuthor = request.nextUrl.pathname.startsWith("/admin");
-  const hasAccess = needsAuthor
-    ? session.role === "author"
-    : session.role != null;
+  const now = Date.now();
+  const status = await signInStatus(session, now);
 
-  if (!hasAccess) {
-    return redirectToLogin(request);
+  if (status === "invalid") {
+    // A sign-in from before a password change (or a pre-release one past
+    // its cutoff): clear the cookie so it isn't re-checked on every request.
+    const hadCookie = request.cookies.has(sessionOptions.cookieName);
+    return redirectToLogin(request, hadCookie);
+  }
+
+  const needsAuthor = request.nextUrl.pathname.startsWith("/admin");
+  if (needsAuthor && session.role !== "author") {
+    return redirectToLogin(request, false);
+  }
+
+  // Re-saving re-seals the cookie with a fresh 30-day expiry: the sliding
+  // window in lib/session.ts. A pre-release sign-in also gets its password
+  // fingerprint here, upgrading it to the new kind.
+  if (status === "legacy" && session.role) {
+    await stampSignIn(session, session.role, now);
+    await session.save();
+  } else if (needsRenewal(session, now)) {
+    session.renewedAt = now;
+    await session.save();
   }
 
   return response;
 }
 
-function redirectToLogin(request: NextRequest) {
+async function redirectToLogin(request: NextRequest, clearSession: boolean) {
   const loginUrl = request.nextUrl.clone();
   const next = `${request.nextUrl.pathname}${request.nextUrl.search}`;
   loginUrl.pathname = "/login";
   loginUrl.search = "";
   loginUrl.searchParams.set("next", next);
-  return NextResponse.redirect(loginUrl);
+  const response = NextResponse.redirect(loginUrl);
+  if (clearSession) {
+    const session = await getIronSession<SessionData>(
+      request,
+      response,
+      sessionOptions,
+    );
+    session.destroy();
+  }
+  return response;
 }
