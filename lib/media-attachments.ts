@@ -157,6 +157,16 @@ export async function attach(postId: string, source: AttachSource): Promise<Atta
         async () => (await db.insert(photos).values({ blobUrl, thumbUrl, contentHash }).returning())[0],
         async () => (await db.select().from(photos).where(eq(photos.contentHash, contentHash)))[0],
       );
+      // Lost the race to a byte-identical upload (the same file picked
+      // twice in one selection, or in two tabs at once — both missed
+      // findPhotoByHash before either saved). The existing row wins and
+      // these just-uploaded copies would otherwise sit in Blob unreferenced.
+      // Nothing else knows these URLs, so deleting them can't break a page.
+      if (photo.blobUrl !== blobUrl) {
+        await del([blobUrl, thumbUrl]).catch((error) =>
+          console.error("Failed to delete duplicate upload's blobs:", error),
+        );
+      }
       const attachment = await attachOnce(postId, { photoId: photo.id });
       return { ok: true, item: photoMediaItem(photo, attachment) };
     }
@@ -410,10 +420,15 @@ async function derefPhotos(photoIds: string[]) {
   const blobUrls = orphanedPhotos.flatMap((photo) =>
     [photo.blobUrl, photo.thumbUrl].filter((url): url is string => url !== null),
   );
-  const results = await Promise.allSettled(blobUrls.map((url) => del(url)));
-  for (const result of results) {
-    if (result.status === "rejected") {
-      console.error("Failed to delete blob for orphaned photo:", result.reason);
+  // Batched, 100 URLs per request, rather than one request per file:
+  // deleting a big post used to fire every delete at once. A failure is
+  // only logged; the daily orphan sweep (lib/orphan-blob-sweep.ts)
+  // removes whatever is left.
+  for (let i = 0; i < blobUrls.length; i += 100) {
+    try {
+      await del(blobUrls.slice(i, i + 100));
+    } catch (error) {
+      console.error("Failed to delete blobs for orphaned photos:", error);
     }
   }
 }
