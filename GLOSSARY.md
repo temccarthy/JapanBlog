@@ -16,6 +16,10 @@ _Avoid_: User, visitor, subscriber (a subscriber is a reader who also gets email
 Someone whose email address gets an email for each new post or a weekly digest.
 _Avoid_: Member, follower, mailing list
 
+**Sign-in**:
+A device's access as a **Reader** or the **Author**, which lasts until 30 days pass without a visit or that role's password changes.
+_Avoid_: Session, login
+
 ## Email
 
 **New-post email**:
