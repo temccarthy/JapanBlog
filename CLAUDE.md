@@ -46,20 +46,22 @@ whole new feature. Don't bump for docs-only or non-shipping changes.
 ```
 app/
   (authenticated)/        route group behind the password gate
-    page.tsx              home timeline (newest-first, featured post + grid)
+    page.tsx              home timeline (lead post, then posts by month; sort + search)
     about/                 bio page
     admin/                 author-only: post list, edit/new (unified), photos
     posts/[id]/             single post + photo carousel/lightbox
     layout.tsx             shared nav/footer for every gated page
-  login/                    the one publicly-reachable page
+  login/                    public (no session)
+  subscriptions/            confirm/ and manage/: also public, opened from emailed
+                            links; the token in the URL is the credential
   api/
     photos/upload/          Vercel Blob client-upload handshake
     drafts/[id]/cleanup/    empty-draft cleanup (hit via sendBeacon/fetch,
                             not a Server Action — sendBeacon needs a URL)
   globals.css               design tokens + base typography
 components/                 shared UI: Button, icons.tsx, SiteNav (hamburger
-                             on mobile), PhotoCarousel/PhotoLightbox, FormError,
-                             PhotoCountBadge, DeletePostButton, NewPostButton
+                             on mobile), MediaCarousel/MediaLightbox, FormError,
+                             MediaCountBadge, DeletePostButton, NewPostButton
 lib/
   db/                       Drizzle schema (schema.ts) + client (index.ts)
   actions/                  Server Actions, one file per area: content.ts, media.ts, …
@@ -110,9 +112,23 @@ test run.
 lock (everything uses plain `.next`), so a second `next dev` in the same
 checkout refuses to start. `next.config.ts` reads `NEXT_DIST_DIR` to
 override `distDir`, and both `scripts/run-e2e-dev.sh` and Playwright's
-`webServer` (`.next-e2e` / `.next-e2e-test` respectively) set it — so both
-can now run at the same time as a plain `npm run dev`, no need to stop one
+`webServer` (`.next-e2e` / `.next-e2e-test` respectively) set it — so either
+can run at the same time as a plain `npm run dev`, no need to stop one
 before starting the other.
+
+### Starting the servers (agents may)
+
+An agent may start any of these itself, without asking:
+
+- `npm run dev` (port 3000): the real database, photos and email. Fine for
+  looking at pages; anything saved, deleted or sent there is real, so use the
+  E2E server below to try out changes that write.
+- `scripts/run-e2e-dev.sh` (port 3100): the throwaway E2E database.
+- `npm run test:e2e`: starts its own server, also on port 3100. Stop
+  `run-e2e-dev.sh` first or it can't start. It wipes the E2E database.
+
+Check whether the human already has `npm run dev` running before starting
+another, and stop only servers you started.
 
 ### Browser/manual testing (agent-driven)
 
@@ -123,8 +139,8 @@ suite (`tests/e2e/fixtures.ts`: reader `e2e-test-reader-password`, author
 click through a feature in a real browser (e.g. via a headless-Chromium
 driver) to verify it works. It reads its DB connection string from
 `.env.e2e`, a file scoped to holding only `E2E_DATABASE_URL` — nothing
-else lives there, so an agent may run this script itself even though the
-standing rule against reading `.env*` files still applies to `.env.local`
+else lives there, so running it doesn't break the
+standing rule against reading `.env*` files, which still covers `.env.local`
 and everything else. It's safe to leave running alongside the human's own
 `npm run dev` (see the distDir note above) — start it whenever a feature
 needs a real-browser check, no need to ask the human to stop what they're
@@ -140,7 +156,7 @@ Vercel project `japan-blog`, Git-connected:
   `www.timgoestojapan.com`. To bring beta back for unmerged work, edit the
   `beta.` domain in Vercel (Settings → Domains) to connect to the `beta` Git
   branch instead of redirecting, point `www.beta.` back at `beta.`, then push
-  the work there, e.g. `git push origin design/impeccable:beta`. DNS is at
+  the work there, e.g. `git push origin <branch>:beta`. DNS is at
   Namecheap (`beta` and `www.beta` CNAMEs to Vercel), not Vercel; redirects
   are done in Vercel, not Namecheap, so HTTPS keeps working.
 - The rest of this section describes beta while it's live.
@@ -177,11 +193,12 @@ Behaviour that differs on beta (preview, `VERCEL_ENV !== "production"`):
   e2e for security-critical paths, everything else verified manually.
 - **Specs before code.** `specs/NNN-feature-name/` holds `spec.md` (goals,
   scenarios, requirements), `plan.md`, `tasks.md`. `specs/001-japan-blog-mvp`
-  is the shipped v1; later-numbered specs (`002-replies` through
-  `008-post-locations`) are proposed/future scope, not necessarily built yet
-  — check whether app code for a feature actually exists before assuming a
-  spec has landed. **A visual redesign is in progress** (impeccable, branch
-  `design/impeccable`): read `specs/redesign-handoff.md` before any UI work.
+  is the shipped v1. Most later specs (up to `024-architecture-deepening-2`)
+  are built too, but not all (`006-posting-reminders` has no code): check
+  whether app code for a feature actually exists before assuming a
+  spec has landed. **The visual redesign has shipped.** Read
+  `specs/redesign-handoff.md` before any UI work for the decisions made and
+  the options rejected; its status and next-steps sections predate the merge.
 - **UI system**: `components/Button.tsx` (variant/size props, no external
   variant library — `cva`/`clsx` aren't dependencies), `lib/cn.ts` for
   conditional classes (use it instead of a bare `.join(" ")`, which leaves
