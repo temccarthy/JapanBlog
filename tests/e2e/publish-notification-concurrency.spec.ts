@@ -18,7 +18,7 @@ test("concurrent Publish clicks on the same draft: one publishes, none crash, no
   test.setTimeout(60_000);
   await resetDb();
   const post = await createTestPost({ title: "Concurrency notify test", published: false });
-  // A confirmed immediate subscriber so notifyPostPublished actually runs
+  // A confirmed immediate subscriber so sendNewPostEmails actually runs
   // its full gather-and-send path (and hits — and gracefully swallows —
   // the expected send failure, since the test webServer has no real
   // Resend credentials per playwright.config.ts), not just an early

@@ -65,11 +65,12 @@ lib/
   actions/                  Server Actions, one file per area: content.ts, media.ts, …
   session.ts, require-author.ts, safe-redirect.ts   auth/security helpers
   sanitize.tsx              Markdown -> sanitized HTML for post bodies
-  content-emails.ts         which emails a new post/gallery or a digest needs
-                            (pure); send-content-emails.ts sends them
+  content-emails.ts         what the new-post, digest and reply emails say
+                            (pure); send-content-emails.ts picks
+                            who gets each and sends them
   subscribers.ts            every subscriber rule and write; subscription-input.ts
                             parses the forms (pure)
-  attempt-limit.ts          per-visitor limits, numbers in attempt-policies.ts
+  attempt-limit.ts          per-IP-address limits, numbers in attempt-policies.ts
   stored-media.ts           a stored photo/video from upload to deletion, files
                             included; orphan-blobs.ts decides what's unused (pure)
   media-attachments.ts      attach/move/remove on a post, with body link remap

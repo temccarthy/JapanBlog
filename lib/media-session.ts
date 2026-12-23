@@ -87,6 +87,25 @@ function putBack(items: MediaItem[], item: MediaItem, before: string[]): MediaIt
   return [...rest.slice(0, at), item, ...rest.slice(at)];
 }
 
+// Sessions with an upload or a change still running. Leaving the editor
+// doesn't stop them, and coming back makes a new session, so one post can
+// have several. Per tab, which is the right scope: the uploads run in it.
+const busySessions = new Set<{ postId: string; whenIdle: () => Promise<void> }>();
+
+const busyFor = (postId: string) =>
+  [...busySessions].filter((session) => session.postId === postId);
+
+export function isPostBusy(postId: string): boolean {
+  return busyFor(postId).length > 0;
+}
+
+// Resolves once no session of this post has anything running.
+export async function whenPostIdle(postId: string): Promise<void> {
+  while (isPostBusy(postId)) {
+    await Promise.all(busyFor(postId).map((session) => session.whenIdle()));
+  }
+}
+
 export function createMediaSession({
   postId,
   items,
@@ -113,9 +132,11 @@ export function createMediaSession({
   let uploadsRunning = 0;
   let writesPending = 0;
   let idleWaiters: (() => void)[] = [];
+  const self = { postId, whenIdle };
 
   function checkIdle() {
     if (uploadsRunning > 0 || writesPending > 0) return;
+    busySessions.delete(self);
     const waiters = idleWaiters;
     idleWaiters = [];
     for (const resolve of waiters) resolve();
@@ -123,7 +144,7 @@ export function createMediaSession({
 
   // Resolves once no upload is running and every change made so far is
   // written, so what the server holds is complete: a reload then misses
-  // nothing, and an empty draft really is empty.
+  // nothing.
   function whenIdle(): Promise<void> {
     if (uploadsRunning === 0 && writesPending === 0) return Promise.resolve();
     return new Promise((resolve) => idleWaiters.push(resolve));
@@ -139,6 +160,7 @@ export function createMediaSession({
 
   function write<T>(run: () => Promise<T>): Promise<T> {
     writesPending += 1;
+    busySessions.add(self);
     const result = queue.then(run).finally(() => {
       writesPending -= 1;
       checkIdle();
@@ -174,6 +196,7 @@ export function createMediaSession({
   // not the order the uploads happened to finish.
   async function runJob(jobId: string, file: File, myTurn: Promise<unknown>) {
     uploadsRunning += 1;
+    busySessions.add(self);
     updateJob(jobId, { status: "hashing", error: undefined });
     update({ uploading: true });
 

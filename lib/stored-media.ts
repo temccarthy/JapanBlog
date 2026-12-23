@@ -20,8 +20,8 @@ import {
 // through a "use server" file. Also used by the hand-run scripts.
 
 export type StoredPhoto = typeof photos.$inferSelect;
-export type StoredVideo = typeof videos.$inferSelect;
-export type MediaRef = { photoId: string | null; videoId: string | null };
+type StoredVideo = typeof videos.$inferSelect;
+type MediaRef = { photoId: string | null; videoId: string | null };
 
 // --- Storing ---
 

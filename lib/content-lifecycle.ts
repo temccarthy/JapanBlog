@@ -110,7 +110,7 @@ async function claimNotificationAndSend(id: string) {
     try {
       await sendNewPostEmails(id);
     } catch (error) {
-      console.error(`Failed to send publish notifications for ${id}:`, error);
+      console.error(`Failed to send new-post emails for ${id}:`, error);
     }
   }
 }

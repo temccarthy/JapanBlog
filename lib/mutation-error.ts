@@ -5,7 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 // this file also runs in the browser, so it can't import the driver.
 // "Failed query:" is how Drizzle's wrapper always begins; lib/db-error.ts
 // is the server-side version that gets at the error's code.
-export function isDatabaseError(error: unknown): boolean {
+function isDatabaseError(error: unknown): boolean {
   return (
     error instanceof Error &&
     (error.name === "NeonDbError" || error.message.startsWith("Failed query:"))

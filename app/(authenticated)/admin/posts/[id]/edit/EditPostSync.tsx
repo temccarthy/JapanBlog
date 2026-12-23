@@ -46,7 +46,9 @@ export default function EditPostSync(props: Props) {
   // React's "adjust state during rendering" pattern, same as useEditSession's
   // save result: fires once, on the render that brings the awaited revision.
   // Not before the refresh is in, even if this tab already has that revision:
-  // media changes don't always bump it, so the list could be an old one.
+  // media changes don't always bump it, so the list could be an old one. (A
+  // photo added while the refresh runs isn't lost either: Next fetches again
+  // after its Server Action, and `refreshing` covers that too.)
   if (awaitingRevision !== null && !refreshing && props.revision >= awaitingRevision) {
     setAwaitingRevision(null);
     setMountKey((k) => k + 1);
@@ -87,7 +89,7 @@ export default function EditPostSync(props: Props) {
 
   return (
     <>
-      {props.title === "" && <DraftCleanupWatcher postId={postId} mediaSession={mediaSession} />}
+      {props.title === "" && <DraftCleanupWatcher postId={postId} />}
       {showNotice && (
         <p
           role="status"

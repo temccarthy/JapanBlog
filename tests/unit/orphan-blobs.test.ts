@@ -95,20 +95,20 @@ describe("selectUnusedPhotos", () => {
 
 describe("sweepRefusal", () => {
   it("allows a normal sweep", () => {
-    expect(sweepRefusal(1000, 990, 10)).toBeNull();
+    expect(sweepRefusal(1000, 990, 10, 0)).toBeNull();
   });
 
   it("allows an empty store", () => {
-    expect(sweepRefusal(0, 0, 0)).toBeNull();
+    expect(sweepRefusal(0, 0, 0, 0)).toBeNull();
   });
 
   it("refuses when no photo URLs were read", () => {
-    expect(sweepRefusal(1000, 0, 0)).toMatch(/No photo URLs/);
+    expect(sweepRefusal(1000, 0, 0, 0)).toMatch(/No photo URLs/);
   });
 
   it("refuses when more than a quarter of the store would go", () => {
-    expect(sweepRefusal(1000, 700, 250)).toBeNull();
-    expect(sweepRefusal(1000, 700, 251)).toMatch(/251 of 1000/);
+    expect(sweepRefusal(1000, 700, 250, 0)).toBeNull();
+    expect(sweepRefusal(1000, 700, 251, 0)).toMatch(/251 of 1000/);
   });
 
   it("refuses when every photo looks unused at once, though each is referenced", () => {

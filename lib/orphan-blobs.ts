@@ -91,7 +91,7 @@ export function sweepRefusal(
   totalBlobs: number,
   referencedCount: number,
   orphanCount: number,
-  unusedPhotoFileCount = 0,
+  unusedPhotoFileCount: number,
 ): string | null {
   if (totalBlobs > 0 && referencedCount === 0) {
     return "No photo URLs were read from the database.";

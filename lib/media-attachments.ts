@@ -15,6 +15,7 @@ import {
   storeUpload,
   storeVideo,
   tryDeleteFiles,
+  type StoredPhoto,
 } from "@/lib/stored-media";
 import { remapPhotoLinks } from "@/lib/photo-link";
 import {
@@ -166,7 +167,7 @@ async function storeAndAttach<T extends { id: string }>(
 // photoDisplayUrls, the one place its nullable storage columns turn into a
 // browser URL (016-external-images/plan.md §2).
 function photoMediaItem(
-  photo: typeof photos.$inferSelect,
+  photo: StoredPhoto,
   attachment: { id: string; position: number },
 ): MediaItem {
   const display = photoDisplayUrls(photo);

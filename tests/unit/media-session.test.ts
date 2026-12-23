@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   createMediaSession,
+  isPostBusy,
+  whenPostIdle,
   type MediaPorts,
   type MediaSync,
 } from "@/lib/media-session";
@@ -377,5 +379,32 @@ describe("waiting and reloading", () => {
     const seen = calls;
     session.move("at-a", "at-b");
     expect(calls).toBe(seen);
+  });
+
+  it("a post is idle only once every session it has had is", async () => {
+    const first = setup([]);
+    const upload = first.hold("insert a");
+    first.session.addFiles([file("a")]);
+    await settle();
+    // Left mid-upload, then opened again: the new session has nothing running.
+    const second = setup([]);
+    await second.session.whenIdle();
+
+    let idle = false;
+    const waiting = whenPostIdle("post0001").then(() => (idle = true));
+    await settle();
+    expect(idle).toBe(false);
+    expect(isPostBusy("post0001")).toBe(true);
+    expect(isPostBusy("other")).toBe(false);
+
+    // Something started meanwhile is waited for too.
+    const later = second.hold("insert b");
+    second.session.addFiles([file("b")]);
+    upload.reject(new Error("Offline."));
+    await settle();
+    expect(idle).toBe(false);
+    later.reject(new Error("Offline."));
+    await waiting;
+    expect(isPostBusy("post0001")).toBe(false);
   });
 });

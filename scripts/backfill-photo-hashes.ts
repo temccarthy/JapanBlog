@@ -14,7 +14,7 @@
 // stored), so this is the best available proxy. It means a legacy photo
 // won't dedup against a *fresh* re-upload of its original source file
 // (that new upload's hash is of the original bytes, computed before
-// re-encoding — see MediaManager.tsx) — an inherent limitation of there
+// re-encoding — see lib/media-session.ts) — an inherent limitation of there
 // being no original bytes left to hash, not a bug in this script.
 //
 // Run with:

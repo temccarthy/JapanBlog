@@ -1,20 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { MediaSession } from "@/lib/media-session";
+import { isPostBusy, whenPostIdle } from "@/lib/media-session";
 
 // Mounted only for a post whose title was still "" on page load (see
 // EditPostSync) — deletes it once the author leaves without ever saving.
 // pagehide covers a real page unload (tab close, refresh, typing a new
 // URL); the effect's own cleanup covers Next's client-side navigation,
 // where the page never actually unloads so pagehide doesn't fire.
-export default function DraftCleanupWatcher({
-  postId,
-  mediaSession,
-}: {
-  postId: string;
-  mediaSession: MediaSession;
-}) {
+export default function DraftCleanupWatcher({ postId }: { postId: string }) {
   // React Strict Mode (on by default, active under `next dev`) mounts,
   // cleans up, and remounts every effect once to prove it tolerates
   // being torn down and set back up — that synthetic cleanup fires this
@@ -34,13 +28,14 @@ export default function DraftCleanupWatcher({
 
     const url = `/api/drafts/${postId}/cleanup`;
 
-    // Uploads still running for this draft mean it
-    // may be about to get its first photo. A page going into the
-    // back/forward cache (`persisted`) can come back and finish them, so
-    // it's left alone; a real unload kills them, so cleanup goes ahead
-    // and the server's own check keeps the draft if any photo had saved.
+    // Uploads still running for this draft mean it may be about to get its
+    // first photo. They can be from an earlier visit to this page, so ask
+    // about the post, not this visit. A page going into the back/forward
+    // cache (`persisted`) can come back and finish them, so it's left alone;
+    // a real unload kills them, so cleanup goes ahead and the server's own
+    // check keeps the draft if any photo had saved.
     function onPageHide(event: PageTransitionEvent) {
-      if (event.persisted && mediaSession.getSnapshot().uploading) return;
+      if (event.persisted && isPostBusy(postId)) return;
       navigator.sendBeacon(url);
     }
     window.addEventListener("pagehide", onPageHide);
@@ -54,12 +49,12 @@ export default function DraftCleanupWatcher({
         // every one of them with no post to save to. So wait for them to
         // settle first: any that saves makes the draft non-empty and the
         // server keeps it.
-        void mediaSession.whenIdle().then(() =>
+        void whenPostIdle(postId).then(() =>
           fetch(url, { method: "POST", keepalive: true }).catch(() => {}),
         );
       }, 0);
     };
-  }, [postId, mediaSession]);
+  }, [postId]);
 
   return null;
 }
