@@ -37,6 +37,13 @@ function change(over: Partial<MediaOrderChange> = {}): MediaOrderChange {
   };
 }
 
+const removePin: EditSessionEvent = { type: "location", event: { type: "removed", id: "0" } };
+const movePin: EditSessionEvent = {
+  type: "location",
+  event: { type: "namedPick", latitude: 33, longitude: 131, label: "Nagasaki" },
+};
+const selectPin: EditSessionEvent = { type: "location", event: { type: "selected", id: "0" } };
+
 describe("dirty", () => {
   it("starts clean and follows typing", () => {
     const s = start();
@@ -50,7 +57,7 @@ describe("dirty", () => {
   });
 
   it("does not count a location change as dirty", () => {
-    const s = run(start(), { type: "locationsChanged", locations: [] });
+    const s = run(start(), removePin);
     expect(isDirty(s)).toBe(false);
     expect(hasUnsavedLocations(s)).toBe(true);
   });
@@ -63,7 +70,8 @@ describe("saveSettled", () => {
       start(),
       { type: "titleTyped", value: " New " },
       { type: "bodyTyped", value: "a\r\nb" },
-      { type: "locationsChanged", locations: [{ latitude: 33, longitude: 131, label: "Nagasaki" }] },
+      selectPin,
+      movePin,
       {
         type: "saveSettled",
         result: {
@@ -71,6 +79,7 @@ describe("saveSettled", () => {
           savedBody: "a\r\nb",
           savedRevision: 4,
           savedLocations: [moved],
+          savedLocationIds: ["0"],
         },
       },
     );
@@ -78,9 +87,32 @@ describe("saveSettled", () => {
       title: "New",
       body: "a\nb",
       revision: 4,
-      locations: [{ latitude: 33, longitude: 131, label: "Nagasaki" }],
+      locations: [moved],
     });
     expect(hasUnsavedLocations(s)).toBe(false);
+  });
+
+  it("marks which locations were stored, even when one was typed over since", () => {
+    const s = run(
+      start(),
+      { type: "location", event: { type: "labelTyped", id: "0", label: "" } },
+      {
+        type: "saveSettled",
+        result: {
+          savedTitle: "Hello",
+          savedBody: "Body",
+          savedRevision: 4,
+          savedLocations: [{ ...pin, locationLabel: "Shimabara port" }],
+          savedLocationIds: ["0"],
+        },
+      },
+    );
+    const [entry] = s.current.locations.entries;
+    expect(entry.label).toBe("");
+    expect(entry.saved?.locationLabel).toBe("Shimabara port");
+    // Still on screen without its name, so another device's version asks
+    // instead of replacing it.
+    expect(hasUnsavedLocations(s)).toBe(true);
   });
 
   it("keeps the baseline when the save failed", () => {
@@ -118,16 +150,25 @@ describe("freshnessChecked", () => {
   });
 
   it("conflicts when newer with an unsaved location", () => {
-    const s = check(run(start(), { type: "locationsChanged", locations: [] }), 5);
+    const s = check(run(start(), removePin), 5);
     expect(s.conflict).toEqual({ kind: "newer" });
+  });
+
+  it("conflicts when newer with an unnamed location on screen", () => {
+    const added: EditSessionEvent = {
+      type: "location",
+      event: { type: "added", latitude: 1, longitude: 2 },
+    };
+    expect(check(run(start(), added), 5).conflict).toEqual({ kind: "newer" });
   });
 
   it("reloads when newer after a saved location change", () => {
     const moved = { latitude: 33, longitude: 131, locationLabel: "Nagasaki" };
     const s = run(
       start(),
-      { type: "locationsChanged", locations: [{ latitude: 33, longitude: 131, label: "Nagasaki" }] },
-      { type: "saveSettled", result: { savedTitle: "Hello", savedBody: "Body", savedRevision: 4, savedLocations: [moved] } },
+      selectPin,
+      movePin,
+      { type: "saveSettled", result: { savedTitle: "Hello", savedBody: "Body", savedRevision: 4, savedLocations: [moved], savedLocationIds: ["0"] } },
     );
     const after = check(s, 6);
     expect(after.reloadTo).toBe(6);

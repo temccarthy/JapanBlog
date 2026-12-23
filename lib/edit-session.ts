@@ -6,19 +6,19 @@
 // glue around it.
 
 import type { SaveContentState } from "@/lib/content-kind";
-import type { LocationValue, ParsedLocation } from "@/lib/location";
+import type { ParsedLocation } from "@/lib/location";
+import {
+  initLocationList,
+  locationListReducer,
+  type LocationEvent,
+  type LocationList,
+} from "@/lib/location-list";
 import type { MediaOrderChange } from "@/lib/media";
 import { remapPhotoLinks } from "@/lib/photo-link";
 
-export interface EditFields {
-  title: string;
-  body: string;
-  locations: LocationValue[];
-}
-
 export interface EditSessionState {
-  current: EditFields;
-  baseline: EditFields & { revision: number };
+  current: { title: string; body: string; locations: LocationList };
+  baseline: { title: string; body: string; locations: ParsedLocation[]; revision: number };
   // "refused": a save was refused because the row changed since this tab
   // loaded it. "newer": another device saved (freshness check) or changed
   // the media. Either way saving stays off until the tab loads the latest.
@@ -36,7 +36,7 @@ export type EditSessionEvent =
   | { type: "bodyTyped"; value: string } // clears undo
   | { type: "photoLinkInserted"; value: string; undo: { value: string; cursor: number } }
   | { type: "photoLinkUndone" }
-  | { type: "locationsChanged"; locations: LocationValue[] }
+  | { type: "location"; event: LocationEvent }
   | { type: "saveSettled"; result: SaveContentState }
   | { type: "mediaRemappedLocally"; oldIds: string[]; newIds: string[] } // clears undo if body changed
   | { type: "mediaOpStarted" }
@@ -57,28 +57,17 @@ export function normalizeNewlines(value: string) {
   return value.replace(/\r\n?/g, "\n");
 }
 
-function toLocationValues(locations: ParsedLocation[]): LocationValue[] {
-  return locations.map((loc) => ({
-    latitude: loc.latitude,
-    longitude: loc.longitude,
-    label: loc.locationLabel,
-  }));
-}
-
 export function initEditSession(init: {
   title: string;
   body: string;
   locations: ParsedLocation[];
   revision: number;
 }): EditSessionState {
-  const fields: EditFields = {
-    title: init.title,
-    body: normalizeNewlines(init.body),
-    locations: toLocationValues(init.locations),
-  };
+  const { title, locations, revision } = init;
+  const body = normalizeNewlines(init.body);
   return {
-    current: fields,
-    baseline: { ...fields, revision: init.revision },
+    current: { title, body, locations: initLocationList(locations) },
+    baseline: { title, body, locations, revision },
     conflict: null,
     undo: null,
     mediaOps: 0,
@@ -103,17 +92,18 @@ export function isDirty(state: EditSessionState): boolean {
 }
 
 // Compared against the last saved locations (not what this mount loaded), so
-// a pin moved and then saved no longer counts. Labels trimmed: the server
-// trims them before saving.
+// a pin moved and then saved no longer counts. Goes by what's on screen, not
+// what a save would send, so an unnamed location counts. Labels trimmed: the
+// server trims them before saving.
 export function hasUnsavedLocations(state: EditSessionState): boolean {
-  const a = state.current.locations;
+  const a = state.current.locations.entries;
   const b = state.baseline.locations;
   if (a.length !== b.length) return true;
   return a.some(
     (loc, i) =>
       loc.latitude !== b[i].latitude ||
       loc.longitude !== b[i].longitude ||
-      loc.label.trim() !== b[i].label.trim(),
+      loc.label.trim() !== b[i].locationLabel.trim(),
   );
 }
 
@@ -156,8 +146,14 @@ export function editSessionReducer(
         undo: null,
       };
 
-    case "locationsChanged":
-      return { ...state, current: { ...state.current, locations: event.locations } };
+    case "location":
+      return {
+        ...state,
+        current: {
+          ...state.current,
+          locations: locationListReducer(state.current.locations, event.event),
+        },
+      };
 
     case "saveSettled": {
       const { result } = event;
@@ -178,15 +174,25 @@ export function editSessionReducer(
       // baseline, would silently forget an earlier successful save and could
       // produce a wrong dirty reading afterward.
       if (result.savedTitle === undefined) return state;
+      const { savedLocations, savedLocationIds } = result;
       return {
         ...state,
+        current:
+          savedLocations && savedLocationIds
+            ? {
+                ...state.current,
+                locations: locationListReducer(state.current.locations, {
+                  type: "saved",
+                  ids: savedLocationIds,
+                  locations: savedLocations,
+                }),
+              }
+            : state.current,
         baseline: {
           title: result.savedTitle,
           body: normalizeNewlines(result.savedBody ?? ""),
           revision: result.savedRevision ?? state.baseline.revision,
-          locations: result.savedLocations
-            ? toLocationValues(result.savedLocations)
-            : state.baseline.locations,
+          locations: savedLocations ?? state.baseline.locations,
         },
         conflict: state.conflict?.kind === "refused" ? null : state.conflict,
       };

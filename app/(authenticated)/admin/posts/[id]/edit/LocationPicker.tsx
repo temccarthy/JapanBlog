@@ -16,7 +16,15 @@ import MapLoadError from "@/components/MapLoadError";
 import { cn } from "@/lib/cn";
 import Button from "@/components/Button";
 import { CloseIcon, SearchIcon } from "@/components/icons";
-import type { LocationValue, ParsedLocation } from "@/lib/location";
+import type { ParsedLocation } from "@/lib/location";
+import {
+  isUnnamed,
+  locationListReducer,
+  selectedEntry,
+  type LocationEntry,
+  type LocationEvent,
+  type LocationList,
+} from "@/lib/location-list";
 
 // Roughly rural Nagasaki — a reasonable default center for a post with no
 // location yet, not meant to be precise.
@@ -28,10 +36,6 @@ const SEARCH_DEBOUNCE_MS = 300;
 const SELECTED_GLOW = "color-mix(in srgb, var(--color-brand) 95%, transparent)";
 const SELECTED_MARKER_FILTER = `drop-shadow(0 0 5px ${SELECTED_GLOW}) drop-shadow(0 0 2px ${SELECTED_GLOW})`;
 
-// Lives in lib/location.ts (pure, shared with lib/edit-session.ts); re-exported
-// so existing imports from here keep working.
-export type { LocationValue };
-
 interface SearchResult {
   display_name: string;
   // Short English label from /api/geocode (see lib/geocode-label.ts).
@@ -40,8 +44,8 @@ interface SearchResult {
   lon: string;
 }
 
-function positionKey(locations: LocationValue[]) {
-  return locations.map((l) => `${l.latitude},${l.longitude}`).join("|");
+function positionKey(entries: LocationEntry[]) {
+  return entries.map((e) => `${e.id}:${e.latitude},${e.longitude}`).join("|");
 }
 
 // Imported statically (not via a runtime `await import("maplibre-gl")`)
@@ -53,7 +57,10 @@ function positionKey(locations: LocationValue[]) {
 // `next/dynamic(..., { ssr: false })` at its import site
 // (EditPostClient.tsx) — never on the server.
 //
-// Interaction model: exactly one location is "selected" at a time
+// Draws the list and sends events; the rules (what a tap, drag, pick or late
+// name lookup does to the list) are lib/location-list.ts.
+//
+// Interaction model: at most one location is "selected" at a time
 // (highlighted on the map and in the list below). Clicking the map moves
 // the selected location, or adds one there when nothing is selected; the
 // "+ Add" button next to the search box adds one at the map's center and
@@ -61,18 +68,18 @@ function positionKey(locations: LocationValue[]) {
 // saved-location picks set the selected location's position (or, with
 // nothing selected, add a new one) the same way.
 export default function LocationPicker({
-  value,
-  onChange,
+  list,
+  onEvent,
   savedLocations,
 }: {
-  value: LocationValue[];
-  onChange: (locations: LocationValue[]) => void;
+  list: LocationList;
+  onEvent: (event: LocationEvent) => void;
   savedLocations: ParsedLocation[];
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
-  // One draggable red marker per location, index-aligned with `value`.
-  const markersRef = useRef<MapLibreMarker[]>([]);
+  // One draggable red marker per location, by entry id.
+  const markersRef = useRef(new Map<string, MapLibreMarker>());
   // Tracks the last set of coordinates markersRef was built from, so the
   // sync effect below only tears down/recreates markers when a position
   // actually changed (an add/remove/reorder/drag) — not on every label
@@ -80,36 +87,23 @@ export default function LocationPicker({
   // character typed.
   const lastPositionKeyRef = useRef<string | null>(null);
 
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const { entries, selectedId } = list;
   const [mapLoadFailed, setMapLoadFailed] = useState(false);
 
-  // Refs, not the render-scoped `value`/`onChange`/`selectedIndex`
-  // directly — the map's click/dragend listeners are attached once, in
-  // the mount effect below, so they'd otherwise close over the very
-  // first render's values forever. Reading through a ref at call time
-  // always sees the latest.
-  const valueRef = useRef(value);
-  const onChangeRef = useRef(onChange);
-  const selectedIndexRef = useRef(selectedIndex);
-  // savedLocations never actually changes after mount (it's fetched once,
-  // server-side, per page load) — a ref here isn't for freshness, it's
-  // just so the mount-once effect below can read it without adding it to
-  // that effect's dep array (which would otherwise force it to run on
-  // every render).
-  const savedLocationsRef = useRef(savedLocations);
+  // The latest list, through a ref: the map's click and drag listeners are
+  // attached once, in the mount effect below, so they'd otherwise see the
+  // first render's list forever.
+  const listRef = useRef(list);
   useEffect(() => {
-    valueRef.current = value;
-    onChangeRef.current = onChange;
-    selectedIndexRef.current = selectedIndex;
-    savedLocationsRef.current = savedLocations;
+    listRef.current = list;
   });
 
-  // Guards a slow reverse-geocode response landing after the location it
-  // was fetching for has moved again, or been removed — only the most
-  // recently issued request is allowed to write a label, and only into
-  // the entry it was fetched for, and only while that entry's label is
-  // still blank.
-  const reverseGeocodeTokenRef = useRef(0);
+  // Returns the list as it is after the event, without waiting for a render.
+  function send(event: LocationEvent): LocationList {
+    listRef.current = locationListReducer(listRef.current, event);
+    onEvent(event);
+    return listRef.current;
+  }
 
   const [searchInput, setSearchInput] = useState("");
   const [rawSearchResults, setRawSearchResults] = useState<SearchResult[]>([]);
@@ -120,137 +114,37 @@ export default function LocationPicker({
   const [searchOpen, setSearchOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function selectLocation(index: number) {
-    setSelectedIndex(index);
+  function selectLocation(id: string) {
+    send({ type: "selected", id });
   }
 
-  // Reverse-geocodes `lat`/`lng` and writes the result into `index`'s
-  // label — but only if that entry still has no label of its own by the
-  // time the lookup returns, and is still sitting at these exact
-  // coordinates (guards a fast move/remove racing a slow lookup).
-  function fillLabelIfEmpty(index: number, lat: number, lng: number) {
-    const token = ++reverseGeocodeTokenRef.current;
-    void (async () => {
-      try {
-        const res = await fetch(`/api/geocode?lat=${lat}&lng=${lng}`);
-        if (!res.ok || token !== reverseGeocodeTokenRef.current) return;
-        const data = await res.json();
-        if (token !== reverseGeocodeTokenRef.current) return; // superseded
-        const label =
-          typeof data.label === "string" && data.label
-            ? data.label
-            : typeof data.display_name === "string"
-              ? data.display_name
-              : "";
-        if (!label) return;
-        const current = valueRef.current;
-        const entry = current[index];
-        if (
-          !entry ||
-          entry.latitude !== lat ||
-          entry.longitude !== lng ||
-          entry.label.trim() !== ""
-        ) {
-          return;
-        }
-        const updated = [...current];
-        updated[index] = { ...entry, label };
-        onChangeRef.current(updated);
-      } catch {
-        // Best-effort auto-fill only — the author can always type a
-        // label by hand, so a failed reverse lookup isn't surfaced as
-        // an error.
-      }
-    })();
-  }
-
-  // Moves an existing entry to a new point — used by both a map click on
-  // the selected marker and a drag of any marker. Keeps the entry's
-  // label untouched if it already has one (008's "keep an existing
-  // label" rule, applied per-entry); auto-fills it otherwise, since an
-  // empty label at this point means the entry was just added and has
-  // never been placed anywhere meaningful yet.
-  function moveLocationTo(index: number, lat: number, lng: number) {
-    const current = valueRef.current;
-    const entry = current[index];
-    if (!entry) return;
-    const updated = [...current];
-    updated[index] = { ...entry, latitude: lat, longitude: lng };
-    onChangeRef.current(updated);
-    if (entry.label.trim().length === 0) {
-      fillLabelIfEmpty(index, lat, lng);
+  // Looks up a name for a location that was just put somewhere without one.
+  // Each lookup is on its own; whether its answer still applies when it comes
+  // back is the list's decision (nameFound).
+  async function lookUpName(entry: LocationEntry | null) {
+    if (!entry || !isUnnamed(entry)) return;
+    const { id, latitude, longitude } = entry;
+    try {
+      const res = await fetch(`/api/geocode?lat=${latitude}&lng=${longitude}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const label = data.label || data.display_name;
+      if (typeof label !== "string" || !label) return;
+      send({ type: "nameFound", id, latitude, longitude, label });
+    } catch {
+      // Best-effort auto-fill only — the author can always type a name by
+      // hand, so a failed lookup isn't surfaced as an error.
     }
   }
 
-  // A search result or saved-location pick is an explicit, named choice
-  // — it sets the selected entry's position and label outright (no
-  // "keep existing label" guard, unlike a plain move) if one is
-  // selected, or appends and selects a brand new entry otherwise.
-  function placeNamedPick(lat: number, lng: number, label: string) {
-    const index = selectedIndexRef.current;
-    const current = valueRef.current;
-    if (index !== null && current[index]) {
-      const updated = [...current];
-      updated[index] = { ...updated[index], latitude: lat, longitude: lng, label };
-      onChangeRef.current(updated);
-      return;
-    }
-    const newIndex = current.length;
-    onChangeRef.current([...current, { latitude: lat, longitude: lng, label }]);
-    setSelectedIndex(newIndex);
-  }
-
-  // Appends a location at an exact point (a tap on the map with nothing
-  // selected), selects it, and auto-fills its label from the point.
-  function addLocationAt(lat: number, lng: number) {
-    const newIndex = valueRef.current.length;
-    onChangeRef.current([...valueRef.current, { latitude: lat, longitude: lng, label: "" }]);
-    setSelectedIndex(newIndex);
-    fillLabelIfEmpty(newIndex, lat, lng);
-  }
-
-  // Appends a brand new, unplaced-but-somewhere location at the map's
-  // current center and selects it, so the very next map click (or a
-  // search/saved-location pick) places it for real. Deliberately doesn't
-  // auto-fill a label for this arbitrary starting point — moveLocationTo
-  // fills it once the author actually places the pin somewhere.
+  // Deliberately doesn't look up a name for this arbitrary starting point:
+  // that waits until the author actually places the pin somewhere.
   function handleAddLocation() {
     const center = mapRef.current?.getCenter();
-    const latitude = center?.lat ?? DEFAULT_CENTER[1];
-    const longitude = center?.lng ?? DEFAULT_CENTER[0];
-    const newIndex = valueRef.current.length;
-    onChangeRef.current([...valueRef.current, { latitude, longitude, label: "" }]);
-    setSelectedIndex(newIndex);
-  }
-
-  function removeLocation(index: number) {
-    onChangeRef.current(valueRef.current.filter((_, i) => i !== index));
-    setSelectedIndex((prev) => {
-      if (prev === null) return null;
-      if (prev === index) return null;
-      return prev > index ? prev - 1 : prev;
-    });
-  }
-
-  function updateLabel(index: number, label: string) {
-    const current = valueRef.current;
-    if (!current[index]) return;
-    const updated = [...current];
-    updated[index] = { ...updated[index], label };
-    onChangeRef.current(updated);
-  }
-
-  function moveLocation(index: number, direction: -1 | 1) {
-    const current = valueRef.current;
-    const target = index + direction;
-    if (target < 0 || target >= current.length) return;
-    const updated = [...current];
-    [updated[index], updated[target]] = [updated[target], updated[index]];
-    onChangeRef.current(updated);
-    setSelectedIndex((prev) => {
-      if (prev === index) return target;
-      if (prev === target) return index;
-      return prev;
+    send({
+      type: "added",
+      latitude: center?.lat ?? DEFAULT_CENTER[1],
+      longitude: center?.lng ?? DEFAULT_CENTER[0],
     });
   }
 
@@ -258,33 +152,44 @@ export default function LocationPicker({
   // making the author re-place the pin by hand.
   function pickSavedLocation(saved: ParsedLocation) {
     mapRef.current?.flyTo({ center: [saved.longitude, saved.latitude], zoom: PIN_ZOOM });
-    placeNamedPick(saved.latitude, saved.longitude, saved.locationLabel);
-  }
-
-  function applySelectionStyle(index: number | null) {
-    markersRef.current.forEach((marker, i) => {
-      marker.getElement().style.filter = i === index ? SELECTED_MARKER_FILTER : "";
+    send({
+      type: "namedPick",
+      latitude: saved.latitude,
+      longitude: saved.longitude,
+      label: saved.locationLabel,
     });
   }
 
-  function syncMarkers(map: MapLibreMap, locations: LocationValue[]) {
-    for (const marker of markersRef.current) marker.remove();
-    markersRef.current = locations.map((loc, index) => {
+  function applySelectionStyle(id: string | null) {
+    for (const [markerId, marker] of markersRef.current) {
+      marker.getElement().style.filter = markerId === id ? SELECTED_MARKER_FILTER : "";
+    }
+  }
+
+  function removeMarkers() {
+    for (const marker of markersRef.current.values()) marker.remove();
+    markersRef.current.clear();
+  }
+
+  function syncMarkers(map: MapLibreMap, { entries, selectedId }: LocationList) {
+    removeMarkers();
+    for (const { id, latitude, longitude } of entries) {
       const marker = new Marker({ element: createPinElement(), anchor: "bottom", draggable: true })
-        .setLngLat([loc.longitude, loc.latitude])
+        .setLngLat([longitude, latitude])
         .addTo(map);
-      marker.on("dragstart", () => selectLocation(index));
+      marker.on("dragstart", () => selectLocation(id));
       marker.on("dragend", () => {
-        const lngLat = marker.getLngLat();
-        moveLocationTo(index, lngLat.lat, lngLat.lng);
+        const { lat, lng } = marker.getLngLat();
+        const next = send({ type: "moved", id, latitude: lat, longitude: lng });
+        void lookUpName(next.entries.find((entry) => entry.id === id) ?? null);
       });
       marker.getElement().addEventListener("click", (e) => {
         e.stopPropagation();
-        selectLocation(index);
+        selectLocation(id);
       });
-      return marker;
-    });
-    applySelectionStyle(selectedIndexRef.current);
+      markersRef.current.set(id, marker);
+    }
+    applySelectionStyle(selectedId);
   }
 
   useEffect(() => {
@@ -293,12 +198,12 @@ export default function LocationPicker({
     function init() {
       if (cancelled || !containerRef.current) return;
 
-      const initial = valueRef.current;
+      const [first] = listRef.current.entries;
       const map = new MapLibreMapCtor({
         container: containerRef.current,
         style: MAP_STYLE,
-        center: initial[0] ? [initial[0].longitude, initial[0].latitude] : DEFAULT_CENTER,
-        zoom: initial[0] ? PIN_ZOOM : DEFAULT_ZOOM,
+        center: first ? [first.longitude, first.latitude] : DEFAULT_CENTER,
+        zoom: first ? PIN_ZOOM : DEFAULT_ZOOM,
       });
       map.addControl(new NavigationControl({ showCompass: false }), "top-right");
       mapRef.current = map;
@@ -308,12 +213,9 @@ export default function LocationPicker({
       // selected it drops a new one right there (and selects it, so the
       // next click adjusts it).
       map.on("click", (e) => {
-        const index = selectedIndexRef.current;
-        if (index === null || !valueRef.current[index]) {
-          addLocationAt(e.lngLat.lat, e.lngLat.lng);
-          return;
-        }
-        moveLocationTo(index, e.lngLat.lat, e.lngLat.lng);
+        const { lat, lng } = e.lngLat;
+        const next = send({ type: "placedAt", latitude: lat, longitude: lng });
+        void lookUpName(selectedEntry(next));
       });
 
       // An indigo, non-draggable pin per previously-used location — clicking
@@ -322,7 +224,7 @@ export default function LocationPicker({
       // These markers are children of containerRef's own DOM subtree, so
       // they're torn down for free with the rest of the map on unmount —
       // nothing extra to clean up in this effect's own cleanup below.
-      for (const saved of savedLocationsRef.current) {
+      for (const saved of savedLocations) {
         // The same teardrop as this post's own pins, in indigo. The colour
         // lands in an SVG fill attribute, where var() doesn't resolve, so
         // read the token's value instead.
@@ -344,22 +246,21 @@ export default function LocationPicker({
       // Sync effect (below) hasn't run yet for the initial value, so seed
       // the red markers here too, then let the sync effect take over for
       // every change after mount.
-      syncMarkers(map, valueRef.current);
-      lastPositionKeyRef.current = positionKey(valueRef.current);
+      syncMarkers(map, listRef.current);
+      lastPositionKeyRef.current = positionKey(listRef.current.entries);
     }
 
     init();
 
     return () => {
       cancelled = true;
-      for (const marker of markersRef.current) marker.remove();
-      markersRef.current = [];
+      removeMarkers();
       mapRef.current?.remove();
       mapRef.current = null;
     };
     // Intentionally mount-once — the map instance persists across
-    // value/onChange/selection changes, kept in sync via the refs above
-    // and the sync effects below instead.
+    // list changes, kept in sync via listRef above and the sync effects
+    // below instead.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -369,18 +270,18 @@ export default function LocationPicker({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const key = positionKey(value);
+    const key = positionKey(list.entries);
     if (key === lastPositionKeyRef.current) return;
     lastPositionKeyRef.current = key;
-    syncMarkers(map, value);
+    syncMarkers(map, list);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  }, [list]);
 
   // Re-highlights the selected marker whenever selection changes without
   // rebuilding any of them.
   useEffect(() => {
-    applySelectionStyle(selectedIndex);
-  }, [selectedIndex]);
+    applySelectionStyle(selectedId);
+  }, [selectedId]);
 
   useEffect(() => {
     if (searchInput.trim().length === 0) {
@@ -408,7 +309,12 @@ export default function LocationPicker({
     const lat = Number(result.lat);
     const lng = Number(result.lon);
     mapRef.current?.flyTo({ center: [lng, lat], zoom: PIN_ZOOM });
-    placeNamedPick(lat, lng, result.label || result.display_name);
+    send({
+      type: "namedPick",
+      latitude: lat,
+      longitude: lng,
+      label: result.label || result.display_name,
+    });
     setSearchOpen(false);
     setSearchInput("");
   }
@@ -503,22 +409,22 @@ export default function LocationPicker({
         )}
       </div>
       <p className="text-xs text-subtle">
-        {selectedIndex !== null
+        {selectedId !== null
           ? "Tap the map to move the selected location, or drag its pin."
           : "Tap the map to add a location, or search for a place above."}
       </p>
 
       <span className="text-sm font-bold text-subtle">Locations</span>
 
-      {value.length > 0 ? (
+      {entries.length > 0 ? (
         <ul className="flex flex-col gap-2">
-          {value.map((loc, i) => (
+          {entries.map((loc, i) => (
             <li
-              key={i}
-              onClick={() => selectLocation(i)}
+              key={loc.id}
+              onClick={() => selectLocation(loc.id)}
               className={cn(
-                "flex items-center gap-2 rounded-xl border-2 px-2 py-2 cursor-pointer transition-colors",
-                i === selectedIndex
+                "flex flex-wrap items-center gap-2 rounded-xl border-2 px-2 py-2 cursor-pointer transition-colors",
+                loc.id === selectedId
                   ? "border-brand bg-brand-tint/40"
                   : "border-line hover:bg-hover",
               )}
@@ -526,8 +432,10 @@ export default function LocationPicker({
               <input
                 type="text"
                 value={loc.label}
-                onChange={(e) => updateLabel(i, e.target.value)}
-                onFocus={() => selectLocation(i)}
+                onChange={(e) =>
+                  send({ type: "labelTyped", id: loc.id, label: e.target.value })
+                }
+                onFocus={() => selectLocation(loc.id)}
                 placeholder="Location name"
                 className="flex-1 min-w-0 rounded-lg border-2 border-line px-3 py-2 text-base md:text-sm outline-none focus:border-brand bg-surface"
               />
@@ -544,7 +452,7 @@ export default function LocationPicker({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    moveLocation(i, -1);
+                    send({ type: "shifted", id: loc.id, direction: -1 });
                   }}
                   disabled={i === 0}
                   aria-label="Move location up"
@@ -556,9 +464,9 @@ export default function LocationPicker({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    moveLocation(i, 1);
+                    send({ type: "shifted", id: loc.id, direction: 1 });
                   }}
-                  disabled={i === value.length - 1}
+                  disabled={i === entries.length - 1}
                   aria-label="Move location down"
                   className="text-sm font-bold text-subtle hover:text-ink disabled:opacity-30 disabled:hover:text-subtle px-1 leading-none"
                 >
@@ -569,12 +477,17 @@ export default function LocationPicker({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  removeLocation(i);
+                  send({ type: "removed", id: loc.id });
                 }}
                 className="shrink-0 text-sm font-bold text-danger hover:underline"
               >
                 Remove
               </button>
+              {isUnnamed(loc) && (
+                <p className="basis-full px-1 text-xs text-subtle">
+                  Add a name to save this location.
+                </p>
+              )}
             </li>
           ))}
         </ul>

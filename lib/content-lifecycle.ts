@@ -315,7 +315,7 @@ export async function getRevision(id: string): Promise<number | null> {
 // from one button can't mask a later success from the other.
 //
 // Location fields need no kind branch: a gallery's edit form simply never
-// renders LocationPicker or emits latitude/longitude/locationLabel hidden
+// has a location to emit latitude/longitude/locationLabel hidden
 // fields, so parseLocationList sees empty arrays and resolves to
 // `locations: []` the same way it already does for any post with no
 // locations attached — the exact same code path either way.
@@ -332,6 +332,12 @@ export async function save(id: string, formData: FormData): Promise<SaveContentS
   }
   const trimmedTitle = title.trim();
 
+  // A save leaves an unnamed location out and carries on; publishing without
+  // a place the author put on the map would be a surprise. Before any write.
+  if ((publishing || scheduling) && Number(formData.get("unnamedLocations")) > 0) {
+    return { error: "Name or remove the unnamed location first." };
+  }
+
   const locationResult = parseLocationList({
     latitudes: formData.getAll("latitude"),
     longitudes: formData.getAll("longitude"),
@@ -341,6 +347,9 @@ export async function save(id: string, formData: FormData): Promise<SaveContentS
     return { error: locationResult.error };
   }
   const { locations } = locationResult;
+  const locationIds = formData
+    .getAll("locationId")
+    .filter((value): value is string => typeof value === "string");
 
   // A tab opened before revisions existed sends none; treat it as stale
   // rather than letting it write blind. The kind isn't known yet here (no
@@ -424,28 +433,23 @@ export async function save(id: string, formData: FormData): Promise<SaveContentS
     redirect(publicPath(kind, id));
   }
 
-  if (scheduleAt) {
-    const scheduled = await schedule(id, scheduleAt);
-    // The form itself did save, so report what was saved alongside the error.
-    if (scheduled.error) {
-      return {
-        error: scheduled.error,
-        savedTitle: trimmedTitle,
-        savedBody: body,
-        savedRevision: updated.revision,
-        savedLocations: locations,
-      };
-    }
-    // Lands on the author-only preview, which confirms the schedule.
-    redirect(publicPath(kind, id));
-  }
-
-  return {
+  const saved: SaveContentState = {
     savedTitle: trimmedTitle,
     savedBody: body,
     savedRevision: updated.revision,
     savedLocations: locations,
+    savedLocationIds: locationIds,
   };
+
+  if (scheduleAt) {
+    const scheduled = await schedule(id, scheduleAt);
+    // The form itself did save, so report what was saved alongside the error.
+    if (scheduled.error) return { ...saved, error: scheduled.error };
+    // Lands on the author-only preview, which confirms the schedule.
+    redirect(publicPath(kind, id));
+  }
+
+  return saved;
 }
 
 export async function deleteContent(id: string): Promise<never> {

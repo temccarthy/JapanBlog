@@ -19,7 +19,8 @@ import {
   isDirty,
   type EditSessionState,
 } from "@/lib/edit-session";
-import type { LocationValue, ParsedLocation } from "@/lib/location";
+import type { ParsedLocation } from "@/lib/location";
+import type { LocationEvent } from "@/lib/location-list";
 import type { MediaOrderChange } from "@/lib/media";
 import { linkedCaptions as linkedCaptionsIn } from "@/lib/photo-link";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
@@ -51,7 +52,7 @@ export interface EditSession {
   formAction: (formData: FormData) => void;
   setTitle: (value: string) => void;
   setBody: (value: string) => void;
-  setLocations: (locations: LocationValue[]) => void;
+  sendLocation: (event: LocationEvent) => void;
   insertPhotoLinkEdit: (value: string, undo: { value: string; cursor: number }) => void;
   undoPhotoLink: () => void;
   submitSave: (opts: { requireDirty: boolean }) => void;
@@ -127,7 +128,7 @@ export function useEditSession({
   // visibility listener) read the latest values from: they're set up once
   // so they aren't torn down and recreated every keystroke, and reading
   // through a ref at fire time always sees what's current instead of what
-  // it was on mount. Same pattern as LocationPicker.tsx's valueRef.
+  // it was on mount. Same pattern as LocationPicker.tsx's listRef.
   const latestRef = useRef({ state, pending });
   useEffect(() => {
     latestRef.current = { state, pending };
@@ -259,8 +260,8 @@ export function useEditSession({
     dispatch({ type: "reloadStarted" });
   }, [reloadTo, onLoadLatest]);
 
-  const setLocations = useCallback(
-    (next: LocationValue[]) => dispatch({ type: "locationsChanged", locations: next }),
+  const sendLocation = useCallback(
+    (event: LocationEvent) => dispatch({ type: "location", event }),
     [],
   );
 
@@ -298,7 +299,7 @@ export function useEditSession({
     formAction,
     setTitle: (value) => dispatch({ type: "titleTyped", value }),
     setBody: (value) => dispatch({ type: "bodyTyped", value }),
-    setLocations,
+    sendLocation,
     insertPhotoLinkEdit: (value, undo) => dispatch({ type: "photoLinkInserted", value, undo }),
     undoPhotoLink: () => dispatch({ type: "photoLinkUndone" }),
     submitSave,

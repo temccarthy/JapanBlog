@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 import PostImage from "@/components/PostImage";
 import VideoStill from "@/components/VideoStill";
 import { LinkIcon } from "@/components/icons";
+import { toSubmit, unnamedCount } from "@/lib/location-list";
 import type { EditSession } from "./useEditSession";
 
 // Exposed to EditPostClient so MediaManager's per-item "insert link"
@@ -190,13 +191,17 @@ export default function EditPostForm({
           className={fieldClass}
         />
       </label>
-      {locations.map((loc, i) => (
-        <Fragment key={i}>
+      {toSubmit(locations).map((loc) => (
+        <Fragment key={loc.id}>
+          <input type="hidden" name="locationId" value={loc.id} />
           <input type="hidden" name="latitude" value={loc.latitude} />
           <input type="hidden" name="longitude" value={loc.longitude} />
-          <input type="hidden" name="locationLabel" value={loc.label} />
+          <input type="hidden" name="locationLabel" value={loc.locationLabel} />
         </Fragment>
       ))}
+      {/* Left out above (or sent as last saved), so only a count: Save goes
+          ahead without them, Publish and Schedule don't. */}
+      <input type="hidden" name="unnamedLocations" value={unnamedCount(locations)} />
       {/* The version this tab's text is based on; the server refuses the
           save if it no longer matches (015-edit-conflicts/plan.md §2). */}
       <input type="hidden" name="revision" value={baseline.revision} />

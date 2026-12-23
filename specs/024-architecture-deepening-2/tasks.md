@@ -41,14 +41,14 @@ pushed without asking.
 
 ## Part D: Location list (2.3.4)
 
-- [ ] D001 Write `tests/unit/location-list.test.ts`; watch it fail
-- [ ] D002 Create `lib/location-list.ts` (plan D1)
-- [ ] D003 `edit-session.ts` and `useEditSession.ts` hold the list; update `edit-session.test.ts` (plan D2)
-- [ ] D004 `EditPostForm` hidden inputs from `toSubmit`; `save` echoes `savedLocationIds` and stops Publish and Schedule on an unnamed location (plan D3)
-- [ ] D005 `LocationPicker` sends events, works by id, shows the note (plan D4)
-- [ ] D006 `tests/e2e/unnamed-location.spec.ts`
-- [ ] D007 Browser check on the E2E server, phone and desktop: add, drag, reorder and remove pins; reuse a past place; place two quickly and both get names; clear a saved name while autosave runs
-- [ ] D008 All checks; bump to 2.3.4; commit
+- [x] D001 Write `tests/unit/location-list.test.ts`; watch it fail
+- [x] D002 Create `lib/location-list.ts` (plan D1)
+- [x] D003 `edit-session.ts` and `useEditSession.ts` hold the list; update `edit-session.test.ts` (plan D2)
+- [x] D004 `EditPostForm` hidden inputs from `toSubmit`; `save` echoes `savedLocationIds` and stops Publish and Schedule on an unnamed location (plan D3)
+- [x] D005 `LocationPicker` sends events, works by id, shows the note (plan D4)
+- [x] D006 `tests/e2e/unnamed-location.spec.ts`
+- [x] D007 Browser check on the E2E server, phone and desktop: add, drag, reorder and remove pins; reuse a past place; place two quickly and both get names; clear a saved name while autosave runs
+- [x] D008 All checks; bump to 2.3.4; commit
 
 ## Part E: Media queue (2.3.5)
 

@@ -110,8 +110,8 @@ export default function EditPostClient({
         <div className="mt-8 pt-6 border-t border-line">
           <h2 className="text-lg font-extrabold mb-4">Location</h2>
           <LocationPicker
-            value={session.state.current.locations}
-            onChange={session.setLocations}
+            list={session.state.current.locations}
+            onEvent={session.sendLocation}
             savedLocations={savedLocations}
           />
         </div>

@@ -57,6 +57,10 @@ export interface SaveContentState {
   // The locations that save wrote, so the client can treat them as the saved
   // baseline too (017-architecture-deepening/plan.md Part D).
   savedLocations?: ParsedLocation[];
+  // The editor's own ids for those locations, in the same order, echoed back
+  // so it can mark exactly which ones were stored
+  // (024-architecture-deepening-2/plan.md §D2).
+  savedLocationIds?: string[];
   // Set when the save was refused because the row changed since this tab
   // loaded it. Nothing was written.
   conflict?: boolean;

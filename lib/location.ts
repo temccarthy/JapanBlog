@@ -13,14 +13,7 @@
 // already applies to auth checks — never trust the client for something
 // the server can cheaply re-verify.
 
-// A location as the editor holds it while typing: the picker's shape
-// (`label`), as opposed to the server's parsed `locationLabel`.
-export interface LocationValue {
-  latitude: number;
-  longitude: number;
-  label: string;
-}
-
+// How the editor holds these while typing is lib/location-list.ts.
 export interface ParsedLocation {
   latitude: number;
   longitude: number;
