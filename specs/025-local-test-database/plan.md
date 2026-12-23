@@ -180,8 +180,9 @@ prints the host first. It's the only thing that still reads `.env.e2e`, apart
 from `db:migrate:e2e`, which stays.
 
 ### C3. Docs
-- `CLAUDE.md`: the commands, the "Browser/manual testing" section, the
-  separate-build-folder note, and "Keep the E2E database in sync with prod",
+- `CLAUDE.md`: the commands, "Starting the servers" (its list, and the note
+  that the tests share port 3100 and wipe its database), "Browser/manual
+  testing", the separate-build-folder note, and "Keep the E2E database in sync with prod",
   which becomes "run the Neon check after a migration, a Neon or Drizzle
   upgrade, or a change to `lib/db/index.ts`". Add: run `test:all` before
   asking to push.

@@ -12,7 +12,7 @@ bumps. Nothing is pushed without asking.
 - [ ] A005 `playwright.config.ts` and `db-helpers.ts` stop reading `.env.e2e` and explain what to run when no database is given
 - [ ] A006 `scripts/e2e.mts` with three groups started in turn, and one group when given arguments; point `test:e2e` at it. Include `--neon` (plan C2) here, so the Neon run is never lost
 - [ ] A007 `scripts/dev-test.mts` and `npm run dev:test`; delete `run-e2e-dev.sh`; update the seed and design-check scripts (plan A4)
-- [ ] A008 Update the commands in `CLAUDE.md` and `README.md` that this part changes
+- [ ] A008 Update the commands in `CLAUDE.md` and `README.md` that this part changes, including "Starting the servers"
 - [ ] A009 Check: all browser tests pass locally and with `--neon`; a second run passes with the network off; Ctrl-C and a failing test leave no Postgres running; 3100's data survives a test run; a `neon.tech` address is refused
 - [ ] A010 Lint, types, unit tests; commit
 
