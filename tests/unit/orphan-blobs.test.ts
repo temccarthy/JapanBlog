@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectOrphans, sweepRefusal, type StoredBlob } from "@/lib/orphan-blobs";
+import { selectOrphans, selectUnusedPhotos, sweepRefusal, type StoredBlob } from "@/lib/orphan-blobs";
 
 const HOUR = 60 * 60 * 1000;
 const now = new Date("2026-12-23T12:00:00Z");
@@ -45,6 +45,54 @@ describe("selectOrphans", () => {
   });
 });
 
+describe("selectUnusedPhotos", () => {
+  const DAY = 24 * HOUR;
+  const oldFull = blob(`EcyUPjUM/${job}-8hefIacM7fj83y9CwEebTQyVNqaKUd.jpg`, 2 * DAY);
+  const oldThumb = blob(`EcyUPjUM/${job}-thumb-FHR4jYe3ZhEHwGZF7jrX6c.jpg`, 2 * DAY);
+  type Photo = Parameters<typeof selectUnusedPhotos>[0][number];
+  const photo: Photo = {
+    id: "ph1",
+    blobUrl: oldFull.url,
+    thumbUrl: oldThumb.url,
+    attached: false,
+  };
+  const select = (overrides: Partial<Photo>, blobs = [oldFull, oldThumb]) =>
+    selectUnusedPhotos([{ ...photo, ...overrides }], blobs, now, DAY);
+
+  it("selects an unattached photo with both its files", () => {
+    expect(select({})).toEqual([{ id: "ph1", files: [oldFull, oldThumb] }]);
+  });
+
+  it("selects one that never had a thumbnail", () => {
+    expect(select({ thumbUrl: null })).toEqual([{ id: "ph1", files: [oldFull] }]);
+  });
+
+  it("leaves a photo that a post or gallery uses", () => {
+    expect(select({ attached: true })).toEqual([]);
+  });
+
+  it("leaves one until every file is a day old", () => {
+    const newFull = { ...oldFull, uploadedAt: new Date(now.getTime() - DAY + 1) };
+    const newThumb = { ...oldThumb, uploadedAt: new Date(now.getTime() - DAY + 1) };
+    expect(select({}, [newFull, newThumb])).toEqual([]);
+    expect(select({}, [oldFull, newThumb])).toEqual([]);
+  });
+
+  it("leaves an outside image, which stores no file here", () => {
+    expect(select({ blobUrl: null, thumbUrl: null })).toEqual([]);
+  });
+
+  it("leaves one whose age isn't known because a file isn't listed", () => {
+    expect(select({}, [oldFull])).toEqual([]);
+    expect(select({}, [])).toEqual([]);
+  });
+
+  it("leaves one whose file isn't at an upload path", () => {
+    const odd = blob("favicon.jpg", 2 * DAY);
+    expect(select({ blobUrl: odd.url }, [odd, oldThumb])).toEqual([]);
+  });
+});
+
 describe("sweepRefusal", () => {
   it("allows a normal sweep", () => {
     expect(sweepRefusal(1000, 990, 10)).toBeNull();
@@ -61,5 +109,13 @@ describe("sweepRefusal", () => {
   it("refuses when more than a quarter of the store would go", () => {
     expect(sweepRefusal(1000, 700, 250)).toBeNull();
     expect(sweepRefusal(1000, 700, 251)).toMatch(/251 of 1000/);
+  });
+
+  it("refuses when every photo looks unused at once, though each is referenced", () => {
+    // What a misread post_media would look like: no stray files, but every
+    // photo's own files about to go.
+    expect(sweepRefusal(1000, 1000, 0, 1000)).toMatch(/1000 of 1000/);
+    expect(sweepRefusal(1000, 900, 100, 151)).toMatch(/251 of 1000/);
+    expect(sweepRefusal(1000, 900, 100, 150)).toBeNull();
   });
 });

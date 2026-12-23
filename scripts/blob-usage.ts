@@ -13,17 +13,11 @@ if (existsSync(".env.local")) {
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1) + " MB";
 
 async function main() {
-  const { list } = await import("@vercel/blob");
+  const { listAllBlobs } = await import("../lib/stored-media");
   const { db } = await import("../lib/db");
   const { photos } = await import("../lib/db/schema");
 
-  const blobs: { url: string; pathname: string; size: number }[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await list({ cursor, limit: 1000 });
-    blobs.push(...page.blobs);
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
+  const blobs = await listAllBlobs();
 
   const total = blobs.reduce((n, b) => n + b.size, 0);
   console.log(`${blobs.length} blobs, ${mb(total)} total\n`);

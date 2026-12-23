@@ -6,10 +6,10 @@ import {
   runReaderDigestIfDue,
   runReplyDigestIfDue,
 } from "@/lib/send-content-emails";
-import { sweepOrphanBlobs } from "@/lib/orphan-blob-sweep";
+import { reclaim } from "@/lib/stored-media";
 
 // The site's one daily maintenance run, despite the name: scheduled
-// publishing, digests, and the orphan Blob sweep.
+// publishing, digests, and the stored-photo cleanup.
 // Hit by Vercel Cron once a day (vercel.json), never by a browser — no
 // session, authenticated via the CRON_SECRET bearer header Vercel sends
 // automatically when the env var is set (003-subscriptions/plan.md §1).
@@ -69,10 +69,10 @@ export async function GET(request: NextRequest) {
 
   // Last, so nothing above waits on listing the whole Blob store.
   try {
-    await sweepOrphanBlobs(now);
+    await reclaim(now);
     results.orphanBlobs = "ok";
   } catch (error) {
-    console.error("Orphan blob sweep failed:", error);
+    console.error("Stored photo cleanup failed:", error);
     results.orphanBlobs = "error";
   }
 

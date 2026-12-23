@@ -29,14 +29,14 @@ pushed without asking.
 
 ## Part C: Stored photos (2.3.3)
 
-- [ ] C001 Write the new `orphan-blobs.test.ts` cases (plan C6); watch them fail
-- [ ] C002 `selectUnusedPhotos` and the combined refusal in `lib/orphan-blobs.ts`
-- [ ] C003 Create `lib/stored-media.ts` (plan C1); move the store and release code out of `media-attachments.ts`; delete `lib/orphan-blob-sweep.ts`; update the cron route
-- [ ] C004 `attach` cleans up after a failure and handles a photo deleted in between (plan C2)
-- [ ] C005 `deleteIfEmptyDraft` as one transaction (plan C4)
-- [ ] C006 Scripts (plan C5)
-- [ ] C007 E2E cases in `media-attach.spec.ts` and `draft-cleanup-race.spec.ts`
-- [ ] C008 All checks; bump to 2.3.3; commit
+- [x] C001 Write the new `orphan-blobs.test.ts` cases (plan C6); watch them fail
+- [x] C002 `selectUnusedPhotos` and the combined refusal in `lib/orphan-blobs.ts`
+- [x] C003 Create `lib/stored-media.ts` (plan C1); move the store and release code out of `media-attachments.ts`; delete `lib/orphan-blob-sweep.ts`; update the cron route
+- [x] C004 `attach` cleans up after a failure and handles a photo deleted in between (plan C2)
+- [x] C005 `deleteIfEmptyDraft` as one transaction (plan C4)
+- [x] C006 Scripts (plan C5)
+- [x] C007 E2E cases in `media-attach.spec.ts` and `draft-cleanup-race.spec.ts`
+- [x] C008 All checks; bump to 2.3.3; commit
 - [ ] C009 (Human, before pushing) run `npx tsx scripts/delete-orphan-blobs.ts` against the real site and check the list
 
 ## Part D: Location list (2.3.4)

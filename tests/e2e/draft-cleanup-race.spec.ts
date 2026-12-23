@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { resetDb } from "./db-helpers";
+import { createTestPhoto, createTestPost, resetDb, testDb } from "./db-helpers";
 import { signInAs } from "./login-helper";
+import { posts } from "../../lib/db/schema";
 
 // Regression test for a race where DraftCleanupWatcher's effect cleanup —
 // meant to delete an abandoned empty draft on real unmount — also fires
@@ -51,4 +52,22 @@ test.describe("T052: new post survives the Strict Mode draft-cleanup race", () =
     await page.goto("/");
     await expect(page.getByText("T052 fast publish")).toBeVisible();
   });
+});
+
+// 024 Part C: a photo makes a draft worth keeping even with no title.
+test("cleanup deletes an empty draft but keeps an untitled one with a photo", async ({ page }) => {
+  await resetDb();
+  const empty = await createTestPost({ title: "", published: false });
+  const withPhoto = await createTestPost({ title: "", published: false });
+  await createTestPhoto({ postId: withPhoto.id });
+
+  await signInAs(page, "author", "/admin");
+  // The one that must survive goes first, so once the other is gone its own
+  // cleanup has had at least as long to run.
+  await page.request.post(`/api/drafts/${withPhoto.id}/cleanup`);
+  await page.request.post(`/api/drafts/${empty.id}/cleanup`);
+
+  const remaining = async () =>
+    (await testDb.select({ id: posts.id }).from(posts)).map((row) => row.id);
+  await expect.poll(remaining, { timeout: 15_000 }).toEqual([withPhoto.id]);
 });

@@ -1,8 +1,7 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { del } from "@vercel/blob";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db, rawSql } from "@/lib/db";
 import { asNeonDbError } from "@/lib/db-error";
-import { photos, postMedia, posts, videos } from "@/lib/db/schema";
+import { photos, postMedia, posts } from "@/lib/db/schema";
 import { parseYouTubeId } from "@/lib/youtube";
 import {
   photoDisplayUrls,
@@ -10,6 +9,13 @@ import {
   type MediaItem,
   type MediaOrderChange,
 } from "@/lib/media";
+import {
+  release,
+  storeOutsideImage,
+  storeUpload,
+  storeVideo,
+  tryDeleteFiles,
+} from "@/lib/stored-media";
 import { remapPhotoLinks } from "@/lib/photo-link";
 import {
   describeFetchFailure,
@@ -18,9 +24,10 @@ import {
 } from "@/lib/external-image";
 
 // Every way of adding media to, or removing it from, a post/gallery lives
-// here (017-architecture-deepening/plan.md Part A): get-or-create the
-// photo/video row, the "already attached to this post" guard, the next
-// position, and orphan cleanup after a removal. Callers never see any of it.
+// here (017-architecture-deepening/plan.md Part A): the "already attached to
+// this post" guard, the next position, the order, and letting go of media a
+// removal leaves unused. Callers never see any of it. The photo and video
+// rows themselves, and their files, belong to lib/stored-media.ts.
 //
 // Deliberately a plain module, not "use server": every export of a "use
 // server" file is a callable endpoint, and none of these functions has an
@@ -79,6 +86,8 @@ async function attachAtNextPosition(
   return row;
 }
 
+type Ref = { photoId: string } | { videoId: string };
+
 // The only way a post_media row is inserted, so every source gets the guard
 // by construction. post_media has no (post_id, photo_id) or (post_id,
 // video_id) uniqueness, so this check is the only thing stopping the same
@@ -86,7 +95,7 @@ async function attachAtNextPosition(
 // returned instead, and MediaManager skips an id it already holds.
 async function attachOnce(
   postId: string,
-  ref: { photoId: string } | { videoId: string },
+  ref: Ref,
 ): Promise<{ id: string; position: number }> {
   const [existing] = await db
     .select({ id: postMedia.id, position: postMedia.position })
@@ -102,26 +111,55 @@ async function attachOnce(
   return existing ?? attachAtNextPosition(postId, ref);
 }
 
-// Runs the insert; on a 23505 unique violation runs findExisting() instead.
-// Two near-simultaneous uploads of the exact same new file (or the same link
-// pasted into a second post/gallery) can both pass the caller's lookup
-// before either has inserted — the UNIQUE constraint is what actually
-// closes that race. Losing it isn't a real error: another request of the
-// same thing just won, so use that row instead of failing this one. If
-// nothing is found, the 23505 was something else: rethrow it.
-async function getOrCreate<T>(
-  insert: () => Promise<T>,
-  findExisting: () => Promise<T | undefined>,
-): Promise<T> {
+// The photo or video was deleted between storing (or finding) it and
+// attaching it. Told apart from the post being gone, which is the same error
+// code on a different constraint.
+const MEDIA_GONE_CONSTRAINTS = [
+  "post_media_photo_id_photos_id_fk",
+  "post_media_video_id_videos_id_fk",
+];
+
+function isMediaGone(error: unknown): boolean {
+  const dbError = asNeonDbError(error);
+  return (
+    dbError?.code === "23503" && MEDIA_GONE_CONSTRAINTS.includes(dbError.constraint ?? "")
+  );
+}
+
+// attachOnce for media that may have no other user: if it fails, for example
+// because the post was deleted during the upload, the row is let go again so
+// nothing unused is left behind. release checks for other uses, so a shared
+// photo is safe.
+async function attachOrRelease(postId: string, ref: Ref) {
   try {
-    return await insert();
+    return await attachOnce(postId, ref);
   } catch (error) {
-    if (asNeonDbError(error)?.code === "23505") {
-      const existing = await findExisting();
-      if (existing) return existing;
+    if (!isMediaGone(error)) {
+      await release([{ photoId: null, videoId: null, ...ref }]).catch((releaseError) =>
+        console.error("Failed to clean up after a failed attach:", releaseError),
+      );
     }
     throw error;
   }
+}
+
+// Stores, then attaches. If the stored row was an existing one that got
+// deleted in between, storing again makes a new one, once. `canStoreAgain`
+// is asked about the row that went.
+async function storeAndAttach<T extends { id: string }>(
+  postId: string,
+  store: () => Promise<T>,
+  toRef: (row: T) => Ref,
+  canStoreAgain: (row: T) => boolean = () => true,
+): Promise<{ row: T; attachment: { id: string; position: number } }> {
+  const first = await store();
+  try {
+    return { row: first, attachment: await attachOrRelease(postId, toRef(first)) };
+  } catch (error) {
+    if (!isMediaGone(error) || !canStoreAgain(first)) throw error;
+  }
+  const second = await store();
+  return { row: second, attachment: await attachOrRelease(postId, toRef(second)) };
 }
 
 // Builds the photo MediaItem for an attachment from a `photos` row — via
@@ -152,22 +190,23 @@ export async function attach(postId: string, source: AttachSource): Promise<Atta
     case "upload": {
       assertVercelBlobUrl(source.blobUrl);
       assertVercelBlobUrl(source.thumbUrl);
-      const { blobUrl, thumbUrl, contentHash } = source;
-      const photo = await getOrCreate(
-        async () => (await db.insert(photos).values({ blobUrl, thumbUrl, contentHash }).returning())[0],
-        async () => (await db.select().from(photos).where(eq(photos.contentHash, contentHash)))[0],
+      const { blobUrl, thumbUrl } = source;
+      const { row: photo, attachment } = await storeAndAttach(
+        postId,
+        () => storeUpload(source),
+        (row) => ({ photoId: row.id }),
+        // If the row that went was this upload's own, its files went with
+        // it, so a new row would point at nothing. Failing instead lets the
+        // editor's Retry upload them again.
+        (row) => row.blobUrl !== blobUrl,
       );
       // Lost the race to a byte-identical upload (the same file picked
       // twice in one selection, or in two tabs at once — both missed
       // findPhotoByHash before either saved). The existing row wins and
       // these just-uploaded copies would otherwise sit in Blob unreferenced.
       // Nothing else knows these URLs, so deleting them can't break a page.
-      if (photo.blobUrl !== blobUrl) {
-        await del([blobUrl, thumbUrl]).catch((error) =>
-          console.error("Failed to delete duplicate upload's blobs:", error),
-        );
-      }
-      const attachment = await attachOnce(postId, { photoId: photo.id });
+      // Only once attached: until then, storing again may still need them.
+      if (photo.blobUrl !== blobUrl) await tryDeleteFiles([blobUrl, thumbUrl]);
       return { ok: true, item: photoMediaItem(photo, attachment) };
     }
 
@@ -179,8 +218,13 @@ export async function attach(postId: string, source: AttachSource): Promise<Atta
       // Components render" failure (React error #441).
       const [photo] = await db.select().from(photos).where(eq(photos.id, source.photoId));
       if (!photo) return { ok: false, reason: "gone" };
-      const attachment = await attachOnce(postId, { photoId: photo.id });
-      return { ok: true, item: photoMediaItem(photo, attachment) };
+      try {
+        const attachment = await attachOrRelease(postId, { photoId: photo.id });
+        return { ok: true, item: photoMediaItem(photo, attachment) };
+      } catch (error) {
+        if (isMediaGone(error)) return { ok: false, reason: "gone" };
+        throw error;
+      }
     }
 
     case "youtube": {
@@ -195,11 +239,11 @@ export async function attach(postId: string, source: AttachSource): Promise<Atta
           error: "That doesn't look like a YouTube video link.",
         };
       }
-      const video = await getOrCreate(
-        async () => (await db.insert(videos).values({ youtubeId }).returning())[0],
-        async () => (await db.select().from(videos).where(eq(videos.youtubeId, youtubeId)))[0],
+      const { row: video, attachment } = await storeAndAttach(
+        postId,
+        () => storeVideo(youtubeId),
+        (row) => ({ videoId: row.id }),
       );
-      const attachment = await attachOnce(postId, { videoId: video.id });
       return {
         ok: true,
         item: {
@@ -229,11 +273,11 @@ export async function attach(postId: string, source: AttachSource): Promise<Atta
         return { ok: false, reason: "rejected", error: describeFetchFailure(result.reason) };
       }
 
-      const photo = await getOrCreate(
-        async () => (await db.insert(photos).values({ sourceUrl }).returning())[0],
-        async () => (await db.select().from(photos).where(eq(photos.sourceUrl, sourceUrl)))[0],
+      const { row: photo, attachment } = await storeAndAttach(
+        postId,
+        () => storeOutsideImage(sourceUrl),
+        (row) => ({ photoId: row.id }),
       );
-      const attachment = await attachOnce(postId, { photoId: photo.id });
       return { ok: true, item: photoMediaItem(photo, attachment) };
     }
   }
@@ -380,73 +424,4 @@ export async function deletePostWithMedia(postId: string): Promise<{ kind: strin
 
   await release(refs);
   return deleted ?? null;
-}
-
-async function release(refs: { photoId: string | null; videoId: string | null }[]) {
-  await derefPhotos(refs.flatMap((r) => (r.photoId ? [r.photoId] : [])));
-  await derefVideos(refs.flatMap((r) => (r.videoId ? [r.videoId] : [])));
-}
-
-// A Photo can be referenced by any number of posts/galleries at once
-// (010-galleries/plan.md §1b), so deleting a post_media row doesn't mean
-// the underlying Photo should go — only when nothing references it
-// anymore. Call this after removing the post_media row(s) for some
-// photoIds (by cascade, via a post/gallery delete, or explicitly, via a
-// single-photo delete) to clean up any that are now orphaned.
-async function derefPhotos(photoIds: string[]) {
-  if (photoIds.length === 0) return;
-
-  const stillReferenced = await db
-    .select({ photoId: postMedia.photoId })
-    .from(postMedia)
-    .where(inArray(postMedia.photoId, photoIds));
-  const referencedIds = new Set(stillReferenced.map((row) => row.photoId));
-
-  const orphanedIds = photoIds.filter((id) => !referencedIds.has(id));
-  if (orphanedIds.length === 0) return;
-
-  const orphanedPhotos = await db
-    .select({ id: photos.id, blobUrl: photos.blobUrl, thumbUrl: photos.thumbUrl })
-    .from(photos)
-    .where(inArray(photos.id, orphanedIds));
-
-  // DB rows first, then blobs: if a blob delete fails after this, only a hidden blob is
-  // orphaned, versus a DB row still pointing at an already-deleted blobUrl.
-  await db.delete(photos).where(inArray(photos.id, orphanedIds));
-
-  // An external image's bytes live at its source, not in our Blob store —
-  // there's nothing of ours to delete for it (016-external-images/plan.md
-  // §2), and its sourceUrl must never reach del().
-  const blobUrls = orphanedPhotos.flatMap((photo) =>
-    [photo.blobUrl, photo.thumbUrl].filter((url): url is string => url !== null),
-  );
-  // Batched, 100 URLs per request, rather than one request per file:
-  // deleting a big post used to fire every delete at once. A failure is
-  // only logged; the daily orphan sweep (lib/orphan-blob-sweep.ts)
-  // removes whatever is left.
-  for (let i = 0; i < blobUrls.length; i += 100) {
-    try {
-      await del(blobUrls.slice(i, i + 100));
-    } catch (error) {
-      console.error("Failed to delete blobs for orphaned photos:", error);
-    }
-  }
-}
-
-// Same shape as derefPhotos, minus the Blob deletion — a Video owns no
-// bytes of its own (012-video-support/plan.md §3), so cleaning up an
-// orphaned one is just the `videos` row.
-async function derefVideos(videoIds: string[]) {
-  if (videoIds.length === 0) return;
-
-  const stillReferenced = await db
-    .select({ videoId: postMedia.videoId })
-    .from(postMedia)
-    .where(inArray(postMedia.videoId, videoIds));
-  const referencedIds = new Set(stillReferenced.map((row) => row.videoId));
-
-  const orphanedIds = videoIds.filter((id) => !referencedIds.has(id));
-  if (orphanedIds.length === 0) return;
-
-  await db.delete(videos).where(inArray(videos.id, orphanedIds));
 }

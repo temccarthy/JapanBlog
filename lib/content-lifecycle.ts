@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, rawSql } from "@/lib/db";
-import { postMedia, posts } from "@/lib/db/schema";
+import { posts } from "@/lib/db/schema";
 import { sendNewPostEmails } from "@/lib/send-content-emails";
 import { parseLocationList } from "@/lib/location";
 import { armPublishTimer, MAX_ARM_AHEAD_MS } from "@/lib/schedule-timer";
@@ -133,23 +133,8 @@ export async function createDraft(kind: ContentKind): Promise<never> {
 
 const EMPTY_DRAFT_GRACE_MS = 3000;
 
-async function isStillEmptyDraft(id: string): Promise<boolean> {
-  const [row] = await db
-    .select({ title: posts.title })
-    .from(posts)
-    .where(eq(posts.id, id));
-  if (!row || row.title !== "") return false;
-
-  const [anyMedia] = await db
-    .select({ id: postMedia.id })
-    .from(postMedia)
-    .where(eq(postMedia.postId, id))
-    .limit(1);
-  return !anyMedia;
-}
-
 // Fire-and-forget cleanup called when the author leaves a draft's edit
-// page (see components/DraftCleanupWatcher.tsx) — re-checks DB truth
+// page (see components/DraftCleanupWatcher.tsx) — goes by DB truth
 // rather than trusting anything the client claims, since title only ever
 // transitions "" -> non-empty (Save/Publish both require a non-empty
 // title), never back, so title === "" here means Save was never once
@@ -160,20 +145,28 @@ async function isStillEmptyDraft(id: string): Promise<boolean> {
 // gallery draft.
 //
 // A photo upload or a Save can still be in flight at the exact moment the
-// author navigates away — "empty" is checked once, then again after a
-// short grace period, so a same-second upload/save has time to land and
-// flip the answer before this becomes final. This narrows the race rather
-// than closing it outright (an upload slower than the grace period could
-// still lose it), which is an acceptable trade for a fire-and-forget
-// best-effort cleanup — save separately refuses to silently pretend
-// success if this ever does win the race after all.
+// author navigates away, so this waits a short grace period first. The check
+// and the delete are then one step, so a title or photo saved at that moment
+// is never lost — which takes two statements. A single DELETE could wait for
+// a photo being attached, then judge "empty" from before the photo existed
+// and delete both. The lock waits for that photo first, and the second
+// statement, with its own fresh view (Read Committed), then sees it.
 export async function deleteIfEmptyDraft(id: string): Promise<void> {
-  if (!(await isStillEmptyDraft(id))) return;
   await new Promise((resolve) => setTimeout(resolve, EMPTY_DRAFT_GRACE_MS));
-  if (!(await isStillEmptyDraft(id))) return;
 
-  await db.delete(posts).where(eq(posts.id, id));
-  revalidatePath("/admin");
+  const [, deleted] = await rawSql.transaction(
+    [
+      rawSql`SELECT id FROM posts WHERE id = ${id} AND title = '' FOR UPDATE`,
+      rawSql`
+        DELETE FROM posts
+        WHERE id = ${id} AND title = ''
+          AND NOT EXISTS (SELECT 1 FROM post_media WHERE post_id = ${id})
+        RETURNING id
+      `,
+    ],
+    { isolationLevel: "ReadCommitted" },
+  );
+  if (deleted.length > 0) revalidatePath("/admin");
 }
 
 export async function publish(id: string): Promise<void> {
