@@ -124,14 +124,13 @@ The system must
   for example because the post was deleted during the upload
 - each day, before the existing file cleanup, delete uploaded photos that no
   post or gallery uses and whose files are at least a day old
-- check again, in the same statement that deletes a photo's row, that
-  nothing uses it
+- check again, as it deletes a photo's row, that nothing uses it
 - treat a photo deleted at the moment it's being reused as gone, so the
   editor uploads the file again instead of showing an error
 - keep the daily cleanup's safety stops, and count these photos' files
   toward them
-- delete an abandoned empty draft in a single statement that checks it's
-  still empty, so a title or photo saved at that moment is never lost
+- check that an abandoned draft is still empty and delete it as one step, so
+  a title or photo saved at that moment is never lost
 - list what the new cleanup would delete, without deleting anything, from
   the existing hand-run script
 
@@ -145,6 +144,9 @@ The system must
 - on Save and autosave, store everything else and leave out a location with
   no name. It stays on screen with "Add a name to save this location."
   beside it
+- keep the saved version of a location, with its old name, when the author
+  clears the name of one that was already saved, until it's renamed or
+  removed. Only locations that were never saved are left out
 - on Publish and Schedule, stop before anything is saved and show "Name or
   remove the unnamed location first."
 - still reject a location whose coordinates are missing or out of range
@@ -186,8 +188,8 @@ No stored data changes shape.
   that of its stored file, since photo rows have no date of their own. An
   outside image or a video stores no file here, so an unused one costs
   nothing and the daily cleanup ignores it.
-- **Unnamed location**: a location in the editor whose name is blank. It
-  exists only in that tab.
+- **Unnamed location**: a location in the editor whose name is blank. If it
+  was never saved, it exists only in that tab.
 - **Attempt**: one try at subscribing, asking for a link, or replying,
   counted by internet connection. Subscribing and asking for a link share a
   count. Replies have their own.
@@ -202,16 +204,8 @@ No stored data changes shape.
 - A failed attach leaves no photo row behind, and the daily cleanup picks
   unused photos over a day old and nothing else.
 - A post with an unnamed location saves its title and body, and won't
-  publish (e2e).
+  publish. Clearing a saved location's name and saving keeps the place on
+  the post (e2e).
 - Photos picked together land in pick order when a later one finishes first,
   and a reload waits for running uploads (unit).
 - All existing unit and e2e tests pass after each part.
-
-## 9. Needs Human Decision
-1. **Clearing the name of a location that's already saved.** Leaving out
-   every unnamed location means that if the author clears a saved location's
-   name to retype it, and autosave runs at that moment, the place disappears
-   from the post until it has a name again. On a published post, readers
-   would see it go. Recommendation: until it's renamed or removed, keep the
-   saved version of that location, with its old name, and leave out only
-   locations that were never saved.
