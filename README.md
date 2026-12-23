@@ -64,12 +64,4 @@ emailed from there is real. Password hashes come from
 Every new migration goes to both databases in the same sitting, so the E2E
 branch never drifts from prod.
 
-`scripts/run-e2e-dev.sh` starts a second `next dev` on port 3100 against the
-throwaway E2E branch with committed fixture passwords, reading only
-`.env.e2e`. It runs alongside the normal dev server (it uses its own
-`.next-e2e` build directory), but stop it before `npm run test:e2e`, which
-uses the same port. `npx tsx scripts/seed-e2e-mock.ts` fills that
-branch with realistic mock posts, galleries and comments for clicking
-around; re-run it after `npm run test:e2e`, which wipes it.
-
 See [CLAUDE.md](CLAUDE.md) for the fuller project guide.

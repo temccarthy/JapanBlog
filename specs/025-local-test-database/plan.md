@@ -58,16 +58,14 @@ author's, stop and ask.
   `neon.tech`. That throw is the guard in the spec: a wrong connection string
   fails instead of reaching a real database.
 - `postgres.mts`: start and stop.
-  - `startThrowaway()`: `initdb` in a new temp folder, free ports for
+  - `startPostgres()`: `initdb` in a new temp folder, free ports for
     Postgres and the adapter, listening on 127.0.0.1 only, with `fsync` off.
     Migrates one template database, then `createDatabase(name)` copies it,
     which is much faster than migrating each one.
-  - `startKept()`: the same with a kept folder, `.test-site-db/`
-    (gitignored), migrating on every start.
-  - Both stop Postgres on exit, on an error, and on Ctrl-C. A throwaway
-    folder is deleted. Only ever stop the process this run started.
+  - It stops Postgres and deletes the folder on exit, on an error, and on
+    Ctrl-C. Only ever stop the process this run started.
 
-`scripts/migrate.mts` exports its migrate step so both paths share it.
+`scripts/migrate.mts` exports its migrate step so both share it.
 
 ### A3. The browser tests: `scripts/e2e.mts`
 `npm run test:e2e` runs this instead of Playwright directly.
@@ -99,12 +97,34 @@ download fonts again. Add the three to `tsconfig.json`, and change the
 `npm run test:e2e`. `resetDb()` deletes everything, so only a launcher
 chooses its target. Update the comment on `workers: 1` too.
 
-### A4. The test site: `npm run dev:test`
-`scripts/dev-test.mts` replaces `scripts/run-e2e-dev.sh`: the kept database,
-port 3100, the same fixture passwords and `.next-e2e` build folder. `--seed`
-fills it with the mock posts first, which clears what was there; `--many`
-passes through. `seed-e2e-mock.ts` runs only through this. Update the header
-comments in it and in `scripts/design-check.mjs`.
+### A4. Servers and ports
+
+| Port | What | Who | Database |
+|---|---|---|---|
+| 3000 | Dev server, `npm run dev` | The author | The real one |
+| 3100 | Scratch server, `npm run dev:scratch` | Claude | Throwaway, local |
+| 3101 to 3103 | Browser tests | `test:e2e` | Throwaway, local |
+| 3101 | Neon check | `test:e2e:neon` | Neon's e2e branch |
+| 3104 | Phone test (part D) | `test:phone` | Throwaway, local |
+
+`scripts/dev-scratch.mts` replaces `scripts/run-e2e-dev.sh`: a throwaway
+Postgres, port 3100, the same fixture passwords and `.next-e2e` build folder.
+It starts empty. `--mock` loads the mock posts from `seed-e2e-mock.ts`, which
+`scripts/design-check.mjs` needs because it finds pages by their titles;
+`--many` passes through. Both are for Claude's design checks only.
+
+Every current mention of port 3100 or the old script has to change or go:
+
+| File | Change |
+|---|---|
+| `scripts/run-e2e-dev.sh` | Delete |
+| `tests/e2e/fixtures.ts` | Port comes from `E2E_PORT` |
+| `playwright.config.ts`, `next.config.ts`, `eslint.config.mjs` | Comments name the new scripts |
+| `scripts/seed-e2e-mock.ts`, `scripts/design-check.mjs` | Header comments say `npm run dev:scratch -- --mock` |
+| `CLAUDE.md` | Commands, the build-folder note, "Starting the servers", "Browser/manual testing", and Deployment's "no staging site" line |
+| `README.md` | Test commands only; it doesn't mention the scratch server |
+
+Older specs mention 3100 as a record of what was done then. Leave them.
 
 ## Part B: Database tests
 
@@ -168,7 +188,7 @@ and undo it.
 | `npm run test:e2e` | Browser tests, local |
 | `npm run test:all` | Unit, then database, then browser, then the phone test once D lands |
 | `npm run test:e2e:neon` | Browser tests against Neon |
-| `npm run dev:test` | The test site on 3100 |
+| `npm run dev:scratch` | Claude's scratch server on 3100 |
 
 `test:all` runs its steps in turn, quickest first, and stops at the first
 failure.
@@ -180,9 +200,7 @@ prints the host first. It's the only thing that still reads `.env.e2e`, apart
 from `db:migrate:e2e`, which stays.
 
 ### C3. Docs
-- `CLAUDE.md`: the commands, "Starting the servers" (its list, and the note
-  that the tests share port 3100 and wipe its database), "Browser/manual
-  testing", the separate-build-folder note, and "Keep the E2E database in sync with prod",
+- `CLAUDE.md`: the commands, and "Keep the E2E database in sync with prod",
   which becomes "run the Neon check after a migration, a Neon or Drizzle
   upgrade, or a change to `lib/db/index.ts`". Add: run `test:all` before
   asking to push.

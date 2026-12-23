@@ -140,7 +140,8 @@ An agent may start any of these itself, without asking:
 - `npm run dev` (port 3000): the real database, photos and email. Fine for
   looking at pages; anything saved, deleted or sent there is real, so use the
   E2E server below to try out changes that write.
-- `scripts/run-e2e-dev.sh` (port 3100): the throwaway E2E database.
+- `scripts/run-e2e-dev.sh` (port 3100): the throwaway E2E database. For
+  agents only: the human looks at new features on port 3000.
 - `npm run test:e2e`: starts its own server, also on port 3100. Stop
   `run-e2e-dev.sh` first or it can't start. It wipes the E2E database.
 
@@ -168,7 +169,8 @@ doing first.
 Vercel project `japan-blog`, Git-connected:
 
 - `main` → production, `www.timgoestojapan.com` (apex redirects to www).
-- There is no staging site. Try changes out on the E2E server instead.
+- There is no staging site. The human checks new features on port 3000 before
+  deploying; agents try out changes that write on port 3100.
 - DNS is at Namecheap; domain redirects are set in Vercel.
 - **Migrate before pushing.** A push to `main` deploys straight away, so apply
   any new migration to prod first (the human runs `npm run db:migrate`), and keep it

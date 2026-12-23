@@ -40,10 +40,10 @@ Nothing readers see changes. In order, each part able to ship on its own:
 ## 4. User Scenarios
 - As the author, I run the browser tests on a train with no signal and they
   pass.
-- As the author, I click around the test site on port 3100, run the browser
-  tests, and come back to find what I'd made on 3100 still there.
 - As the author, I look at a new feature on port 3000 with my real posts, as
-  I do today.
+  I do today. It's the only local site I ever open.
+- As the author, I ask Claude for a new delete button. Claude tries it out on
+  its own throwaway copy of the site, so none of my posts are touched.
 - As the author, I add a migration. The next local test run already has it.
 - As the author, I upgrade the Neon package. Claude runs the Neon check
   before asking me to push.
@@ -63,9 +63,11 @@ The system must
   with its own site and its own database, and still one test at a time
   within a group
 - run a single test file, or tests matching a name, when asked
-- run the test site on port 3100 with its own database, which keeps its data
-  between runs
-- offer the mock posts as an option on 3100, not a requirement
+- give Claude a scratch server on port 3100 for trying out changes that
+  save, delete or send. It starts empty, runs only while Claude is using it,
+  and its database is deleted when it stops
+- work without the author ever starting, filling or knowing about the scratch
+  server
 - refuse to run if a test would reach a database that isn't the local one,
   except in the Neon check
 - say plainly what to install if Postgres 17 is missing
@@ -121,7 +123,10 @@ fonts once.
 No stored data changes shape.
 
 - **Test database**: a local database made for one run and deleted after it.
-- **Test site**: the site on port 3100, with a local database that is kept.
+- **Dev server**: the site on port 3000, with the real posts, photos and
+  subscribers. The only local site the author uses.
+- **Scratch server**: the site on port 3100, with a throwaway local database.
+  Only Claude uses it.
 - **Neon check**: the browser tests run against Neon's e2e branch.
 
 ## 8. Success Criteria
