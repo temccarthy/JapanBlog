@@ -12,5 +12,8 @@ export const SESSION_SECRET =
 
 export const SCHEDULED_PUBLISH_SECRET = "e2e-test-scheduled-publish-secret";
 
-export const PORT = 3100;
+// scripts/e2e.mts runs the tests in groups at the same time, each with its own
+// port, build folder, saved sign-ins and output folder.
+export const GROUP = process.env.E2E_GROUP ?? "1";
+export const PORT = Number(process.env.E2E_PORT ?? 3101);
 export const BASE_URL = `http://localhost:${PORT}`;

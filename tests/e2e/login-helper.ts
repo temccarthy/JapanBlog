@@ -1,6 +1,17 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { GROUP } from "./fixtures";
+
+// Fills in and submits the login form already on screen.
+export async function enterPassword(page: Page, password: string) {
+  const field = page.locator('input[name="password"]');
+  // The form focuses it once React is running; a submit before then can be
+  // lost on a dev server that's busy compiling.
+  await expect(field).toBeFocused();
+  await field.fill(password);
+  await page.click('button[type="submit"]');
+}
 
 // Waits for the login to finish (the page leaves /login) so a following
 // goto() can't cancel it mid-flight and land back on the login page. Pass
@@ -13,8 +24,7 @@ export async function loginAs(
 ) {
   const url = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   await page.goto(url);
-  await page.fill('input[name="password"]', password);
-  await page.click('button[type="submit"]');
+  await enterPassword(page, password);
   if (expectSuccess) {
     await page.waitForURL((u) => !u.pathname.startsWith("/login"));
   }
@@ -32,7 +42,7 @@ export async function loginAs(
 export type SavedRole = "reader" | "author";
 
 export function authFile(role: SavedRole) {
-  return join(__dirname, ".auth", `${role}.json`);
+  return join(__dirname, ".auth", GROUP, `${role}.json`);
 }
 
 export async function signInAs(page: Page, role: SavedRole, path = "/") {

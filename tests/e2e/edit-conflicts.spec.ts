@@ -75,8 +75,11 @@ test.describe("015-edit-conflicts", () => {
     await save(desktop);
     await expect(desktop.getByText("All changes saved")).toBeVisible();
 
-    await returnToTab(phone);
-    await expect(body(phone)).toHaveValue("Written on desktop");
+    // Re-fire until it lands: under load the phone tab may not be listening yet.
+    await expect(async () => {
+      await returnToTab(phone);
+      await expect(body(phone)).toHaveValue("Written on desktop", { timeout: 1_000 });
+    }).toPass();
     await expect(phone.getByText("Updated with changes from another device.")).toBeVisible();
 
     // Now current, so its own saves go through.

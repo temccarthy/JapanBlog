@@ -5,16 +5,16 @@ bumps. Nothing is pushed without asking.
 
 ## Part A: Local database
 
-- [ ] A001 Install `postgresql@17`; check `postgresql@16` holds nothing of the author's, then remove it; ask first if it does (plan A1)
-- [ ] A002 Add `pg` and `@types/pg` as dev dependencies; write `scripts/test-db/neon-adapter.mts` and `redirect-neon.cjs` (plan A2)
-- [ ] A003 `scripts/test-db/postgres.mts`: throwaway databases copied from a migrated template, always stopped and deleted on exit; share the migrate step with `scripts/migrate.mts`
-- [ ] A004 Port, build folder, sign-ins and output folder come from the environment; `tsconfig.json` and `eslint.config.mjs` know the new build folders (plan A3)
-- [ ] A005 `playwright.config.ts` and `db-helpers.ts` stop reading `.env.e2e` and explain what to run when no database is given
-- [ ] A006 `scripts/e2e.mts` with three groups started in turn, and one group when given arguments; point `test:e2e` at it. Include `--neon` (plan C2) here, so the Neon run is never lost
-- [ ] A007 `scripts/dev-scratch.mts` and `npm run dev:scratch`; delete `run-e2e-dev.sh` (plan A4)
-- [ ] A008 Work through plan A4's table of mentions, then `git grep -nE "3100|run-e2e-dev" -- ':!specs'`: every hit left means the scratch server
-- [ ] A009 Check: all browser tests pass locally and with `--neon`; a second run passes with the network off; Ctrl-C and a failing test leave no Postgres running; the scratch server starts empty, runs alongside the dev server and the tests, and leaves nothing behind; a `neon.tech` address is refused
-- [ ] A010 Lint, types, unit tests; commit
+- [x] A001 Install `postgresql@17`; check `postgresql@16` holds nothing of the author's, then remove it; ask first if it does (plan A1)
+- [x] A002 Add `pg` and `@types/pg` as dev dependencies; write `scripts/test-db/neon-adapter.mts` and `redirect-neon.cjs` (plan A2)
+- [x] A003 `scripts/test-db/postgres.mts`: throwaway databases copied from a migrated template, always stopped and deleted on exit; share the migrate step with `scripts/migrate.mts`
+- [x] A004 Port, build folder, sign-ins and output folder come from the environment; `tsconfig.json` and `eslint.config.mjs` know the new build folders (plan A3)
+- [x] A005 `playwright.config.ts` and `db-helpers.ts` stop reading `.env.e2e` and explain what to run when no database is given
+- [x] A006 `scripts/e2e.mts` with three groups started in turn, and one group when given arguments; point `test:e2e` at it. Include `--neon` (plan C2) here, so the Neon run is never lost
+- [x] A007 `scripts/dev-scratch.mts` and `npm run dev:scratch`; delete `run-e2e-dev.sh` (plan A4)
+- [x] A008 Work through plan A4's table of mentions, then `git grep -nE "3100|run-e2e-dev" -- ':!specs'`: every hit left means the scratch server
+- [x] A009 Check: all browser tests pass locally and with `--neon`; a second run passes with the network off; Ctrl-C and a failing test leave no Postgres running; the scratch server starts empty, runs alongside the dev server and the tests, and leaves nothing behind; a `neon.tech` address is refused
+- [x] A010 Lint, types, unit tests; commit
 
 ## Part B: Database tests
 

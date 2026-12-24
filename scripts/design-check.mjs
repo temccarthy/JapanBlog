@@ -3,8 +3,8 @@
 // reader pages or runs the impeccable detector on them. Read-only: it never
 // writes to the app or the database.
 //
-// Needs scripts/run-e2e-dev.sh running on :3100 with the mock seed loaded
-// (npx tsx scripts/seed-e2e-mock.ts). Uses Playwright's bundled Chromium, so
+// Needs the scratch server running on :3100 with the mock posts loaded
+// (npm run dev:scratch -- --mock). Uses Playwright's bundled Chromium, so
 // no separate Chrome install is needed. The "scan" mode also needs the
 // impeccable skill installed locally (it's gitignored):
 //   npx impeccable@4.13.2 install --providers=claude --project --no-hooks

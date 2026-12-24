@@ -3,17 +3,16 @@
 // the site can be clicked through (UI/UX review, manual testing) with
 // something closer to real use than the E2E suite's bare fixtures.
 //
-// Run from the repo root, against the same DB scripts/run-e2e-dev.sh uses:
-//   npx tsx scripts/seed-e2e-mock.ts [--many]
+// Run through the scratch server, which starts with this loaded:
+//   npm run dev:scratch -- --mock [--many]
 //
 // --many also inserts short text-only filler posts and galleries spread
 // through 2026, so the home and galleries lists run to three batches and
 // loading as you scroll (specs/020-load-as-you-scroll) can be clicked
 // through. Without it the seed is unchanged.
 //
-// Resets the E2E DB first (the same resetDb() the Playwright suite's
-// global setup runs), so it's safe to re-run — and it has to be re-run
-// after any `npm run test:e2e`, which wipes everything this inserts.
+// Resets the database first (the same resetDb() the Playwright suite's
+// global setup runs), so it's safe to re-run.
 //
 // Only ever touches E2E_DATABASE_URL (via tests/e2e/db-helpers.ts), never
 // the real DATABASE_URL. Photos are generated SVG placeholders written to

@@ -4,7 +4,7 @@ import { signInAs } from "./login-helper";
 
 // specs/020-load-as-you-scroll: loading more posts is a Server Action, and
 // every Server Action is a public endpoint. This takes the real request a
-// logged-in reader's "Load more posts" sends and replays it with no
+// logged-in reader's loading of more posts sends and replays it with no
 // session, to the gated home page and to /login, which proxy.ts leaves open.
 // Neither may return a post. (Next forwards an action posted to a page that
 // doesn't use it to one that does, so both paths meet proxy.ts before the
@@ -22,13 +22,15 @@ test.describe("020: the load-more action needs a session", () => {
 
     await signInAs(page, "reader", "/?sort=old");
     // At this size the first batch fills the screen, so nothing loads by
-    // itself before the link is pressed.
+    // itself until the reader scrolls down.
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto("/?sort=old");
     const actionRequest = page.waitForRequest(
       (req) => req.method() === "POST" && Boolean(req.headers()["next-action"]),
     );
-    await page.getByRole("button", { name: "Load more posts" }).click();
+    // Scrolling to the link is enough to send it. Clicking would race that:
+    // the list starts loading and removes the link before the click lands.
+    await page.getByRole("button", { name: "Load more posts" }).scrollIntoViewIfNeeded();
     const captured = await actionRequest;
     // Oldest first, the second batch holds the newest posts, not `oldest`.
     await expect(page.getByText("Load-more filler 20")).toBeVisible();

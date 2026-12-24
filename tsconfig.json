@@ -10,6 +10,7 @@
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -39,8 +40,12 @@
     ".next-e2e/types/**/*.ts",
     ".next-e2e/dev/types/**/*.ts",
     ".next-e2e/dev/dev/types/**/*.ts",
-    ".next-e2e-test/dev/types/**/*.ts",
-    ".next-e2e-test/dev/dev/types/**/*.ts"
+    ".next-e2e-test-1/dev/types/**/*.ts",
+    ".next-e2e-test-1/dev/dev/types/**/*.ts",
+    ".next-e2e-test-2/dev/types/**/*.ts",
+    ".next-e2e-test-2/dev/dev/types/**/*.ts",
+    ".next-e2e-test-3/dev/types/**/*.ts",
+    ".next-e2e-test-3/dev/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

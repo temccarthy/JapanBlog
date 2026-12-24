@@ -114,22 +114,33 @@ npm run lint          # eslint
 npm test              # vitest run — unit tests (sanitization, redirect safety, etc.)
 npm run db:migrate    # apply drizzle/ migrations to the REAL database (scripts/migrate.mts,
                        # reads DATABASE_URL_UNPOOLED from .env.local — the human runs this)
-npm run db:migrate:e2e # same, against the throwaway E2E branch (reads .env.e2e only)
-npm run test:e2e       # playwright test — needs E2E_DATABASE_URL in .env.e2e
-                       # (a throwaway Neon branch, separate from DATABASE_URL)
+npm run db:migrate:e2e # same, against Neon's e2e branch (reads .env.e2e only)
+npm run test:e2e       # playwright, against a throwaway local Postgres
+npm run test:e2e -- edit-conflicts     # one file, or -g "name"
+npm run test:e2e -- --neon             # against Neon's e2e branch instead
+npm run dev:scratch    # agents' scratch server on port 3100
 ```
 
-Playwright's `webServer` boots its own `next dev` on port 3100 with
-throwaway fixture credentials (`tests/e2e/fixtures.ts`) and `NODE_ENV=test`,
-which makes Next skip `.env.local` entirely — real secrets never touch the
-test run.
+The browser tests and the scratch server start their own Postgres 17
+(`brew install postgresql@17`) and delete it afterwards. The site keeps its
+normal Neon driver: `scripts/test-db/` answers it locally and refuses any
+request to Neon. `scripts/e2e.mts` runs the tests in three groups at once,
+each with its own server (ports 3101-3103), database, `.next-e2e-test-<group>`
+build folder and saved sign-ins. Their `next dev` runs with `NODE_ENV=test`,
+which makes Next skip `.env.local` entirely — real secrets never touch a test
+run. The first run after an install needs a network connection, because Next
+downloads the site's fonts once.
+
+A test must not act on a page before it has hydrated: the local database
+answers faster than a busy dev server sends JavaScript. Sign in with
+`loginAs`/`enterPassword`, and re-fire synthetic events until they land.
 
 **Next 16 locks one dev server per project directory, keyed off `distDir`
 (`<distDir>/dev/lock`), regardless of port.** By default that's a shared
 lock (everything uses plain `.next`), so a second `next dev` in the same
 checkout refuses to start. `next.config.ts` reads `NEXT_DIST_DIR` to
-override `distDir`, and both `scripts/run-e2e-dev.sh` and Playwright's
-`webServer` (`.next-e2e` / `.next-e2e-test` respectively) set it — so either
+override `distDir`, and both `scripts/dev-scratch.mts` and Playwright's
+`webServer` (`.next-e2e` / `.next-e2e-test-<group>`) set it — so either
 can run at the same time as a plain `npm run dev`, no need to stop one
 before starting the other.
 
@@ -139,30 +150,27 @@ An agent may start any of these itself, without asking:
 
 - `npm run dev` (port 3000): the real database, photos and email. Fine for
   looking at pages; anything saved, deleted or sent there is real, so use the
-  E2E server below to try out changes that write.
-- `scripts/run-e2e-dev.sh` (port 3100): the throwaway E2E database. For
+  scratch server below to try out changes that write.
+- `npm run dev:scratch` (port 3100): a throwaway, empty local database. For
   agents only: the human looks at new features on port 3000.
-- `npm run test:e2e`: starts its own server, also on port 3100. Stop
-  `run-e2e-dev.sh` first or it can't start. It wipes the E2E database.
+- `npm run test:e2e`: starts its own servers on ports 3101-3103, so it can
+  run while the other two are up.
 
 Check whether the human already has `npm run dev` running before starting
 another, and stop only servers you started.
 
 ### Browser/manual testing (agent-driven)
 
-`scripts/run-e2e-dev.sh` starts `next dev` on port 3100 against the
-throwaway E2E Neon branch, using the same fixture passwords as the E2E
-suite (`tests/e2e/fixtures.ts`: reader `e2e-test-reader-password`, author
+`npm run dev:scratch` starts `next dev` on port 3100 against a throwaway local
+database, using the same fixture passwords as the E2E suite
+(`tests/e2e/fixtures.ts`: reader `e2e-test-reader-password`, author
 `e2e-test-author-password`) — this is the correct way for an agent to
 click through a feature in a real browser (e.g. via a headless-Chromium
-driver) to verify it works. It reads its DB connection string from
-`.env.e2e`, a file scoped to holding only `E2E_DATABASE_URL` — nothing
-else lives there, so running it doesn't break the
-standing rule against reading `.env*` files, which still covers `.env.local`
-and everything else. It's safe to leave running alongside the human's own
-`npm run dev` (see the distDir note above) — start it whenever a feature
-needs a real-browser check, no need to ask the human to stop what they're
-doing first.
+driver) to verify it works. It starts empty; `npm run dev:scratch -- --mock`
+loads the mock posts (`--mock --many` for enough to scroll). It reads no
+`.env*` file, and the database is deleted when it stops. Start it whenever a
+feature needs a real-browser check, no need to ask the human to stop what
+they're doing first.
 
 ## Deployment
 

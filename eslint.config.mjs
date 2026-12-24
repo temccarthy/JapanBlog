@@ -12,12 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // scripts/run-e2e-dev.sh and playwright.config.ts's webServer point at
-    // separate distDirs (.next-e2e, .next-e2e-test) so a second dev server
-    // can run alongside `npm run dev` — same generated build output as
-    // .next/**, needs the same ignore.
-    ".next-e2e/**",
-    ".next-e2e-test/**",
+    // The scratch server (scripts/dev-scratch.mts) and each browser test group
+    // (scripts/e2e.mts) build into their own .next-* folder so they can run
+    // alongside `npm run dev` — same generated output as .next/**.
+    ".next-*/**",
     // Vendored maplibre-gl worker chunks (scripts/copy-maplibre-worker.mjs
     // copies them from node_modules into public/ verbatim, minified) —
     // not our source, shouldn't be linted as if it were.

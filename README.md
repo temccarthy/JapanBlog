@@ -51,10 +51,14 @@ npm run dev            # next dev, port 3000, against the real (remote) Neon/Blo
 npm run build          # next build
 npm run lint           # eslint
 npm test               # vitest unit tests
-npm run test:e2e       # playwright, against a throwaway Neon branch (.env.e2e)
+npm run test:e2e       # playwright, against a throwaway local Postgres 17
 npm run db:migrate     # apply drizzle/ migrations to the real database
 npm run db:migrate:e2e # same, against the E2E branch
 ```
+
+The browser tests need Postgres 17 (`brew install postgresql@17`). They start
+and delete their own database. `npm run test:e2e -- --neon` runs them against
+Neon's e2e branch instead (`.env.e2e`).
 
 Point `.env.local` at the real Neon, Blob and Resend credentials and edit
 away; Fast Refresh updates the browser on save. Anything saved, deleted or

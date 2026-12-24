@@ -1,30 +1,20 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-if (existsSync(".env.e2e")) process.loadEnvFile(".env.e2e");
 
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import { eq } from "drizzle-orm";
 import * as schema from "../../lib/db/schema";
 import { generateSubscriptionToken } from "../../lib/subscription-token";
-
-const url = process.env.E2E_DATABASE_URL;
-if (!url) {
-  throw new Error(
-    "E2E_DATABASE_URL is not set in .env.e2e — needs a throwaway Neon " +
-      "branch's connection string, kept separate from the real DATABASE_URL.",
-  );
-}
+import { testDatabaseUrl } from "./database-url";
 
 // Deliberately separate from lib/db/index.ts, which reads DATABASE_URL (the
-// real production database) — this always points at the throwaway test
-// branch, regardless of what the app server under test is configured with.
-export const testDb = drizzle(neon(url), { schema });
+// real production database) — this only ever uses E2E_DATABASE_URL.
+export const testDb = drizzle(neon(testDatabaseUrl()), { schema });
 
 export async function resetDb() {
   // One batched request (a single transaction, statements in order) instead
-  // of seven sequential round-trips to the remote Neon branch — the round
-  // trips were most of this helper's ~1.5s.
+  // of seven sequential round-trips — in the Neon check, the round trips were
+  // most of this helper's ~1.5s.
   await testDb.batch([
     // posts first — cascades away post_media rows, which is required before
     // photos itself can be cleared (photos has no cascade from post_media,
@@ -56,6 +46,14 @@ export async function resetDb() {
   ]);
 }
 
+// "Now", but never the same twice: two inserts can land in one millisecond on a
+// local database, and posts tied on publishedAt are listed by their random id.
+let lastPublishedAt = 0;
+function publishedNow() {
+  lastPublishedAt = Math.max(Date.now(), lastPublishedAt + 1);
+  return new Date(lastPublishedAt);
+}
+
 export async function createTestPost(overrides: {
   title: string;
   body?: string;
@@ -67,7 +65,7 @@ export async function createTestPost(overrides: {
     .values({
       title: overrides.title,
       body: overrides.body ?? "",
-      publishedAt: overrides.published === false ? null : new Date(),
+      publishedAt: overrides.published === false ? null : publishedNow(),
       scheduledAt: overrides.scheduledAt ?? null,
     })
     .returning();
@@ -133,7 +131,7 @@ export async function createTestGallery(overrides: {
       title: overrides.title,
       body: overrides.body ?? "",
       kind: "gallery",
-      publishedAt: overrides.published === false ? null : new Date(),
+      publishedAt: overrides.published === false ? null : publishedNow(),
       scheduledAt: overrides.scheduledAt ?? null,
     })
     .returning();

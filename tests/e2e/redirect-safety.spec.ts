@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createTestPost, resetDb } from "./db-helpers";
-import { loginAs } from "./login-helper";
+import { enterPassword, loginAs } from "./login-helper";
 import { READER_PASSWORD } from "./fixtures";
 
 test.describe("T049: shared post link redirects back to that exact path after login", () => {
@@ -12,8 +12,7 @@ test.describe("T049: shared post link redirects back to that exact path after lo
     await page.goto(postPath);
     await expect(page).toHaveURL(`/login?next=${encodeURIComponent(postPath)}`);
 
-    await page.fill('input[name="password"]', READER_PASSWORD);
-    await page.click('button[type="submit"]');
+    await enterPassword(page, READER_PASSWORD);
 
     await expect(page).toHaveURL(postPath);
     await expect(page.getByRole("heading", { name: "T049 post" })).toBeVisible();
