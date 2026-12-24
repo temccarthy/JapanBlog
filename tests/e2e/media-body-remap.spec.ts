@@ -55,7 +55,10 @@ test.describe("017 media body remap", () => {
       .poll(async () => stored(post.id))
       .toEqual({ body: "See first and [second](photo:1).", revision: 1 });
 
-    // The tab adopted the new revision: its own save must not conflict.
+    // The tab adopted the new revision: its own save must not conflict. Wait
+    // for it: the database has the change before the page hears back, and
+    // what's typed in between is replaced.
+    await expect(body(page)).toHaveValue("See first and [second](photo:1).");
     await body(page).fill("See first and [second](photo:1). More.");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("All changes saved")).toBeVisible();

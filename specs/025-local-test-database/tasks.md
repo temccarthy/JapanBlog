@@ -18,14 +18,14 @@ bumps. Nothing is pushed without asking.
 
 ## Part B: Database tests
 
-- [ ] B001 `vitest.db.config.ts`, its setup files, `tests/db/fakes.ts`, shared insert helpers, `npm run test:db` (plan B1)
-- [ ] B002 `digests.test.ts`
-- [ ] B003 `photo-cleanup.test.ts`
-- [ ] B004 `daily-job.test.ts`
-- [ ] B005 `bounce-webhook.test.ts`
-- [ ] B006 Upload permission in `access-control.spec.ts`
-- [ ] B007 Break each covered rule once and see its test fail (plan B2)
-- [ ] B008 All checks; commit. If a test finds a real bug, report it and fix it in its own commit with a version bump
+- [x] B001 `vitest.db.config.ts`, its setup files, `tests/db/fakes.ts`, shared insert helpers, `npm run test:db` (plan B1)
+- [x] B002 `digests.test.ts`
+- [x] B003 `photo-cleanup.test.ts`
+- [x] B004 `daily-job.test.ts`
+- [x] B005 `bounce-webhook.test.ts`
+- [x] B006 Upload permission in `access-control.spec.ts`
+- [x] B007 Break each covered rule once and see its test fail (plan B2)
+- [x] B008 All checks; commit. If a test finds a real bug, report it and fix it in its own commit with a version bump
 
 ## Part C: When to run what
 

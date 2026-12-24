@@ -50,6 +50,24 @@ function freePort(): Promise<number> {
 
 const databaseUrl = (name: string) => `postgresql://test:test@db.test.invalid/${name}`;
 
+async function admin(port: number, statement: string) {
+  const client = new pg.Client({ host: "127.0.0.1", port, user: "test", database: "postgres" });
+  await client.connect();
+  try {
+    await client.query(statement);
+  } finally {
+    await client.end();
+  }
+}
+
+// A migrated database in the Postgres on `port`, copied from the template:
+// much faster than migrating each one. Separate from startPostgres so a test
+// worker can call it for a server another process started.
+export async function createDatabase(port: number, name: string) {
+  await admin(port, `CREATE DATABASE "${name}" TEMPLATE template_migrated`);
+  return databaseUrl(name);
+}
+
 export async function startPostgres() {
   const bin = findBinaries();
   const data = mkdtempSync(join(tmpdir(), "japan-test-pg-"));
@@ -92,26 +110,14 @@ export async function startPostgres() {
   process.env.TEST_DB_ADAPTER_URL = adapter.url;
   createRequire(import.meta.url)(REDIRECT);
 
-  async function admin(statement: string) {
-    const client = new pg.Client({ host: "127.0.0.1", port, user: "test", database: "postgres" });
-    await client.connect();
-    try {
-      await client.query(statement);
-    } finally {
-      await client.end();
-    }
-  }
-
-  // Migrate once, then copy: much faster than migrating each database.
-  await admin("CREATE DATABASE template_migrated");
+  // Migrated once; createDatabase() copies it.
+  await admin(port, "CREATE DATABASE template_migrated");
   await migrateDatabase(databaseUrl("template_migrated"));
   await adapter.release("template_migrated");
 
   return {
-    async createDatabase(name: string) {
-      await admin(`CREATE DATABASE "${name}" TEMPLATE template_migrated`);
-      return databaseUrl(name);
-    },
+    port,
+    createDatabase: (name: string) => createDatabase(port, name),
     // What a child process needs for its Neon driver to reach this Postgres.
     childEnv: {
       TEST_DB_ADAPTER_URL: adapter.url,

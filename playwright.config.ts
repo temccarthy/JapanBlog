@@ -33,7 +33,9 @@ export default defineConfig({
     command: `npm run dev -- -p ${PORT}`,
     url: `${BASE_URL}/login`,
     reuseExistingServer: false,
-    timeout: 60_000,
+    // Longer than usual: a server can spend a while fetching fonts from
+    // Google on a slow connection before it answers.
+    timeout: 120_000,
     env: {
       // Spread explicitly rather than relying on Playwright's default
       // env-merging behavior — guarantees PATH/node resolution survive
@@ -56,6 +58,13 @@ export default defineConfig({
       AUTHOR_PASSWORD_HASH,
       SESSION_SECRET,
       SCHEDULED_PUBLISH_SECRET,
+      // A made-up token, so upload permission can be checked: a client token
+      // is worked out from it locally. Deletes would call Blob's API with it,
+      // so that is pointed at nothing.
+      BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_e2efixture_not-a-real-token",
+      VERCEL_BLOB_API_URL: "http://127.0.0.1:9",
+      // Or each refused delete is retried ten times, holding up the page.
+      VERCEL_BLOB_RETRIES: "0",
     },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

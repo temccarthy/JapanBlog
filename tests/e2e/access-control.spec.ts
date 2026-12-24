@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { createTestPost, resetDb, testDb } from "./db-helpers";
 import { photos, posts } from "../../lib/db/schema";
 import { eq } from "drizzle-orm";
-import { loginAs } from "./login-helper";
+import { authFile, loginAs } from "./login-helper";
 import { AUTHOR_PASSWORD, READER_PASSWORD, SCHEDULED_PUBLISH_SECRET } from "./fixtures";
 
 test.describe("T045: unauthenticated access redirects to /login", () => {
@@ -103,5 +103,42 @@ test.describe("016-external-images: the image proxy is behind the password gate"
       "/api/external-image/00000000-0000-4000-8000-000000000000",
     );
     expect(unknown.status()).toBe(404);
+  });
+});
+
+test.describe("photo upload permission: only the author gets it", () => {
+  // What upload() in the browser sends first, asking for a token.
+  const tokenRequest = {
+    type: "blob.generate-client-token",
+    payload: {
+      pathname: "AbCd2345/00000000-0000-4000-8000-000000000000.jpg",
+      callbackUrl: "http://localhost/api/photos/upload",
+      clientPayload: null,
+      multipart: false,
+    },
+  };
+
+  for (const role of [null, "reader"] as const) {
+    test(`${role ?? "a signed-out visitor"} is refused`, async ({ playwright, baseURL }) => {
+      const context = await playwright.request.newContext({
+        baseURL,
+        storageState: role ? authFile(role) : undefined,
+      });
+      const response = await context.post("/api/photos/upload", { data: tokenRequest });
+      expect(response.status()).toBe(400);
+      expect(await response.json()).not.toHaveProperty("clientToken");
+      await context.dispose();
+    });
+  }
+
+  test("the author gets a token", async ({ playwright, baseURL }) => {
+    const context = await playwright.request.newContext({
+      baseURL,
+      storageState: authFile("author"),
+    });
+    const response = await context.post("/api/photos/upload", { data: tokenRequest });
+    expect(response.status()).toBe(200);
+    expect((await response.json()).clientToken).toMatch(/^vercel_blob_client_/);
+    await context.dispose();
   });
 });

@@ -49,4 +49,14 @@ export async function signInAs(page: Page, role: SavedRole, path = "/") {
   const { cookies } = JSON.parse(readFileSync(authFile(role), "utf8"));
   await page.context().addCookies(cookies);
   await page.goto(path);
+  if (path.endsWith("/edit")) await editorReady(page);
+}
+
+// Waits until React is running the post editor. Before then a click on Save
+// does nothing, and the editor already reads "All changes saved".
+export async function editorReady(page: Page) {
+  await page.waitForFunction(() => {
+    const body = document.querySelector('textarea[name="body"]');
+    return body !== null && Object.keys(body).some((key) => key.startsWith("__reactProps"));
+  });
 }

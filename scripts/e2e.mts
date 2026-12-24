@@ -69,7 +69,7 @@ async function serverUp(run: Run) {
   const url = `http://localhost:${FIRST_PORT + run.group - 1}/login`;
   let ended = false;
   void run.exit.then(() => (ended = true));
-  const deadline = Date.now() + 90_000;
+  const deadline = Date.now() + 130_000;
   while (!ended && !cancelled && Date.now() < deadline) {
     try {
       if ((await fetch(url)).ok) return;

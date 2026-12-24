@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:db": "vitest run -c vitest.db.config.ts",
     "dev:scratch": "node scripts/dev-scratch.mts",
     "test:e2e": "node scripts/e2e.mts",
     "db:migrate": "node scripts/migrate.mts",

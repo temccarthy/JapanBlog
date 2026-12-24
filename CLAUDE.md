@@ -133,7 +133,9 @@ downloads the site's fonts once.
 
 A test must not act on a page before it has hydrated: the local database
 answers faster than a busy dev server sends JavaScript. Sign in with
-`loginAs`/`enterPassword`, and re-fire synthetic events until they land.
+`loginAs`/`enterPassword`, wait for `editorReady` on an editor page not
+opened by `signInAs`, and wait for the screen to change (not just the
+database) before typing over it.
 
 **Next 16 locks one dev server per project directory, keyed off `distDir`
 (`<distDir>/dev/lock`), regardless of port.** By default that's a shared

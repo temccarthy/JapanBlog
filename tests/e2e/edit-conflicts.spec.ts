@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { createTestPost, resetDb, testDb } from "./db-helpers";
-import { signInAs } from "./login-helper";
+import { editorReady, signInAs } from "./login-helper";
 import { posts } from "../../lib/db/schema";
 
 // Two tabs on one post stand in for desktop and phone (015-edit-conflicts).
@@ -39,6 +39,7 @@ test.describe("015-edit-conflicts", () => {
     await signInAs(desktop, "author", `/admin/posts/${post.id}/edit`);
     const phone = await context.newPage();
     await phone.goto(`/admin/posts/${post.id}/edit`);
+    await editorReady(phone);
 
     await body(desktop).fill("Written on desktop");
     await save(desktop);
@@ -70,16 +71,14 @@ test.describe("015-edit-conflicts", () => {
     await signInAs(desktop, "author", `/admin/posts/${post.id}/edit`);
     const phone = await context.newPage();
     await phone.goto(`/admin/posts/${post.id}/edit`);
+    await editorReady(phone);
 
     await body(desktop).fill("Written on desktop");
     await save(desktop);
     await expect(desktop.getByText("All changes saved")).toBeVisible();
 
-    // Re-fire until it lands: under load the phone tab may not be listening yet.
-    await expect(async () => {
-      await returnToTab(phone);
-      await expect(body(phone)).toHaveValue("Written on desktop", { timeout: 1_000 });
-    }).toPass();
+    await returnToTab(phone);
+    await expect(body(phone)).toHaveValue("Written on desktop");
     await expect(phone.getByText("Updated with changes from another device.")).toBeVisible();
 
     // Now current, so its own saves go through.
@@ -98,6 +97,7 @@ test.describe("015-edit-conflicts", () => {
     await signInAs(desktop, "author", `/admin/posts/${post.id}/edit`);
     const phone = await context.newPage();
     await phone.goto(`/admin/posts/${post.id}/edit`);
+    await editorReady(phone);
 
     await body(desktop).fill("Written on desktop");
     await save(desktop);
