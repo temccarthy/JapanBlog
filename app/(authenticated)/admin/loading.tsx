@@ -3,22 +3,14 @@ import Skeleton from "@/components/Skeleton";
 export default function Loading() {
   return (
     <main className="page-fade-in mx-auto max-w-6xl w-full px-4 md:px-6 py-6 md:py-10">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
-        <Skeleton className="h-8 w-24" />
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-12 w-40 rounded-full" />
-          <Skeleton className="h-12 w-32 rounded-full" />
-        </div>
+      {/* Posts / Galleries switch, with Subscriptions beside it. */}
+      <div className="flex items-center justify-between gap-2">
+        <Skeleton className="h-10 w-44" />
+        <Skeleton className="h-9 w-36 rounded-full" />
       </div>
 
-      {/* Posts / Galleries toggle */}
-      <Skeleton className="h-[42px] w-44 rounded-lg mb-5" />
-
-      {/* Full width on phones, capped from sm up, like the real tiles. */}
-      <div className="grid grid-cols-2 gap-3 mb-6 sm:max-w-xs">
-        <Skeleton className="h-[78px] rounded-2xl" />
-        <Skeleton className="h-[78px] rounded-2xl" />
-      </div>
+      {/* The four stat tiles, joined in one strip. */}
+      <Skeleton className="h-[59px] rounded-2xl my-4 sm:max-w-lg" />
 
       <ul className="flex flex-col bg-surface border border-line rounded-2xl overflow-hidden">
         {Array.from({ length: 6 }, (_, i) => (
@@ -31,7 +23,6 @@ export default function Loading() {
               <div className="min-w-0 flex flex-col gap-1.5">
                 <Skeleton className="h-4 w-40" />
                 <Skeleton className="h-3.5 w-28" />
-                <Skeleton className="h-3.5 w-32" />
               </div>
             </div>
             {/* Actions sit under the title on phones, at the end from sm up. */}
