@@ -34,7 +34,7 @@ export default async function EditPostPage({
   const noun = kind === "gallery" ? "gallery" : "post";
 
   return (
-    <main className="page-fade-in mx-auto max-w-lg md:max-w-3xl w-full px-4 md:px-6 pt-8 md:pt-12 pb-32">
+    <main className="page-fade-in mx-auto max-w-lg md:max-w-3xl w-full px-4 md:px-6 pt-8 md:pt-12 pb-24">
       <Link
         href="/admin"
         className="inline-flex items-center gap-1 text-sm font-bold text-subtle hover:text-brand-dark mb-4"

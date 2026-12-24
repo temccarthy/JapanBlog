@@ -5,7 +5,7 @@ import Skeleton from "@/components/Skeleton";
 // and Location sections, and the fixed one-row bottom bar.
 export default function Loading() {
   return (
-    <main className="page-fade-in mx-auto max-w-lg md:max-w-3xl w-full px-4 md:px-6 pt-8 md:pt-12 pb-32">
+    <main className="page-fade-in mx-auto max-w-lg md:max-w-3xl w-full px-4 md:px-6 pt-8 md:pt-12 pb-24">
       <Skeleton className="h-4 w-28 mb-4" />
       <div className="flex items-center justify-between gap-4 mb-6">
         <Skeleton className="h-8 w-32" />
