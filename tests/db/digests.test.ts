@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { comments, posts } from "@/lib/db/schema";
 import { runReaderDigestIfDue, runReplyDigestIfDue } from "@/lib/send-content-emails";
-import { outbox, textOf } from "./fakes";
-import { daysAgo, helpers, setSettings, startClean } from "./helpers";
+import { mail, outbox, textOf } from "./fakes";
+import { DAY_MS, daysAgo, helpers, setSettings, startClean } from "./helpers";
 
 beforeEach(startClean);
 
@@ -73,6 +73,20 @@ describe("the weekly digest", () => {
     expect(outbox).toEqual([]);
   });
 
+  it("goes out the next week if sending failed", async () => {
+    await dueNow();
+    await weekly("weekly@example.test");
+    await insertPost("Held up in the post");
+    mail.failing = true;
+    await expect(runReaderDigestIfDue(new Date())).rejects.toThrow("Failed to send");
+
+    mail.failing = false;
+    await runReaderDigestIfDue(new Date(Date.now() + 7 * DAY_MS));
+
+    expect(outbox).toHaveLength(1);
+    expect(await textOf(outbox[0])).toContain("Held up in the post");
+  });
+
   it("is sent once by runs at the same moment", async () => {
     await dueNow();
     await weekly("weekly@example.test");
@@ -107,6 +121,22 @@ describe("the reply digest", () => {
 
     expect(outbox.map((email) => email.to)).toEqual(["author@example.test"]);
     expect(await textOf(outbox[0])).toContain("Lovely photos");
+  });
+
+  it("goes out the next day if sending failed", async () => {
+    await daily();
+    const { reply } = await replies();
+    const missed = await reply("Do not lose me");
+    // Well before the failed run, so only its window can take it in.
+    await db.update(comments).set({ createdAt: daysAgo(0.05) }).where(eq(comments.id, missed.id));
+    mail.failing = true;
+    await expect(runReplyDigestIfDue(new Date())).rejects.toThrow("Failed to send");
+
+    mail.failing = false;
+    await runReplyDigestIfDue(new Date(Date.now() + DAY_MS));
+
+    expect(outbox).toHaveLength(1);
+    expect(await textOf(outbox[0])).toContain("Do not lose me");
   });
 
   it("leaves out the author's own replies and deleted ones", async () => {

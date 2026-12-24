@@ -146,3 +146,7 @@ No stored data changes shape.
    retried. Marking it first is what stops a double send. Recommendation:
    leave it out of this spec, don't write a test that locks it in, and decide
    separately whether to put the mark back after a failure.
+
+   **Decided 2026-12-24:** fix it. A failed send now undoes the mark, so a
+   later run covers the same stretch (2.3.7). If the email service sends the
+   digest but reports failure, the next one repeats it.

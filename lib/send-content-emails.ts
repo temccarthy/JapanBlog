@@ -159,6 +159,26 @@ async function claimCommentDigestWindow(
   return result.length > 0;
 }
 
+// A digest window is claimed before the send, so overlapping runs can't both
+// send it. If the send then fails, the claim is undone, so a later run covers
+// the same stretch again. Only this run's own claim is undone.
+async function releaseClaimOnFailure(
+  field: "lastReaderDigestSentAt" | "lastCommentDigestSentAt",
+  claimedAt: Date,
+  previous: Date | null,
+  send: () => Promise<void>,
+): Promise<void> {
+  try {
+    await send();
+  } catch (error) {
+    await db
+      .update(notificationSettings)
+      .set({ [field]: previous })
+      .where(and(eq(notificationSettings.id, 1), eq(notificationSettings[field], claimedAt)));
+    throw error;
+  }
+}
+
 export async function runReaderDigestIfDue(now: Date): Promise<void> {
   const settings = await getOrCreateSettings();
   const due = isDigestDue({
@@ -173,11 +193,16 @@ export async function runReaderDigestIfDue(now: Date): Promise<void> {
   const claimed = await claimReaderDigestWindow(now);
   if (!claimed) return; // lost the race to a concurrent invocation
 
-  // A null previous send means this is the digest's first-ever run —
-  // reporting on every historical post ever published would be a
-  // surprise flood, not a "what's new this week" email, so this run just
-  // establishes the baseline (since = now) rather than backfilling.
-  const since = previousSentAt ?? now;
+  await releaseClaimOnFailure("lastReaderDigestSentAt", now, previousSentAt, () =>
+    sendReaderDigest(previousSentAt ?? now),
+  );
+}
+
+// A null previous send means this is the digest's first-ever run —
+// reporting on every historical post ever published would be a surprise
+// flood, not a "what's new this week" email, so that run just establishes
+// the baseline (since = now) rather than backfilling.
+async function sendReaderDigest(since: Date): Promise<void> {
   const recentPosts = await db
     .select(summaryColumns)
     .from(posts)
@@ -233,7 +258,12 @@ export async function runReplyDigestIfDue(now: Date): Promise<void> {
   const claimed = await claimCommentDigestWindow(now, cadence);
   if (!claimed) return;
 
-  const since = previousSentAt ?? now;
+  await releaseClaimOnFailure("lastCommentDigestSentAt", now, previousSentAt, () =>
+    sendReplyDigest(previousSentAt ?? now),
+  );
+}
+
+async function sendReplyDigest(since: Date): Promise<void> {
   const recentReplies = await db
     .select({
       content: { id: posts.id, kind: posts.kind, title: posts.title },

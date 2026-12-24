@@ -45,5 +45,5 @@ bumps. Nothing is pushed without asking.
 
 ## Finish
 
-- [ ] F001 (Human) Decide what a failed digest should do (spec section 9)
-- [ ] F002 Ask before pushing
+- [x] F001 (Human) Decide what a failed digest should do (spec section 9)
+- [x] F002 Ask before pushing
