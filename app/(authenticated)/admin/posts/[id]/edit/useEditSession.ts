@@ -24,7 +24,9 @@ import type { LocationEvent } from "@/lib/location-list";
 import type { MediaOrderChange } from "@/lib/media";
 import type { MediaSync } from "@/lib/media-session";
 import { linkedCaptions as linkedCaptionsIn } from "@/lib/photo-link";
+import type { RecoverableDraft } from "@/lib/draft-backup";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
+import { useDraftBackup } from "./useDraftBackup";
 
 const initialActionState: SaveContentState = {};
 
@@ -37,6 +39,11 @@ const initialActionState: SaveContentState = {};
 // regardless of whether the author happens to pause typing.
 const AUTOSAVE_INTERVAL_MS = 10_000;
 
+// A save or media change still unfinished after this long is taken to be stuck. After a new
+// deploy Next.js forces a page load; if the author stays on the page instead,
+// no save from it ever finishes.
+const STALLED_AFTER_MS = 15_000;
+
 export interface EditSession {
   state: EditSessionState;
   // The last save/publish result, for its error message.
@@ -48,6 +55,16 @@ export interface EditSession {
   // A media change (reorder/remove) is being written; Save/Publish/Schedule
   // stay off meanwhile so this tab's own save can't race it.
   mediaSyncing: boolean;
+  // A save or media change has been in flight too long to be trusted to finish.
+  stalled: boolean;
+  // Reloads the page, without the unsaved-changes warning: the writing is
+  // kept on the device.
+  reload: () => void;
+  // Writing from an earlier visit that never reached the server, until the
+  // author restores or discards it.
+  recoverable: RecoverableDraft | null;
+  restoreDraft: () => void;
+  discardDraft: () => void;
   formRef: React.RefObject<HTMLFormElement | null>;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
   formAction: (formData: FormData) => void;
@@ -119,7 +136,39 @@ export function useEditSession({
   const conflicted = isConflicted(state);
   const mediaSyncing = state.mediaOps > 0;
 
-  useUnsavedChangesGuard(dirty ? "unsaved" : uploading ? "uploading" : null);
+  const backup = useDraftBackup({
+    postId,
+    text: state.current,
+    saved: state.baseline,
+    dirty,
+    restore: useCallback(
+      (text) => dispatch({ type: "draftRestored", ...text }),
+      [],
+    ),
+  });
+
+  const [reloading, setReloading] = useState(false);
+  useUnsavedChangesGuard(
+    dirty && !reloading ? "unsaved" : uploading ? "uploading" : null,
+    backup.forget,
+  );
+  function reload() {
+    // With the text safely kept there is nothing to warn about. flushSync so
+    // the warning is off before the page starts to go.
+    if (backup.holdsCurrent()) flushSync(() => setReloading(true));
+    window.location.reload();
+  }
+
+  const [stalled, setStalled] = useState(false);
+  const busy = pending || mediaSyncing;
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setTimeout(() => setStalled(true), STALLED_AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+      setStalled(false);
+    };
+  }, [busy]);
 
   const formRef = useRef<HTMLFormElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -323,6 +372,11 @@ export function useEditSession({
     conflicted,
     pending,
     mediaSyncing,
+    stalled,
+    reload,
+    recoverable: backup.offer,
+    restoreDraft: backup.restore,
+    discardDraft: backup.discard,
     formRef,
     textareaRef,
     formAction,

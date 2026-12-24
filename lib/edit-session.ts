@@ -36,6 +36,7 @@ export type EditSessionEvent =
   | { type: "bodyTyped"; value: string } // clears undo
   | { type: "photoLinkInserted"; value: string; undo: { value: string; cursor: number } }
   | { type: "photoLinkUndone" }
+  | { type: "draftRestored"; title: string; body: string } // clears undo
   | { type: "location"; event: LocationEvent }
   | { type: "saveSettled"; result: SaveContentState }
   | { type: "mediaRemappedLocally"; oldIds: string[]; newIds: string[] } // clears undo if body changed
@@ -143,6 +144,13 @@ export function editSessionReducer(
       return {
         ...state,
         current: { ...state.current, body: state.undo.value },
+        undo: null,
+      };
+
+    case "draftRestored":
+      return {
+        ...state,
+        current: { ...state.current, title: event.title, body: normalizeNewlines(event.body) },
         undo: null,
       };
 

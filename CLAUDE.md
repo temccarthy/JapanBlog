@@ -40,7 +40,8 @@ whole new feature. Don't bump for docs-only or non-shipping changes.
   redirect to the edit screen. An abandoned empty draft is deleted when the
   author leaves the page (`components/DraftCleanupWatcher.tsx` +
   `deleteIfEmptyDraft`), after waiting for uploads still running and a short
-  grace period.
+  grace period. A draft with unsaved writing kept on the device
+  (`lib/draft-backup.ts`) is left alone so the writing can be restored.
 - **Design tokens are final ("Indigo harbour").** `app/globals.css`'s
   `--color-brand` etc. are the chosen palette, not placeholders. DESIGN.md
   (a compact map; full text in `.impeccable/design-full.md`) records the

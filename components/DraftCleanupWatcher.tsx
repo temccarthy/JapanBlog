@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { hasDraftBackup } from "@/lib/draft-backup";
 import { isPostBusy, whenPostIdle } from "@/lib/media-session";
 
 // Mounted only for a post whose title was still "" on page load (see
@@ -34,7 +35,10 @@ export default function DraftCleanupWatcher({ postId }: { postId: string }) {
     // cache (`persisted`) can come back and finish them, so it's left alone;
     // a real unload kills them, so cleanup goes ahead and the server's own
     // check keeps the draft if any photo had saved.
+    // Writing kept on this device (a title-less draft can't be saved) needs
+    // its post to come back to.
     function onPageHide(event: PageTransitionEvent) {
+      if (hasDraftBackup(postId)) return;
       if (event.persisted && isPostBusy(postId)) return;
       navigator.sendBeacon(url);
     }
@@ -49,9 +53,10 @@ export default function DraftCleanupWatcher({ postId }: { postId: string }) {
         // every one of them with no post to save to. So wait for them to
         // settle first: any that saves makes the draft non-empty and the
         // server keeps it.
-        void whenPostIdle(postId).then(() =>
-          fetch(url, { method: "POST", keepalive: true }).catch(() => {}),
-        );
+        void whenPostIdle(postId).then(() => {
+          if (hasDraftBackup(postId)) return;
+          return fetch(url, { method: "POST", keepalive: true }).catch(() => {});
+        });
       }, 0);
     };
   }, [postId]);

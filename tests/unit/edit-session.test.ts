@@ -275,3 +275,12 @@ describe("photo links", () => {
     expect(run(inserted, { type: "bodyTyped", value: "Body x" }).undo).toBeNull();
   });
 });
+
+describe("restoring writing kept on the device", () => {
+  it("puts it back as unsaved text", () => {
+    const s = run(start(), { type: "draftRestored", title: "Kept", body: "one\r\ntwo" });
+    expect(s.current.title).toBe("Kept");
+    expect(s.current.body).toBe("one\ntwo");
+    expect(isDirty(s)).toBe(true);
+  });
+});

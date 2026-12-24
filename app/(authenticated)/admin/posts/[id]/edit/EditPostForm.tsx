@@ -70,6 +70,8 @@ export default function EditPostForm({
     conflicted,
     pending,
     mediaSyncing,
+    stalled,
+    recoverable,
     formRef,
     textareaRef,
     formAction,
@@ -178,6 +180,26 @@ export default function EditPostForm({
     // share one error/pending state. data-skip-unsaved-guard: submitting
     // this exact form is how "unsaved changes" get saved, not lost.
     <form ref={formRef} action={formAction} data-skip-unsaved-guard className="flex flex-col gap-4">
+      {recoverable && (
+        <div
+          role="status"
+          className="flex flex-col gap-2 rounded-lg bg-brand-tint px-3 py-2 text-sm text-ink"
+        >
+          <p>
+            This device has writing that was never saved. Restoring replaces the text below
+            {recoverable.outdated && ", which was saved after that writing"}. Restore or discard
+            it to carry on editing.
+          </p>
+          <div className="flex items-center gap-2">
+            <Button type="button" size="sm" onClick={session.restoreDraft}>
+              Restore
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={session.discardDraft}>
+              Discard
+            </Button>
+          </div>
+        </div>
+      )}
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-bold text-subtle">Title</span>
         <input
@@ -186,7 +208,7 @@ export default function EditPostForm({
           value={titleValue}
           onChange={(e) => session.setTitle(e.target.value)}
           required
-          readOnly={loadingLatest}
+          readOnly={loadingLatest || !!recoverable}
           autoFocus={title === ""}
           className={fieldClass}
         />
@@ -215,6 +237,7 @@ export default function EditPostForm({
               <button
                 type="button"
                 onClick={() => setLinkPickerOpen((open) => !open)}
+                disabled={!!recoverable}
                 aria-expanded={linkPickerOpen}
                 aria-label="Insert photo link"
                 title="Insert photo link"
@@ -303,7 +326,7 @@ export default function EditPostForm({
             }
           }}
           rows={16}
-          readOnly={loadingLatest}
+          readOnly={loadingLatest || !!recoverable}
           // text-base, not text-sm, below md: iOS Safari auto-zooms the
           // whole page on focusing any input/textarea with a computed
           // font-size under 16px, which text-sm's 14px triggers — jarring
@@ -380,6 +403,22 @@ export default function EditPostForm({
         )}
       >
         <div className="mx-auto max-w-lg md:max-w-3xl px-4 md:px-6 py-3 flex flex-col gap-2">
+          {stalled && (
+            <div
+              role="alert"
+              className="flex flex-col gap-2 rounded-lg bg-brand-tint px-3 py-2 text-sm text-ink"
+            >
+              <p>
+                Saving has stopped responding. Reload, then choose Restore to get your title and
+                text back. Other changes since the last save may need redoing.
+              </p>
+              <div>
+                <Button type="button" size="sm" onClick={session.reload}>
+                  Reload
+                </Button>
+              </div>
+            </div>
+          )}
           {conflicted ? (
             <div
               role="alert"

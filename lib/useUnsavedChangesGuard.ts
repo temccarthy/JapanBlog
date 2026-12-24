@@ -27,7 +27,11 @@ const SKIP_SELECTOR = "[data-skip-unsaved-guard]";
 //     listener alone wouldn't catch it.
 // Browser back/forward (popstate) isn't covered — modern browsers don't
 // allow cancelling it, so there's no reliable way to intercept that one.
-export function useUnsavedChangesGuard(reason: LeaveReason | null) {
+// onLeave runs when the author confirms leaving from inside the site.
+export function useUnsavedChangesGuard(
+  reason: LeaveReason | null,
+  onLeave?: () => void,
+) {
   useEffect(() => {
     if (!reason) return;
     const message = CONFIRM_MESSAGES[reason];
@@ -39,7 +43,9 @@ export function useUnsavedChangesGuard(reason: LeaveReason | null) {
 
     function confirmOrBlock(e: Event) {
       if ((e.target as HTMLElement)?.closest(SKIP_SELECTOR)) return;
-      if (!window.confirm(message)) {
+      if (window.confirm(message)) {
+        onLeave?.();
+      } else {
         e.preventDefault();
         e.stopPropagation();
       }
@@ -69,5 +75,5 @@ export function useUnsavedChangesGuard(reason: LeaveReason | null) {
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", confirmOrBlock, true);
     };
-  }, [reason]);
+  }, [reason, onLeave]);
 }
