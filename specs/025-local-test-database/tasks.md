@@ -29,11 +29,11 @@ bumps. Nothing is pushed without asking.
 
 ## Part C: When to run what
 
-- [ ] C001 `test:all` and `test:e2e:neon` commands (plan C1)
-- [ ] C002 Rewrite the testing and migration rules in `CLAUDE.md`; match `README.md` (plan C3)
-- [ ] C003 Constitution principle 5
-- [ ] C004 Update Claude's saved notes on the old setup
-- [ ] C005 Run `test:all` and `test:e2e:neon`; commit
+- [x] C001 `test:all` and `test:e2e:neon` commands (plan C1)
+- [x] C002 Rewrite the testing and migration rules in `CLAUDE.md`; match `README.md` (plan C3)
+- [x] C003 Constitution principle 5
+- [x] C004 Update Claude's saved notes on the old setup
+- [x] C005 Run `test:all` and `test:e2e:neon`; commit
 
 ## Part D: Phone test
 

@@ -99,7 +99,10 @@ lib/
   useUnsavedChangesGuard.ts, cn.ts, placeholderGradient.ts
 specs/                      spec-driven design docs (see below)
 tests/unit/                 Vitest suite
-tests/e2e/                  Playwright suite, own throwaway Neon branch
+tests/db/                   Vitest against a real local Postgres: what deletes,
+                            emails or guards access
+tests/e2e/                  Playwright suite, on a throwaway local Postgres
+scripts/test-db/            the local Postgres and Neon adapter the tests use
 drizzle/                    generated SQL migrations
 proxy.ts                    Next middleware — the first (not only) auth gate
 ```
@@ -112,16 +115,22 @@ npm run dev          # next dev — Server Components/Actions hit the real
 npm run build         # next build
 npm run lint          # eslint
 npm test              # vitest run — unit tests (sanitization, redirect safety, etc.)
+npm run test:db       # database tests (digests, photo cleanup, daily job, webhook)
+npm run test:all      # unit, database, then browser; stops at the first failure
 npm run db:migrate    # apply drizzle/ migrations to the REAL database (scripts/migrate.mts,
                        # reads DATABASE_URL_UNPOOLED from .env.local — the human runs this)
 npm run db:migrate:e2e # same, against Neon's e2e branch (reads .env.e2e only)
 npm run test:e2e       # playwright, against a throwaway local Postgres
 npm run test:e2e -- edit-conflicts     # one file, or -g "name"
-npm run test:e2e -- --neon             # against Neon's e2e branch instead
+npm run test:e2e:neon                  # the Neon check: Neon's e2e branch
 npm run dev:scratch    # agents' scratch server on port 3100
 ```
 
-The browser tests and the scratch server start their own Postgres 17
+**When to run what:** while working, only the related tests. Before asking to
+push, `npm run test:all`. Run the Neon check as well after a migration, a Neon
+or Drizzle upgrade, or a change to `lib/db/index.ts`.
+
+The database tests, the browser tests and the scratch server start their own Postgres 17
 (`brew install postgresql@17`) and delete it afterwards. The site keeps its
 normal Neon driver: `scripts/test-db/` answers it locally and refuses any
 request to Neon. `scripts/e2e.mts` runs the tests in three groups at once,
@@ -200,10 +209,11 @@ Vercel project `japan-blog`, Git-connected:
   reader privacy (submitted data never shared/sold/exposed); sustainable for
   solo maintenance while traveling (a guardrail against scope creep, not a
   nice-to-have); *targeted* testing — unit tests for non-trivial logic,
-  e2e for security-critical paths, everything else verified manually.
+  database tests for code that deletes, emails or guards access, e2e for
+  security-critical paths, everything else verified manually.
 - **Specs before code.** `specs/NNN-feature-name/` holds `spec.md` (goals,
   scenarios, requirements), `plan.md`, `tasks.md`. `specs/001-japan-blog-mvp`
-  is the shipped v1. Most later specs (up to `024-architecture-deepening-2`)
+  is the shipped v1. Most later specs (up to `025-local-test-database`)
   are built too, but not all (`006-posting-reminders` has no code): check
   whether app code for a feature actually exists before assuming a
   spec has landed. **The visual redesign has shipped.** Read
@@ -215,14 +225,12 @@ Vercel project `japan-blog`, Git-connected:
   stray spaces on an empty branch). Photo-heavy, mobile-first, built for a
   non-technical audience (family) — see DESIGN.md for the
   reasoning if extending it.
-- **Keep the E2E database in sync with prod.** Whenever a migration is added
-  (`drizzle-kit generate`, or `--custom` for hand-written SQL), apply it to
-  BOTH databases in the same sitting: `npm run db:migrate` (human, real DB)
-  and `npm run db:migrate:e2e` (agent may run). Before finishing any
-  schema/migration task, verify the E2E branch's `drizzle.__drizzle_migrations`
-  row count matches prod's — a stale E2E branch silently breaks tests and
-  browser checks. Never change either schema by hand-run SQL without also
-  recording it in the ledger; use migration files. Don't use
+- **Migrations.** Add one with `drizzle-kit generate`, or `--custom` for
+  hand-written SQL. Local test databases apply every migration by themselves.
+  The human applies it to prod (`npm run db:migrate`) before pushing. The Neon
+  check (`npm run test:e2e:neon`) applies it to Neon's e2e branch first, so run
+  it after any migration. Never change a real schema by hand-run SQL without
+  also recording it in the ledger; use migration files. Don't use
   `drizzle-kit migrate`: with only the Neon serverless driver installed it
   exits 1 with no error message (see `scripts/migrate.mts`).
 - **Server Actions do real side effects** (DB writes, redirects) — never wire

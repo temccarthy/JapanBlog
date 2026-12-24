@@ -51,21 +51,27 @@ npm run dev            # next dev, port 3000, against the real (remote) Neon/Blo
 npm run build          # next build
 npm run lint           # eslint
 npm test               # vitest unit tests
-npm run test:e2e       # playwright, against a throwaway local Postgres 17
+npm run test:db        # database tests
+npm run test:e2e       # playwright browser tests
+npm run test:all       # all of them, quickest first
+npm run test:e2e:neon  # browser tests against Neon's e2e branch
 npm run db:migrate     # apply drizzle/ migrations to the real database
 npm run db:migrate:e2e # same, against the E2E branch
 ```
 
-The browser tests need Postgres 17 (`brew install postgresql@17`). They start
-and delete their own database. `npm run test:e2e -- --neon` runs them against
-Neon's e2e branch instead (`.env.e2e`).
+The database and browser tests need Postgres 17 (`brew install postgresql@17`).
+They start and delete their own database, so no settings file or network is
+needed, apart from the first run after an install, when Next downloads the
+site's fonts. Run `npm run test:all` before pushing.
 
 Point `.env.local` at the real Neon, Blob and Resend credentials and edit
 away; Fast Refresh updates the browser on save. Anything saved, deleted or
 emailed from there is real. Password hashes come from
 `npx tsx scripts/hash-password.ts <password>`.
 
-Every new migration goes to both databases in the same sitting, so the E2E
-branch never drifts from prod.
+Local test databases apply migrations by themselves. Apply a new one to the
+real database with `npm run db:migrate` before pushing, and run
+`npm run test:e2e:neon` (which reads `.env.e2e`) after a migration, a Neon or
+Drizzle upgrade, or a change to the database connection code.
 
 See [CLAUDE.md](CLAUDE.md) for the fuller project guide.

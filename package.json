@@ -11,6 +11,8 @@
     "test:db": "vitest run -c vitest.db.config.ts",
     "dev:scratch": "node scripts/dev-scratch.mts",
     "test:e2e": "node scripts/e2e.mts",
+    "test:e2e:neon": "node scripts/e2e.mts --neon",
+    "test:all": "npm test && npm run test:db && npm run test:e2e",
     "db:migrate": "node scripts/migrate.mts",
     "db:migrate:e2e": "node scripts/migrate.mts --e2e",
     "postinstall": "node scripts/copy-maplibre-worker.mjs"
