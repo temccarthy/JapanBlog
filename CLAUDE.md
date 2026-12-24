@@ -130,13 +130,14 @@ npm run dev:scratch    # agents' scratch server on port 3100
 
 The phone test builds from a copy of the working tree with no `.env*` file in
 it (`next build` and `next start` would load `.env.local`'s real keys), and
-serves it on port 3104.
+serves it on port 3104. The copy has no font cache, so this test needs a
+network connection every time.
 
 **When to run what:** while working, only the related tests. Before asking to
 push, `npm run test:all`. Run the Neon check as well after a migration, a Neon
 or Drizzle upgrade, or a change to `lib/db/index.ts`.
 
-The database tests, the browser tests and the scratch server start their own Postgres 17
+The database, browser and phone tests and the scratch server start their own Postgres 17
 (`brew install postgresql@17`) and delete it afterwards. The site keeps its
 normal Neon driver: `scripts/test-db/` answers it locally and refuses any
 request to Neon. `scripts/e2e.mts` runs the tests in three groups at once,

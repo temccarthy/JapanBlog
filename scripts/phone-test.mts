@@ -9,12 +9,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import {
-  AUTHOR_PASSWORD_HASH,
-  READER_PASSWORD_HASH,
-  SCHEDULED_PUBLISH_SECRET,
-  SESSION_SECRET,
-} from "../tests/e2e/fixtures.ts";
+import { FIXTURE_ENV } from "../tests/e2e/fixtures.ts";
 import { startPostgres } from "./test-db/postgres.mts";
 
 const PORT = 3104;
@@ -86,10 +81,7 @@ async function run(copy: string) {
       NODE_ENV: "production" as const,
       NEXT_TELEMETRY_DISABLED: "1",
       DATABASE_URL: url,
-      READER_PASSWORD_HASH,
-      AUTHOR_PASSWORD_HASH,
-      SESSION_SECRET,
-      SCHEDULED_PUBLISH_SECRET,
+      ...FIXTURE_ENV,
     };
     const next = join(copy, "node_modules/.bin/next");
 

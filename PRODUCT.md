@@ -73,7 +73,7 @@ care about Tim, rather than an audience.
 
 - Real content lives in the production database and Vercel Blob: Tim's
   posts, photos, videos, galleries and About page. Use real content, or the
-  E2E branch's seeded mock data for local checks; never invent posts,
+  the scratch server's mock data (`npm run dev:scratch -- --mock`) for local checks; never invent posts,
   reader quotes or places Tim hasn't been.
 - No testimonials, press or follower counts exist, and none should be made up.
 

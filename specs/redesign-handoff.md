@@ -114,8 +114,7 @@ Mockup artifacts (private to Tim; read them with the Artifact tool's `read` acti
 - **impeccable 4.13.2** is installed locally and **gitignored** (`.claude/skills/impeccable/`, `.claude/agents/impeccable-*.md`). In a fresh checkout or worktree, reinstall with `npx impeccable@4.13.2 install --providers=claude --project --no-hooks`.
   - Its project files **are** committed: `PRODUCT.md`, `DESIGN.md`, `.impeccable/design.json`.
   - The design hook is deliberately off, recorded in `.impeccable/config.json` so doctor doesn't flag it. Run the detector by hand.
-- **Test server:** `scripts/run-e2e-dev.sh` (port 3100, the throwaway E2E Neon branch, reader password `e2e-test-reader-password`). Load mock content with `npx tsx scripts/seed-e2e-mock.ts`: 15 posts, 4 galleries, placeholder SVG photos.
-- **`npm run test:e2e` wipes the E2E database**, and its web server also needs port 3100. So stop run-e2e-dev.sh first, run the tests, then re-seed and restart.
+- **Test server:** `npm run dev:scratch -- --mock` (port 3100, a throwaway local database, reader password `e2e-test-reader-password`): 15 posts, 4 galleries, placeholder SVG photos. It can stay up while the tests run.
 - **`node scripts/design-check.mjs shots <dir> [--large-text]`** screenshots the reader pages at phone and laptop sizes.
 - **`node scripts/design-check.mjs scan <out.json>`** runs the impeccable detector on them while logged in.
   - Tim uses Firefox and has no Chrome, so this uses Playwright's bundled Chromium through `--cdp`. The detector's own URL mode needs a Chrome install and can't log in.

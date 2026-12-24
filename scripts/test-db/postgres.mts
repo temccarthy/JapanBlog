@@ -1,6 +1,7 @@
 // A throwaway Postgres for one test run, plus the adapter that lets the Neon
-// driver reach it. Stopped and deleted when the process ends, however it ends
-// short of being force-killed.
+// driver reach it. Stopped and deleted when the process exits. A launcher must
+// handle signals before calling startPostgres(): a signal that kills Node
+// outright skips the cleanup.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";

@@ -1,12 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 import {
-  AUTHOR_PASSWORD_HASH,
   BASE_URL,
+  FIXTURE_ENV,
   GROUP,
   PORT,
-  READER_PASSWORD_HASH,
-  SCHEDULED_PUBLISH_SECRET,
-  SESSION_SECRET,
 } from "./tests/e2e/fixtures";
 import { testDatabaseUrl } from "./tests/e2e/database-url";
 
@@ -54,10 +51,7 @@ export default defineConfig({
       // `npm run dev` is already up on port 3000 — Next's one-dev-server-
       // per-directory lock is keyed off distDir, not port.
       NEXT_DIST_DIR: `.next-e2e-test-${GROUP}`,
-      READER_PASSWORD_HASH,
-      AUTHOR_PASSWORD_HASH,
-      SESSION_SECRET,
-      SCHEDULED_PUBLISH_SECRET,
+      ...FIXTURE_ENV,
       // A made-up token, so upload permission can be checked: a client token
       // is worked out from it locally. Deletes would call Blob's API with it,
       // so that is pointed at nothing.

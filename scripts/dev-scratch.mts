@@ -11,16 +11,22 @@
 // in play. NEXT_DIST_DIR gives this server its own build folder: Next's
 // one-dev-server-per-directory lock is keyed off that, not the port, so it can
 // run alongside `npm run dev`.
-import { spawn } from "node:child_process";
-import {
-  AUTHOR_PASSWORD_HASH,
-  READER_PASSWORD_HASH,
-  SCHEDULED_PUBLISH_SECRET,
-  SESSION_SECRET,
-} from "../tests/e2e/fixtures.ts";
+import { spawn, type ChildProcess } from "node:child_process";
+import { FIXTURE_ENV } from "../tests/e2e/fixtures.ts";
 import { startPostgres } from "./test-db/postgres.mts";
 
 const args = process.argv.slice(2);
+
+// Registered before the database starts, so a Ctrl-C during startup still
+// stops and deletes it (by way of process.exit).
+const running: { server?: ChildProcess } = {};
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+  process.on(signal, () => {
+    if (running.server) running.server.kill(signal);
+    else process.exit(130);
+  });
+}
+
 const postgres = await startPostgres();
 const url = await postgres.createDatabase("scratch");
 
@@ -35,7 +41,7 @@ if (args.includes("--mock")) {
   if (seeded !== 0) process.exit(1);
 }
 
-const server = spawn("node_modules/.bin/next", ["dev", "-p", "3100"], {
+const server = (running.server = spawn("node_modules/.bin/next", ["dev", "-p", "3100"], {
   stdio: "inherit",
   env: {
     ...process.env,
@@ -44,15 +50,9 @@ const server = spawn("node_modules/.bin/next", ["dev", "-p", "3100"], {
     DATABASE_URL: url,
     NEXT_DIST_DIR: ".next-e2e",
     E2E_ENABLE_THROW_PAGE: "1",
-    READER_PASSWORD_HASH,
-    AUTHOR_PASSWORD_HASH,
-    SESSION_SECRET,
-    SCHEDULED_PUBLISH_SECRET,
+    ...FIXTURE_ENV,
   },
-});
-for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
-  process.on(signal, () => server.kill(signal));
-}
+}));
 server.on("close", async (code) => {
   await postgres.stop();
   process.exit(code ?? 0);

@@ -60,10 +60,10 @@ npm run db:migrate     # apply drizzle/ migrations to the real database
 npm run db:migrate:e2e # same, against the E2E branch
 ```
 
-The database and browser tests need Postgres 17 (`brew install postgresql@17`).
+The database, browser and phone tests need Postgres 17 (`brew install postgresql@17`).
 They start and delete their own database, so no settings file or network is
-needed, apart from the first run after an install, when Next downloads the
-site's fonts. Run `npm run test:all` before pushing.
+needed. The exceptions: the first run after an install, when Next downloads
+the site's fonts, and the phone test, which downloads them every time. Run `npm run test:all` before pushing.
 
 Point `.env.local` at the real Neon, Blob and Resend credentials and edit
 away; Fast Refresh updates the browser on save. Anything saved, deleted or

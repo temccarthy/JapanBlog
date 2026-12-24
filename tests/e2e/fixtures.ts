@@ -12,6 +12,19 @@ export const SESSION_SECRET =
 
 export const SCHEDULED_PUBLISH_SECRET = "e2e-test-scheduled-publish-secret";
 
+// What every test site is started with. The empty ones keep keys exported in
+// your shell from reaching it: no test sends email or touches stored photos.
+export const FIXTURE_ENV = {
+  READER_PASSWORD_HASH,
+  AUTHOR_PASSWORD_HASH,
+  SESSION_SECRET,
+  SCHEDULED_PUBLISH_SECRET,
+  RESEND_API_KEY: "",
+  RESEND_FROM_EMAIL: "",
+  BLOB_READ_WRITE_TOKEN: "",
+  QSTASH_TOKEN: "",
+};
+
 // scripts/e2e.mts runs the tests in groups at the same time, each with its own
 // port, build folder, saved sign-ins and output folder.
 export const GROUP = process.env.E2E_GROUP ?? "1";
