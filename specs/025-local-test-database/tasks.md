@@ -37,11 +37,11 @@ bumps. Nothing is pushed without asking.
 
 ## Part D: Phone test
 
-- [ ] D001 `scripts/phone-test.mts`: a copy with no `.env*` files, built and served with fixture values only (plan D)
-- [ ] D002 `tests/phone/reader.spec.ts` and its config; `npm run test:phone`
-- [ ] D003 Add it to the end of `test:all`; list it in `CLAUDE.md` and `README.md`
-- [ ] D004 Check the copy has no `.env*` file and is deleted afterwards
-- [ ] D005 All checks; commit
+- [x] D001 `scripts/phone-test.mts`: a copy with no `.env*` files, built and served with fixture values only (plan D)
+- [x] D002 `tests/phone/reader.spec.ts` and its config; `npm run test:phone`
+- [x] D003 Add it to the end of `test:all`; list it in `CLAUDE.md` and `README.md`
+- [x] D004 Check the copy has no `.env*` file and is deleted afterwards
+- [x] D005 All checks; commit
 
 ## Finish
 

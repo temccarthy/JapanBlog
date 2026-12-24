@@ -53,6 +53,7 @@ npm run lint           # eslint
 npm test               # vitest unit tests
 npm run test:db        # database tests
 npm run test:e2e       # playwright browser tests
+npm run test:phone     # the production build, at phone size
 npm run test:all       # all of them, quickest first
 npm run test:e2e:neon  # browser tests against Neon's e2e branch
 npm run db:migrate     # apply drizzle/ migrations to the real database

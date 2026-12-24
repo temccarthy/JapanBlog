@@ -102,6 +102,7 @@ tests/unit/                 Vitest suite
 tests/db/                   Vitest against a real local Postgres: what deletes,
                             emails or guards access
 tests/e2e/                  Playwright suite, on a throwaway local Postgres
+tests/phone/                one reader's visit, against the production build
 scripts/test-db/            the local Postgres and Neon adapter the tests use
 drizzle/                    generated SQL migrations
 proxy.ts                    Next middleware — the first (not only) auth gate
@@ -116,7 +117,8 @@ npm run build         # next build
 npm run lint          # eslint
 npm test              # vitest run — unit tests (sanitization, redirect safety, etc.)
 npm run test:db       # database tests (digests, photo cleanup, daily job, webhook)
-npm run test:all      # unit, database, then browser; stops at the first failure
+npm run test:phone    # the finished build, on a phone-sized screen
+npm run test:all      # unit, database, browser, then phone; stops at the first failure
 npm run db:migrate    # apply drizzle/ migrations to the REAL database (scripts/migrate.mts,
                        # reads DATABASE_URL_UNPOOLED from .env.local — the human runs this)
 npm run db:migrate:e2e # same, against Neon's e2e branch (reads .env.e2e only)
@@ -125,6 +127,10 @@ npm run test:e2e -- edit-conflicts     # one file, or -g "name"
 npm run test:e2e:neon                  # the Neon check: Neon's e2e branch
 npm run dev:scratch    # agents' scratch server on port 3100
 ```
+
+The phone test builds from a copy of the working tree with no `.env*` file in
+it (`next build` and `next start` would load `.env.local`'s real keys), and
+serves it on port 3104.
 
 **When to run what:** while working, only the related tests. Before asking to
 push, `npm run test:all`. Run the Neon check as well after a migration, a Neon
