@@ -47,6 +47,9 @@ whole new feature. Don't bump for docs-only or non-shipping changes.
   (a compact map; full text in `.impeccable/design-full.md`) records the
   design system and why each choice was made: extend it, don't swap tokens.
 - **This is spec-driven.** See "Specs before code" below before adding a feature.
+- **Never push to main without asking.** A push to main automatically redeploys the 
+  site, so always prompt before `git push`.
+
 
 ## Structure
 
