@@ -60,7 +60,8 @@ While offline, the system must
   renaming, reordering, removing and picking saved places
 - show "Offline. Will save when you're back online." in place of the save
   status, or "Offline. Add a title so this can save." when there is no title
-- turn off Publish, Schedule, Cancel schedule, Move to drafts and Delete
+- turn off Save (saving is automatic), Publish, Schedule, Cancel schedule, Move
+  to drafts and Delete
 - turn off adding, removing and reordering photos and videos, and searching
   for places
 - warn before leaving the page, even with nothing unsaved, and keep the
