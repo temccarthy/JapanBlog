@@ -37,14 +37,17 @@ The tab still holds the old revision, so its next save would be refused.
   typed since goes with the save after that, made straight away.
 - Server, `lifecycle.save`: when the revision doesn't match, and this is a
   plain save, read the row. If its revision is exactly one ahead and its
-  title, body and `skipNotification` equal what was submitted, it is this
-  save, already stored. Carry on from there: write the locations again (the
-  first attempt may have stopped before them), revalidate, and return the
-  stored revision without raising it. Anything else is a conflict as now.
+  title, body, `skipNotification` and places equal what was submitted, it is
+  this save, already stored. Revalidate, and return the stored revision
+  without raising it. Anything else is a conflict as now. Places have to
+  match because another device may have changed only those. A first attempt
+  that died between storing the text and the places therefore reads as a
+  conflict, which is rare and loses nothing.
 
 The kept save lives in `save-sender.ts`. Whatever is submitted next (autosave,
 Save or Publish) sends it first, takes the revision that comes back, and then
-sends the newer text. While one is kept, the check for another device's
+sends the newer text. A Publish or Schedule held up by it for more than ten
+seconds is dropped and reported as failed, so it can't go out late. While one is kept, the check for another device's
 changes and reordering or removing photos wait, since either would mistake the
 stored save for someone else's.
 
@@ -91,7 +94,7 @@ browser's own time and is then retried as above.
 
 ## 6. Testing
 - Database test for section 3: a repeated save returns the stored revision
-  and raises nothing; a different body, or a revision two ahead, is refused.
+  and raises nothing; a different body, different places, or a revision two ahead, is refused.
 - `tests/e2e/offline-editing.spec.ts`, using `context.setOffline` and a route
   that drops one reply: the first three success criteria. The fourth is
   covered by `edit-conflicts.spec.ts`.

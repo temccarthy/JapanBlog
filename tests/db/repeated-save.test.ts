@@ -52,16 +52,6 @@ describe("a save sent twice", () => {
     expect(await storedPlaces(id)).toEqual(["Shimabara"]);
   });
 
-  it("writes the places the first attempt stopped short of", async () => {
-    const { id } = await draft();
-    await save(id, form({}, ["Shimabara"]));
-    await db.delete(postLocations).where(eq(postLocations.postId, id));
-
-    await save(id, form({}, ["Shimabara"]));
-
-    expect(await storedPlaces(id)).toEqual(["Shimabara"]);
-  });
-
   it("lets the tab carry on saving from the stored revision", async () => {
     const { id } = await draft();
     await save(id, form({}));
@@ -85,6 +75,15 @@ describe("a save that is not a repeat is refused", () => {
 
     expect((await save(id, form(changed))).conflict).toBe(true);
     expect(await stored(id)).toMatchObject({ title: "Ferry", body: "Written at sea.", revision: 1 });
+  });
+
+  it("the same text, but places changed on another device", async () => {
+    const { id } = await draft();
+    await save(id, form({}, ["Shimabara"]));
+
+    expect((await save(id, form({}, ["Nagasaki"]))).conflict).toBe(true);
+    expect((await save(id, form({}))).conflict).toBe(true);
+    expect(await storedPlaces(id)).toEqual(["Shimabara"]);
   });
 
   it("the same text, but two revisions behind", async () => {

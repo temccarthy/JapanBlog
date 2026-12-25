@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { getContentRevision } from "@/lib/actions/content";
+import { getContentRevision, saveOrPublishContent } from "@/lib/actions/content";
 import type { SaveContentState } from "@/lib/content-kind";
 import {
   editSessionReducer,
@@ -131,7 +131,9 @@ export function useEditSession({
     { title, body, locations, revision },
     initEditSession,
   );
-  const [send] = useState(() => createSaveSender(postId));
+  const [send] = useState(() =>
+    createSaveSender((formData) => saveOrPublishContent(postId, {}, formData)),
+  );
   const [actionState, formAction, pending] = useActionState(
     (_previous: SaveContentState, formData: FormData) => send(formData),
     initialActionState,

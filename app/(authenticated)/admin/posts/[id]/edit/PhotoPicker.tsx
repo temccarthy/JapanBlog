@@ -99,7 +99,7 @@ export default function PhotoPicker({
         type="button"
         onClick={handleOpen}
         disabled={offline}
-        className="text-sm font-bold text-brand hover:text-brand-dark transition-colors self-start disabled:opacity-50"
+        className="text-sm font-bold text-brand hover:text-brand-dark transition-colors self-start disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Pull from an existing post or gallery
       </button>

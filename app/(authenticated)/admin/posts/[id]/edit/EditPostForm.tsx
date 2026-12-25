@@ -100,7 +100,9 @@ export default function EditPostForm({
         ? "Offline. Add a title so this can save."
         : "Offline. Will save when you're back online."
     : unsent && !conflicted && !outOfDate
-      ? "Couldn't save. Trying again."
+      ? titleValue.trim() === ""
+        ? "Couldn't save. Add a title to try again."
+        : "Couldn't save. Trying again."
       : null;
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [linkPickerOpen, setLinkPickerOpen] = useState(false);

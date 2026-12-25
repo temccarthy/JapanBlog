@@ -233,7 +233,7 @@ export default function MediaManager({
                     type="button"
                     disabled={offline}
                     onClick={() => session.retry(job.jobId)}
-                    className="font-bold text-brand hover:text-brand-dark transition-colors disabled:opacity-50"
+                    className="font-bold text-brand hover:text-brand-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Retry
                   </button>
@@ -309,7 +309,7 @@ function SortableMediaTile({
         }}
         onPointerDown={(e) => e.stopPropagation()}
         aria-label={item.type === "video" ? "Delete video" : "Delete photo"}
-        className="absolute top-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-danger hover:text-danger-dark hover:bg-surface transition-colors disabled:opacity-50"
+        className="absolute top-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-danger hover:text-danger-dark hover:bg-surface transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <CloseIcon className="size-3.5" />
       </button>
