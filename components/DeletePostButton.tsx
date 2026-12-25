@@ -11,12 +11,14 @@ export default function DeletePostButton({
   postId,
   kind = "post",
   label,
-  className = "font-bold text-danger hover:text-danger-dark transition-colors",
+  className = "font-bold text-danger hover:text-danger-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
+  disabled,
 }: {
   postId: string;
   kind?: "post" | "gallery";
   label?: string;
   className?: string;
+  disabled?: boolean;
 }) {
   const noun = kind === "gallery" ? "gallery" : "post";
 
@@ -30,7 +32,7 @@ export default function DeletePostButton({
         }
       }}
     >
-      <button type="submit" className={className}>
+      <button type="submit" disabled={disabled} className={className}>
         {label ?? `Delete ${noun}`}
       </button>
     </form>

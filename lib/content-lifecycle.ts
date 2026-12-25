@@ -372,7 +372,7 @@ export async function save(id: string, formData: FormData): Promise<SaveContentS
     scheduleAt = parsed.at;
   }
 
-  const [updated] = await db
+  let [updated] = await db
     .update(posts)
     .set({
       title: trimmedTitle,
@@ -397,14 +397,36 @@ export async function save(id: string, formData: FormData): Promise<SaveContentS
   // written anywhere.
   if (!updated) {
     const [stillThere] = await db
-      .select({ id: posts.id, kind: posts.kind })
+      .select({
+        id: posts.id,
+        kind: posts.kind,
+        revision: posts.revision,
+        title: posts.title,
+        body: posts.body,
+        skipNotification: posts.skipNotification,
+      })
       .from(posts)
       .where(eq(posts.id, id));
-    if (stillThere) return conflictState(toContentKind(stillThere.kind));
-    return {
-      error:
-        "This draft no longer exists — it looks like it was cleaned up as empty. Start a new post to keep this content.",
-    };
+    if (!stillThere) {
+      return {
+        error:
+          "This draft no longer exists — it looks like it was cleaned up as empty. Start a new post to keep this content.",
+      };
+    }
+    // A save that got here but whose reply was lost is sent again by its tab,
+    // still with the old revision. One revision on, holding exactly what was
+    // submitted, it is that save, so carry on as if it had just been stored
+    // (026-offline-editing/plan.md §3). Never for Publish or Schedule, which
+    // the editor doesn't repeat.
+    const alreadyStored =
+      !publishing &&
+      !scheduling &&
+      stillThere.revision === expectedRevision + 1 &&
+      stillThere.title === trimmedTitle &&
+      stillThere.body === body &&
+      stillThere.skipNotification === skipNotification;
+    if (!alreadyStored) return conflictState(toContentKind(stillThere.kind));
+    updated = stillThere;
   }
   const kind = toContentKind(updated.kind);
 
@@ -412,16 +434,22 @@ export async function save(id: string, formData: FormData): Promise<SaveContentS
   // ordered list every time, so there's no partial-update case to guard
   // against (011-multiple-post-locations/plan.md §4). Runs as one
   // transaction so the post is never briefly location-less mid-save.
-  await rawSql.transaction([
-    rawSql`DELETE FROM post_locations WHERE post_id = ${id}`,
-    ...locations.map(
-      (location, index) =>
-        rawSql`
-          INSERT INTO post_locations (post_id, latitude, longitude, location_label, position)
-          VALUES (${id}, ${location.latitude}, ${location.longitude}, ${location.locationLabel}, ${index})
-        `,
-    ),
-  ]);
+  // The lock makes a repeated save wait for a first attempt that is still
+  // here: without it, neither would see the other's places to delete them.
+  await rawSql.transaction(
+    [
+      rawSql`SELECT id FROM posts WHERE id = ${id} FOR UPDATE`,
+      rawSql`DELETE FROM post_locations WHERE post_id = ${id}`,
+      ...locations.map(
+        (location, index) =>
+          rawSql`
+            INSERT INTO post_locations (post_id, latitude, longitude, location_label, position)
+            VALUES (${id}, ${location.latitude}, ${location.longitude}, ${location.locationLabel}, ${index})
+          `,
+      ),
+    ],
+    { isolationLevel: "ReadCommitted" },
+  );
 
   revalidateContentPaths(id, kind);
 

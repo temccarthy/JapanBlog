@@ -82,6 +82,7 @@ export default function ScheduleDialog({
   }
 
   function confirm() {
+    if (disabled) return;
     const value = inputRef.current?.value ?? "";
     const at = value ? new Date(value) : null;
     if (!at || Number.isNaN(at.getTime())) {
@@ -183,12 +184,13 @@ export default function ScheduleDialog({
             {scheduledAt && (
               <button
                 type="button"
+                disabled={disabled}
                 onClick={() => {
                   draftRef.current = null;
                   dialogRef.current?.close();
                   onCancelSchedule();
                 }}
-                className="mr-auto text-sm font-bold text-danger hover:underline"
+                className="mr-auto text-sm font-bold text-danger hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel schedule
               </button>
@@ -201,7 +203,7 @@ export default function ScheduleDialog({
             >
               Close
             </Button>
-            <Button type="button" size="sm" onClick={confirm}>
+            <Button type="button" size="sm" disabled={disabled} onClick={confirm}>
               {scheduledAt ? "Reschedule" : "Schedule"}
             </Button>
           </div>

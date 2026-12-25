@@ -7,7 +7,6 @@ import {
   getSavedLocations,
 } from "@/lib/posts";
 import { buttonClasses } from "@/components/Button";
-import DeletePostButton from "@/components/DeletePostButton";
 import { ChevronLeftIcon } from "@/components/icons";
 import { publicPath, toContentKind } from "@/lib/content-kind";
 import EditPostSync from "./EditPostSync";
@@ -68,10 +67,6 @@ export default async function EditPostPage({
         savedLocations={savedLocations}
         revision={post.revision}
       />
-
-      <div className="mt-8 pt-6 border-t border-line">
-        <DeletePostButton postId={post.id} kind={kind} />
-      </div>
     </main>
   );
 }

@@ -42,6 +42,12 @@ The tab still holds the old revision, so its next save would be refused.
   first attempt may have stopped before them), revalidate, and return the
   stored revision without raising it. Anything else is a conflict as now.
 
+The kept save lives in `save-sender.ts`. Whatever is submitted next (autosave,
+Save or Publish) sends it first, takes the revision that comes back, and then
+sends the newer text. While one is kept, the check for another device's
+changes and reordering or removing photos wait, since either would mistake the
+stored save for someone else's.
+
 Forcing `intent` to `save` is also what stops a failed Publish repeating. If
 that Publish did land, the save matches, and its revalidation brings the
 published state to the page.
@@ -68,12 +74,13 @@ browser's own time and is then retried as above.
 
 ## 5. Screen
 - `EditPostForm`: offline status text; Publish, Schedule, Cancel schedule and
-  Move to drafts disabled. The status sits in a truncating line, so check it
-  fits on a phone. Save while offline is disabled too, since saving is
-  automatic.
+  Move to drafts disabled. The status gets its own line above the buttons,
+  because beside them a phone cuts it short. Save while offline is disabled
+  too, since saving is automatic.
 - Delete on the edit page: disabled. `DeletePostButton` gets a `disabled`
-  prop. It is rendered outside the edit session, so check where the state
-  has to come from.
+  prop, and is rendered by `EditPostClient`, which has the edit session.
+- The map's code loads after the page. If the connection drops before then,
+  only the map section says it couldn't load.
 - `MediaManager`, `PhotoPicker`: add, add from a link, pull from a post,
   remove, drag and retry disabled.
 - `LocationPicker`: search disabled. Tapping the map still adds a place, to

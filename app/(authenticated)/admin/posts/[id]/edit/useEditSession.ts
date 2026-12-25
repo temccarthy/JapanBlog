@@ -10,10 +10,11 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { getContentRevision, saveOrPublishContent } from "@/lib/actions/content";
+import { getContentRevision } from "@/lib/actions/content";
 import type { SaveContentState } from "@/lib/content-kind";
 import {
   editSessionReducer,
+  hasUnsavedLocations,
   initEditSession,
   isConflicted,
   isDirty,
@@ -26,6 +27,8 @@ import type { MediaSync } from "@/lib/media-session";
 import { linkedCaptions as linkedCaptionsIn } from "@/lib/photo-link";
 import type { RecoverableDraft } from "@/lib/draft-backup";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
+import { createSaveSender } from "./save-sender";
+import { useConnection } from "./useConnection";
 import { useDraftBackup } from "./useDraftBackup";
 
 const initialActionState: SaveContentState = {};
@@ -44,10 +47,13 @@ const AUTOSAVE_INTERVAL_MS = 10_000;
 // no save from it ever finishes.
 const STALLED_AFTER_MS = 15_000;
 
+// What autosave saves. A change to places alone waits for the Save button.
+const needsAutosave = (state: EditSessionState) => isDirty(state) || state.unsent;
+
 export interface EditSession {
   state: EditSessionState;
-  // The last save/publish result, for its error message.
-  actionState: SaveContentState;
+  // Why the last save, publish or schedule didn't happen, if it didn't.
+  error: string | undefined;
   dirty: boolean;
   conflicted: boolean;
   // A save/publish is in flight (one action, one transition, both buttons).
@@ -55,7 +61,14 @@ export interface EditSession {
   // A media change (reorder/remove) is being written; Save/Publish/Schedule
   // stay off meanwhile so this tab's own save can't race it.
   mediaSyncing: boolean;
-  // A save or media change has been in flight too long to be trusted to finish.
+  // The site can't be reached. What needs it is turned off, and what's typed
+  // is saved once it's back.
+  offline: boolean;
+  // Finds out whether the site can be reached, going offline if not.
+  checkConnection: () => Promise<boolean>;
+  // Saves from this page can't be trusted to finish: one has been in flight
+  // too long, or the site was redeployed. Never while offline, when a reload
+  // would lose the editor.
   stalled: boolean;
   // Reloads the page, without the unsaved-changes warning: the writing is
   // kept on the device.
@@ -73,7 +86,6 @@ export interface EditSession {
   sendLocation: (event: LocationEvent) => void;
   insertPhotoLinkEdit: (value: string, undo: { value: string; cursor: number }) => void;
   undoPhotoLink: () => void;
-  submitSave: (opts: { requireDirty: boolean }) => void;
   // Returns whether a submission started.
   submitSchedule: (iso: string) => boolean;
   // The captions of the body's links to item N.
@@ -96,6 +108,8 @@ export function useEditSession({
   body,
   locations,
   revision,
+  publishedAt,
+  scheduledAt,
   uploading,
   onLoadLatest,
 }: {
@@ -104,6 +118,8 @@ export function useEditSession({
   body: string;
   locations: ParsedLocation[];
   revision: number;
+  publishedAt: Date | null;
+  scheduledAt: Date | null;
   // Photos are uploading (the media session's).
   uploading: boolean;
   // Asks EditPostSync to reload the latest version in place, once the server
@@ -115,10 +131,12 @@ export function useEditSession({
     { title, body, locations, revision },
     initEditSession,
   );
+  const [send] = useState(() => createSaveSender(postId));
   const [actionState, formAction, pending] = useActionState(
-    saveOrPublishContent.bind(null, postId),
+    (_previous: SaveContentState, formData: FormData) => send(formData),
     initialActionState,
   );
+  const { offline, check: checkConnection } = useConnection();
 
   // Folds each new save result into the session. React's documented "adjust
   // state during rendering" pattern, not an effect: an effect would leave one
@@ -127,10 +145,28 @@ export function useEditSession({
   // Guarded by comparing against the previous result so it only fires when
   // the action result actually changes.
   const [lastSeenResult, setLastSeenResult] = useState(actionState);
+  // A Publish or Schedule that got no reply. Kept apart from the result,
+  // which the autosaves that follow replace, until the author tries again or
+  // it turns out to have gone through.
+  const [lostRequest, setLostRequest] = useState<{ message: string; status: string } | null>(null);
+  const publishStatus = `${publishedAt?.getTime()}/${scheduledAt?.getTime()}`;
   if (actionState !== lastSeenResult) {
     setLastSeenResult(actionState);
     dispatch({ type: "saveSettled", result: actionState });
+    if (actionState.error) {
+      setLostRequest(
+        actionState.unreachable ? { message: actionState.error, status: publishStatus } : null,
+      );
+    }
   }
+  const error =
+    (actionState.unreachable ? undefined : actionState.error) ??
+    (lostRequest?.status === publishStatus ? lostRequest.message : undefined);
+
+  // Tells a lost connection from a site that has a problem.
+  useEffect(() => {
+    if (actionState.unreachable) void checkConnection();
+  }, [actionState, checkConnection]);
 
   const dirty = isDirty(state);
   const conflicted = isConflicted(state);
@@ -149,8 +185,9 @@ export function useEditSession({
 
   const [reloading, setReloading] = useState(false);
   useUnsavedChangesGuard(
-    dirty && !reloading ? "unsaved" : uploading ? "uploading" : null,
-    backup.forget,
+    offline ? "offline" : dirty && !reloading ? "unsaved" : uploading ? "uploading" : null,
+    // Leaving while offline isn't giving the writing up.
+    offline ? undefined : backup.forget,
   );
   function reload() {
     // With the text safely kept there is nothing to warn about. flushSync so
@@ -162,13 +199,19 @@ export function useEditSession({
   const [stalled, setStalled] = useState(false);
   const busy = pending || mediaSyncing;
   useEffect(() => {
-    if (!busy) return;
-    const timer = setTimeout(() => setStalled(true), STALLED_AFTER_MS);
+    if (!busy || offline) return;
+    let over = false;
+    // Some networks swallow requests instead of failing them, and then the
+    // editor is offline, not stuck.
+    const timer = setTimeout(async () => {
+      if ((await checkConnection()) && !over) setStalled(true);
+    }, STALLED_AFTER_MS);
     return () => {
+      over = true;
       clearTimeout(timer);
       setStalled(false);
     };
-  }, [busy]);
+  }, [busy, offline, checkConnection]);
 
   const formRef = useRef<HTMLFormElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -178,9 +221,9 @@ export function useEditSession({
   // so they aren't torn down and recreated every keystroke, and reading
   // through a ref at fire time always sees what's current instead of what
   // it was on mount. Same pattern as LocationPicker.tsx's listRef.
-  const latestRef = useRef({ state, pending, uploading });
+  const latestRef = useRef({ state, pending, uploading, offline });
   useEffect(() => {
-    latestRef.current = { state, pending, uploading };
+    latestRef.current = { state, pending, uploading, offline };
   });
 
   // Releases commitMediaChange calls waiting for an in-flight save. Declared
@@ -222,31 +265,32 @@ export function useEditSession({
     return new Promise((resolve) => idleWaitersRef.current.push(resolve));
   }
 
-  // Submits the form as a plain Save. Skipped with no title (the server
-  // rejects an empty one outright), while a save/publish or a media change
-  // is in flight, or while conflicted, so a second submission never stacks
-  // on top of one in progress.
+  // Whether anything can be submitted now: not while a save/publish or a media
+  // change is in flight, so a second submission never stacks on top of one in
+  // progress, and not while conflicted, offline or out of date.
+  const canSubmit = useCallback(() => {
+    const { state, pending, offline } = latestRef.current;
+    return !pending && !offline && !mediaBusy() && !isConflicted(state) && !state.outOfDate;
+  }, []);
+
+  // Submits the form as a plain Save, if `needed` says there's something to
+  // save. Skipped with no title: the server rejects an empty one outright.
+  // Returns whether a submission started.
   const submitSave = useCallback(
-    ({ requireDirty }: { requireDirty: boolean }) => {
-      const latest = latestRef.current;
-      if (
-        (requireDirty && !isDirty(latest.state)) ||
-        latest.state.current.title.trim() === "" ||
-        latest.pending ||
-        mediaBusy() ||
-        isConflicted(latest.state)
-      ) {
-        return;
-      }
+    (needed: (state: EditSessionState) => boolean): boolean => {
+      const { state } = latestRef.current;
       const form = formRef.current;
-      if (!form) return;
+      if (!form || !canSubmit() || !needed(state) || state.current.title.trim() === "") {
+        return false;
+      }
       const formData = new FormData(form);
       formData.set("intent", "save");
       startTransition(() => {
         formAction(formData);
       });
+      return true;
     },
-    [formAction],
+    [formAction, canSubmit],
   );
 
   // The schedule dialog's confirm. Submits the same form as Save and Publish
@@ -254,11 +298,8 @@ export function useEditSession({
   // is added here rather than as a form field so Save and autosave never
   // carry it.
   function submitSchedule(iso: string): boolean {
-    const latest = latestRef.current;
     const form = formRef.current;
-    if (!form || latest.pending || mediaBusy() || isConflicted(latest.state)) {
-      return false;
-    }
+    if (!form || !canSubmit()) return false;
     const formData = new FormData(form);
     formData.set("intent", "schedule");
     formData.set("scheduledAt", iso);
@@ -269,7 +310,7 @@ export function useEditSession({
   }
 
   useEffect(() => {
-    const interval = setInterval(() => submitSave({ requireDirty: true }), AUTOSAVE_INTERVAL_MS);
+    const interval = setInterval(() => submitSave(needsAutosave), AUTOSAVE_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [submitSave]);
 
@@ -282,9 +323,11 @@ export function useEditSession({
   // The check that runs once they finish decides then, so anything typed
   // during the wait gives the banner.
   const uploadedRef = useRef(false);
+  const checkFreshnessRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (uploading) {
       uploadedRef.current = true;
+      checkFreshnessRef.current = () => {};
       return;
     }
     let checking = false;
@@ -292,7 +335,9 @@ export function useEditSession({
     async function check() {
       if (document.visibilityState !== "visible" || checking) return;
       const before = latestRef.current;
-      if (before.pending || mediaBusy()) return;
+      // Offline, it would only hold up the save that comes first once back,
+      // and coming back brings its own check.
+      if (before.pending || before.offline || mediaBusy()) return;
 
       checking = true;
       let latest: number | null;
@@ -314,6 +359,7 @@ export function useEditSession({
       dispatch({ type: "freshnessChecked", latest, pending: latestRef.current.pending });
     }
 
+    checkFreshnessRef.current = check;
     if (uploadedRef.current) {
       uploadedRef.current = false;
       void check();
@@ -330,6 +376,21 @@ export function useEditSession({
       window.removeEventListener("pageshow", onPageShow);
     };
   }, [postId, uploading]);
+
+  // Back online: save everything at once, places too, which autosave leaves
+  // alone. With nothing to save, look for another device's changes instead. A
+  // save still in flight from before, or a media change, is waited for.
+  const wasOfflineRef = useRef(false);
+  useEffect(() => {
+    if (offline) {
+      wasOfflineRef.current = true;
+      return;
+    }
+    if (!wasOfflineRef.current || busy) return;
+    wasOfflineRef.current = false;
+    const saving = submitSave((state) => needsAutosave(state) || hasUnsavedLocations(state));
+    if (!saving) checkFreshnessRef.current();
+  }, [offline, busy, submitSave]);
 
   const { reloadTo } = state;
   useEffect(() => {
@@ -357,6 +418,11 @@ export function useEditSession({
     let ok = false;
     try {
       await waitForSaveIdle();
+      // A save that may have been stored has to be settled first, or the
+      // revision this change finds would look like another device's.
+      if (latestRef.current.state.unsent) {
+        throw new Error("Couldn't reach the site. Try again once your writing is saved.");
+      }
       change = await run();
       ok = true;
     } finally {
@@ -367,12 +433,14 @@ export function useEditSession({
 
   return {
     state,
-    actionState,
+    error,
     dirty,
     conflicted,
     pending,
     mediaSyncing,
-    stalled,
+    offline,
+    checkConnection,
+    stalled: !offline && (stalled || state.outOfDate),
     reload,
     recoverable: backup.offer,
     restoreDraft: backup.restore,
@@ -385,7 +453,6 @@ export function useEditSession({
     sendLocation,
     insertPhotoLinkEdit: (value, undo) => dispatch({ type: "photoLinkInserted", value, undo }),
     undoPhotoLink: () => dispatch({ type: "photoLinkUndone" }),
-    submitSave,
     submitSchedule,
     linkedCaptions: (mediaNumber) =>
       linkedCaptionsIn(textareaRef.current?.value ?? state.current.body, mediaNumber),

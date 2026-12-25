@@ -221,7 +221,7 @@ Vercel project `japan-blog`, Git-connected:
   security-critical paths, everything else verified manually.
 - **Specs before code.** `specs/NNN-feature-name/` holds `spec.md` (goals,
   scenarios, requirements), `plan.md`, `tasks.md`. `specs/001-japan-blog-mvp`
-  is the shipped v1. Most later specs (up to `025-local-test-database`)
+  is the shipped v1. Most later specs (up to `026-offline-editing`)
   are built too, but not all (`006-posting-reminders` has no code): check
   whether app code for a feature actually exists before assuming a
   spec has landed. **The visual redesign has shipped.** Read

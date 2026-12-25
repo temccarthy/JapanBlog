@@ -64,4 +64,10 @@ export interface SaveContentState {
   // Set when the save was refused because the row changed since this tab
   // loaded it. Nothing was written.
   conflict?: boolean;
+  // The next two come from the editor, never the server (026-offline-editing).
+  // No reply came back, so whether anything was stored is unknown. Can come
+  // with saved* fields, when an earlier save went through just before.
+  unreachable?: boolean;
+  // The site was redeployed, and this page's saves no longer reach it.
+  outOfDate?: boolean;
 }

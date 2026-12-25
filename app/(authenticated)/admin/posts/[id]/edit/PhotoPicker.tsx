@@ -33,6 +33,7 @@ interface PickerPost {
 export default function PhotoPicker({
   excludeId,
   attachedPhotoIds,
+  offline,
   onAttach,
 }: {
   // The post or gallery being edited, left out of the list so it can't pull
@@ -41,6 +42,7 @@ export default function PhotoPicker({
   // Photos already in the post or gallery being edited — shown as taken and
   // not selectable (attachExistingPhoto also guards this server-side).
   attachedPhotoIds: string[];
+  offline: boolean;
   // The media session's attachExisting, so an attach here waits its turn
   // behind every other change.
   onAttach: (photoId: string) => Promise<void>;
@@ -96,7 +98,8 @@ export default function PhotoPicker({
       <button
         type="button"
         onClick={handleOpen}
-        className="text-sm font-bold text-brand hover:text-brand-dark transition-colors self-start"
+        disabled={offline}
+        className="text-sm font-bold text-brand hover:text-brand-dark transition-colors self-start disabled:opacity-50"
       >
         Pull from an existing post or gallery
       </button>
@@ -176,7 +179,7 @@ export default function PhotoPicker({
       <Button
         type="button"
         size="sm"
-        disabled={selected.size === 0 || attaching}
+        disabled={offline || selected.size === 0 || attaching}
         onClick={handleAdd}
         className="self-start"
       >

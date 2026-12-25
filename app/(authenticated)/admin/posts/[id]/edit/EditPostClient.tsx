@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
+import DeletePostButton from "@/components/DeletePostButton";
 import EditPostForm, { type EditPostFormHandle } from "./EditPostForm";
 import MediaManager from "./MediaManager";
 import { useEditSession } from "./useEditSession";
@@ -13,7 +14,21 @@ import type { ParsedLocation } from "@/lib/location";
 // at module load, and this is the only way to keep it off the server
 // render from a Server Component ancestor (see LocationPicker.tsx's own
 // comment on why it's a static, not runtime-dynamic, import internally).
-const LocationPicker = dynamic(() => import("./LocationPicker"), { ssr: false });
+//
+// Losing the connection before it has loaded must not take the editor with
+// it (026-offline-editing). The places themselves still save with the form.
+const LocationPicker = dynamic(() => import("./LocationPicker").catch(() => PickerUnavailable), {
+  ssr: false,
+});
+
+function PickerUnavailable() {
+  return (
+    <p className="text-sm text-subtle">
+      The map couldn&apos;t load. To change places, reload this page once you&apos;re online and
+      your writing is saved.
+    </p>
+  );
+}
 
 // Wires the edit session (useEditSession: every typed field, the saved
 // baseline, conflicts, autosave, the freshness check) to the three things
@@ -77,6 +92,8 @@ export default function EditPostClient({
     body,
     locations: initialLocations,
     revision,
+    publishedAt,
+    scheduledAt,
     uploading: media.uploading,
     onLoadLatest,
   });
@@ -96,7 +113,11 @@ export default function EditPostClient({
         skipNotification={skipNotification}
         media={media.items}
         loadingLatest={loadingLatest}
-        onLoadLatest={() => onLoadLatest(null)}
+        // Loading the latest falls back to reloading the page, which offline
+        // would lose the editor.
+        onLoadLatest={async () => {
+          if (await session.checkConnection()) onLoadLatest(null);
+        }}
       />
 
       <div className="mt-8 pt-6 border-t border-line">
@@ -105,6 +126,7 @@ export default function EditPostClient({
           postId={postId}
           session={mediaSession}
           snapshot={media}
+          offline={session.offline}
           // A gallery shows no link warning.
           linkedCaptions={kind === "gallery" ? undefined : session.linkedCaptions}
           onLinkPhoto={
@@ -125,9 +147,14 @@ export default function EditPostClient({
             list={session.state.current.locations}
             onEvent={session.sendLocation}
             savedLocations={savedLocations}
+            offline={session.offline}
           />
         </div>
       )}
+
+      <div className="mt-8 pt-6 border-t border-line">
+        <DeletePostButton postId={postId} kind={kind} disabled={session.offline} />
+      </div>
     </>
   );
 }

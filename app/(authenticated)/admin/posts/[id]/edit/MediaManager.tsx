@@ -22,6 +22,7 @@ import VideoStill from "@/components/VideoStill";
 import ExternalImageBadge from "@/components/ExternalImageBadge";
 import FormError from "@/components/FormError";
 import Button from "@/components/Button";
+import { cn } from "@/lib/cn";
 import { CloseIcon, LinkIcon, PlusIcon } from "@/components/icons";
 import PhotoPicker from "./PhotoPicker";
 import type { MediaItem } from "@/lib/media";
@@ -39,12 +40,15 @@ export default function MediaManager({
   postId,
   session,
   snapshot: { items: media, jobs, error },
+  offline,
   onLinkPhoto,
   linkedCaptions,
 }: {
   postId: string;
   session: MediaSession;
   snapshot: MediaSnapshot;
+  // Everything here but linking a photo needs the site.
+  offline: boolean;
   // Reaches into EditPostForm's body textarea (a sibling, not an ancestor
   // of this component) to insert [selection](photo:N) — see
   // EditPostClient, which owns the ref this ultimately calls. Omitted
@@ -62,7 +66,7 @@ export default function MediaManager({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function handleAddLink() {
-    if (!linkUrl.trim()) return;
+    if (!linkUrl.trim() || offline) return;
     setAddingLink(true);
     setLinkError(null);
     try {
@@ -83,7 +87,7 @@ export default function MediaManager({
   );
 
   function handleDragEnd({ active, over }: DragEndEvent) {
-    if (over) session.move(String(active.id), String(over.id));
+    if (over && !offline) session.move(String(active.id), String(over.id));
   }
 
   // Removing a linked photo turns its body links into plain text (there's
@@ -127,6 +131,7 @@ export default function MediaManager({
                 key={item.id}
                 item={item}
                 number={index + 1}
+                locked={offline}
                 onDelete={() => handleDelete(item, index + 1)}
                 onLink={onLinkPhoto ? () => onLinkPhoto(index) : undefined}
               />
@@ -166,6 +171,7 @@ export default function MediaManager({
           type="button"
           variant="ghost"
           fullWidth
+          disabled={offline}
           onClick={() => fileInputRef.current?.click()}
         >
           <PlusIcon className="size-[18px]" />
@@ -180,6 +186,7 @@ export default function MediaManager({
             type="text"
             inputMode="url"
             value={linkUrl}
+            disabled={offline}
             onChange={(e) => {
               setLinkUrl(e.target.value);
               setLinkError(null);
@@ -192,12 +199,12 @@ export default function MediaManager({
             }}
             placeholder="Paste a YouTube or image link…"
             aria-label="YouTube or image link"
-            className="rounded-xl border-2 border-line px-4 py-2.5 w-full text-sm outline-none focus:border-brand"
+            className="rounded-xl border-2 border-line px-4 py-2.5 w-full text-sm outline-none focus:border-brand disabled:opacity-50"
           />
           <button
             type="button"
             onClick={() => void handleAddLink()}
-            disabled={addingLink || linkUrl.trim() === ""}
+            disabled={offline || addingLink || linkUrl.trim() === ""}
             className="shrink-0 rounded-full bg-brand-tint text-brand-dark font-bold text-sm px-4 py-2.5 disabled:opacity-50"
           >
             {addingLink ? "Adding…" : "Add"}
@@ -208,6 +215,7 @@ export default function MediaManager({
 
       <PhotoPicker
         excludeId={postId}
+        offline={offline}
         attachedPhotoIds={media.flatMap((m) => (m.type === "photo" ? [m.photoId] : []))}
         onAttach={session.attachExisting}
       />
@@ -223,8 +231,9 @@ export default function MediaManager({
                   <span className="text-danger">{job.error}</span>
                   <button
                     type="button"
+                    disabled={offline}
                     onClick={() => session.retry(job.jobId)}
-                    className="font-bold text-brand hover:text-brand-dark transition-colors"
+                    className="font-bold text-brand hover:text-brand-dark transition-colors disabled:opacity-50"
                   >
                     Retry
                   </button>
@@ -241,16 +250,20 @@ export default function MediaManager({
 function SortableMediaTile({
   item,
   number,
+  locked,
   onDelete,
   onLink,
 }: {
   item: MediaItem;
   number: number;
+  // Can't be moved or removed for now.
+  locked: boolean;
   onDelete: () => void;
   onLink?: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
+    disabled: locked,
   });
 
   return (
@@ -263,7 +276,10 @@ function SortableMediaTile({
       }}
       {...attributes}
       {...listeners}
-      className="relative aspect-square rounded-xl overflow-hidden border border-line touch-none cursor-grab active:cursor-grabbing"
+      className={cn(
+        "relative aspect-square rounded-xl overflow-hidden border border-line",
+        !locked && "touch-none cursor-grab active:cursor-grabbing",
+      )}
     >
       {item.type === "photo" ? (
         <>
@@ -286,13 +302,14 @@ function SortableMediaTile({
       </span>
       <button
         type="button"
+        disabled={locked}
         onClick={(e) => {
           e.stopPropagation();
           onDelete();
         }}
         onPointerDown={(e) => e.stopPropagation()}
         aria-label={item.type === "video" ? "Delete video" : "Delete photo"}
-        className="absolute top-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-danger hover:text-danger-dark hover:bg-surface transition-colors"
+        className="absolute top-1 right-1 flex items-center justify-center size-6 rounded-full bg-white/90 text-danger hover:text-danger-dark hover:bg-surface transition-colors disabled:opacity-50"
       >
         <CloseIcon className="size-3.5" />
       </button>

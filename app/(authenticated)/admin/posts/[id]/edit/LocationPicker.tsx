@@ -71,10 +71,13 @@ export default function LocationPicker({
   list,
   onEvent,
   savedLocations,
+  offline,
 }: {
   list: LocationList;
   onEvent: (event: LocationEvent) => void;
   savedLocations: ParsedLocation[];
+  // No searching. Tapping the map still adds a place, named by hand.
+  offline: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -327,13 +330,14 @@ export default function LocationPicker({
         <input
           type="text"
           value={searchInput}
+          disabled={offline}
           onChange={(e) => setSearchInput(e.target.value)}
           onFocus={() => searchResults.length > 0 && setSearchOpen(true)}
-          placeholder="Search for a place…"
+          placeholder={offline ? "No search offline" : "Search for a place…"}
           // text-base, not text-sm, below md — iOS Safari auto-zooms the
           // page when focusing an input under 16px (same reasoning as
           // EditPostForm.tsx's body textarea).
-          className="w-full rounded-xl border-2 border-line pl-9 pr-9 py-2.5 text-base md:text-sm outline-none focus:border-brand"
+          className="w-full rounded-xl border-2 border-line pl-9 pr-9 py-2.5 text-base md:text-sm outline-none focus:border-brand disabled:opacity-50"
         />
         {searchInput && (
           <button
@@ -411,7 +415,9 @@ export default function LocationPicker({
       <p className="text-xs text-subtle">
         {selectedId !== null
           ? "Tap the map to move the selected location, or drag its pin."
-          : "Tap the map to add a location, or search for a place above."}
+          : offline
+            ? "Tap the map to add a location, then type its name."
+            : "Tap the map to add a location, or search for a place above."}
       </p>
 
       <span className="text-sm font-bold text-subtle">Locations</span>

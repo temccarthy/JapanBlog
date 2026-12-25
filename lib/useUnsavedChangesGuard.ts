@@ -2,11 +2,13 @@
 
 import { useEffect } from "react";
 
-export type LeaveReason = "unsaved" | "uploading";
+export type LeaveReason = "unsaved" | "uploading" | "offline";
 
 const CONFIRM_MESSAGES: Record<LeaveReason, string> = {
   unsaved: "You have unsaved changes. Leave without saving?",
   uploading: "Photos are still uploading. Leave anyway?",
+  offline:
+    "You're offline, so you can't come back to this page until you have a connection. Leave anyway?",
 };
 
 // Elements matching this are exempt from the generic warning below —
@@ -16,8 +18,8 @@ const CONFIRM_MESSAGES: Record<LeaveReason, string> = {
 // (e.g. deleting the post entirely).
 const SKIP_SELECTOR = "[data-skip-unsaved-guard]";
 
-// Warns before losing typed-but-unsaved content or running uploads, whichever
-// `reason` says; null means there's nothing to lose. Three exit paths, three
+// Warns before losing typed-but-unsaved content, running uploads or (offline)
+// the page itself, whichever `reason` says; null means there's nothing to lose. Three exit paths, three
 // mechanisms — none of them redundant:
 //   - beforeunload: a real page unload (tab close, refresh, typed URL).
 //   - a capturing click listener: Next's client-side <Link> navigation,

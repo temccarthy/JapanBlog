@@ -64,12 +64,13 @@ export default function EditPostForm({
   const keyboardLikelyOpen = useKeyboardLikelyOpen();
 
   const {
-    state: { current, baseline, undo, conflict },
-    actionState: state,
+    state: { current, baseline, undo, conflict, unsent, outOfDate },
+    error,
     dirty,
     conflicted,
     pending,
     mediaSyncing,
+    offline,
     stalled,
     recoverable,
     formRef,
@@ -83,6 +84,24 @@ export default function EditPostForm({
   // pending is shared across both buttons (one action, one transition); this
   // tracks which one was clicked so only that button's label changes.
   const [pendingIntent, setPendingIntent] = useState<"save" | "publish" | "schedule" | null>(null);
+  // Reset once it settles, so a later autosave doesn't light up the button
+  // clicked before it.
+  const [wasPending, setWasPending] = useState(pending);
+  if (pending !== wasPending) {
+    setWasPending(pending);
+    if (!pending) setPendingIntent(null);
+  }
+  const cannotSubmit = pending || conflicted || mediaSyncing || offline || outOfDate;
+  // Shown on its own line: beside the buttons, a phone cuts it short.
+  const notice = offline
+    ? conflicted
+      ? "Offline."
+      : titleValue.trim() === ""
+        ? "Offline. Add a title so this can save."
+        : "Offline. Will save when you're back online."
+    : unsent && !conflicted && !outOfDate
+      ? "Couldn't save. Trying again."
+      : null;
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [linkPickerOpen, setLinkPickerOpen] = useState(false);
 
@@ -179,7 +198,22 @@ export default function EditPostForm({
     // (clicking Publish always saves whatever's currently typed) and
     // share one error/pending state. data-skip-unsaved-guard: submitting
     // this exact form is how "unsaved changes" get saved, not lost.
-    <form ref={formRef} action={formAction} data-skip-unsaved-guard className="flex flex-col gap-4">
+    <form
+      ref={formRef}
+      action={formAction}
+      // Submitted by hand rather than through `action`, which React follows
+      // with a form reset. After a save that failed, that would undo the
+      // "Don't notify" box. Move to drafts has its own action.
+      onSubmit={(e) => {
+        const { submitter } = e.nativeEvent as SubmitEvent;
+        if (submitter?.getAttribute("name") !== "intent") return;
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget, submitter);
+        startTransition(() => formAction(formData));
+      }}
+      data-skip-unsaved-guard
+      className="flex flex-col gap-4"
+    >
       {recoverable && (
         <div
           role="status"
@@ -433,7 +467,7 @@ export default function EditPostForm({
                 <Button
                   type="button"
                   size="sm"
-                  disabled={loadingLatest}
+                  disabled={loadingLatest || offline}
                   onClick={loadLatest}
                 >
                   {loadingLatest ? "Loading…" : "Load latest version"}
@@ -441,11 +475,16 @@ export default function EditPostForm({
               </div>
             </div>
           ) : (
-            <FormError message={state.error} />
+            <FormError message={error} />
           )}
           {scheduledAt && !isPublished && (
             <p className="text-sm font-semibold text-subtle">
               <ScheduledLabel scheduledAt={scheduledAt} />
+            </p>
+          )}
+          {notice && (
+            <p role="status" className="text-xs text-subtle font-semibold">
+              {notice}
             </p>
           )}
           <div className="flex items-center gap-2">
@@ -454,11 +493,13 @@ export default function EditPostForm({
                 autosave interval, so the author has some indication their
                 typing is being captured even if they never touch Save. */}
             <span className="flex-1 min-w-0 truncate text-xs text-subtle font-semibold">
-              {pending && pendingIntent === null
-                ? "Saving…"
-                : !dirty && titleValue.trim() !== ""
-                  ? "All changes saved"
-                  : ""}
+              {notice
+                ? ""
+                : pending && pendingIntent === null
+                  ? "Saving…"
+                  : !dirty && titleValue.trim() !== ""
+                    ? "All changes saved"
+                    : ""}
             </span>
             {isPublished && (
               <span className="hidden sm:inline text-sm text-subtle font-semibold">
@@ -473,7 +514,7 @@ export default function EditPostForm({
               value="save"
               variant="ghost"
               size="sm"
-              disabled={pending || conflicted || mediaSyncing}
+              disabled={cannotSubmit}
               onClick={() => setPendingIntent("save")}
             >
               {pending && pendingIntent === "save" ? "Saving…" : "Save"}
@@ -485,14 +526,14 @@ export default function EditPostForm({
                   name="intent"
                   value="publish"
                   className={splitMainClass}
-                  disabled={pending || conflicted || mediaSyncing}
+                  disabled={cannotSubmit}
                   onClick={() => setPendingIntent("publish")}
                 >
                   {pending && pendingIntent === "publish" ? "Publishing…" : "Publish"}
                 </button>
                 <ScheduleDialog
                   scheduledAt={scheduledAt}
-                  disabled={pending || conflicted || mediaSyncing || titleValue.trim() === ""}
+                  disabled={cannotSubmit || titleValue.trim() === ""}
                   onSchedule={submitSchedule}
                   onCancelSchedule={() =>
                     startTransition(async () => {
@@ -507,7 +548,7 @@ export default function EditPostForm({
                 <button
                   type="submit"
                   role="menuitem"
-                  disabled={pending}
+                  disabled={pending || offline}
                   formAction={unpublish}
                   onClick={(e) => {
                     if (

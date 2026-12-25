@@ -130,6 +130,54 @@ describe("saveSettled", () => {
   });
 });
 
+describe("a save that got no reply", () => {
+  const unreachable: EditSessionEvent = { type: "saveSettled", result: { unreachable: true } };
+  const typed = run(start(), { type: "bodyTyped", value: "Written at sea" });
+
+  it("leaves the text unsaved, so it is tried again", () => {
+    const s = run(typed, unreachable);
+    expect(s.unsent).toBe(true);
+    expect(isDirty(s)).toBe(true);
+    expect(isConflicted(s)).toBe(false);
+    expect(s.baseline).toEqual(start().baseline);
+  });
+
+  it("is over once a save gets through", () => {
+    const s = run(typed, unreachable, {
+      type: "saveSettled",
+      result: { savedTitle: "Hello", savedBody: "Written at sea", savedRevision: 4 },
+    });
+    expect(s.unsent).toBe(false);
+    expect(isDirty(s)).toBe(false);
+  });
+
+  it("keeps what did get through when only the newer text failed", () => {
+    const s = run(typed, unreachable, { type: "bodyTyped", value: "Landed" }, {
+      type: "saveSettled",
+      result: {
+        savedTitle: "Hello",
+        savedBody: "Written at sea",
+        savedRevision: 4,
+        unreachable: true,
+      },
+    });
+    expect(s.baseline.revision).toBe(4);
+    expect(s.unsent).toBe(true);
+    expect(isDirty(s)).toBe(true);
+  });
+
+  it("does not take its own stored save for another device's", () => {
+    const s = run(typed, unreachable);
+    expect(run(s, { type: "freshnessChecked", latest: 4, pending: false })).toEqual(s);
+  });
+
+  it("knows a page that can never save again", () => {
+    const s = run(typed, { type: "saveSettled", result: { outOfDate: true } });
+    expect(s.outOfDate).toBe(true);
+    expect(isDirty(s)).toBe(true);
+  });
+});
+
 describe("freshnessChecked", () => {
   const check = (s: EditSessionState, latest: number, pending = false) =>
     run(s, { type: "freshnessChecked", latest, pending });

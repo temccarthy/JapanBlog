@@ -29,6 +29,11 @@ export interface EditSessionState {
   mediaOps: number;
   // The freshness check decided to reload in place, up to this revision.
   reloadTo: number | null;
+  // The last save got no reply (026-offline-editing). It may or may not have
+  // been stored; the hook keeps it and sends it again.
+  unsent: boolean;
+  // The site was redeployed and no save from this page can succeed any more.
+  outOfDate: boolean;
 }
 
 export type EditSessionEvent =
@@ -73,6 +78,8 @@ export function initEditSession(init: {
     undo: null,
     mediaOps: 0,
     reloadTo: null,
+    unsent: false,
+    outOfDate: false,
   };
 }
 
@@ -171,8 +178,14 @@ export function editSessionReducer(
         return {
           ...state,
           conflict: { kind: "refused", message: result.error ?? "" },
+          unsent: false,
         };
       }
+      const settled: EditSessionState = {
+        ...state,
+        unsent: result.unreachable === true,
+        outOfDate: state.outOfDate || result.outOfDate === true,
+      };
       // The last-saved baseline, sourced from the action's own result — but
       // only advanced forward when a submission actually wrote something
       // (savedTitle is only ever set on success). A later submission that
@@ -181,10 +194,10 @@ export function editSessionReducer(
       // values in that case, instead of holding onto the last real
       // baseline, would silently forget an earlier successful save and could
       // produce a wrong dirty reading afterward.
-      if (result.savedTitle === undefined) return state;
+      if (result.savedTitle === undefined) return settled;
       const { savedLocations, savedLocationIds } = result;
       return {
-        ...state,
+        ...settled,
         current:
           savedLocations && savedLocationIds
             ? {
@@ -247,8 +260,9 @@ export function editSessionReducer(
 
     case "freshnessChecked": {
       // A save or media change of this tab's own in flight (or just
-      // finished) would otherwise look like another device's.
-      if (event.pending || state.mediaOps > 0) return state;
+      // finished) would otherwise look like another device's. So would one
+      // that was stored but whose reply was lost.
+      if (event.pending || state.mediaOps > 0 || state.unsent) return state;
       if (event.latest <= state.baseline.revision) return state;
       // Unsaved changes: the conflict banner, never a silent replace.
       if (isDirty(state) || hasUnsavedLocations(state)) return withNewerConflict(state);
