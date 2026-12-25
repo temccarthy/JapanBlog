@@ -77,8 +77,8 @@ browser's own time and is then retried as above.
 
 ## 5. Screen
 - `EditPostForm`: offline status text; Publish, Schedule, Cancel schedule and
-  Move to drafts disabled. The status gets its own line above the buttons,
-  because beside them a phone cuts it short. Save while offline is disabled
+  Move to drafts disabled. The status wraps to two lines beside the
+  buttons on a phone, so the bar keeps its height. Save while offline is disabled
   too, since saving is automatic.
 - Delete on the edit page: disabled. `DeletePostButton` gets a `disabled`
   prop, and is rendered by `EditPostClient`, which has the edit session.

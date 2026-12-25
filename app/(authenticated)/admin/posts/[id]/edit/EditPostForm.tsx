@@ -92,7 +92,8 @@ export default function EditPostForm({
     if (!pending) setPendingIntent(null);
   }
   const cannotSubmit = pending || conflicted || mediaSyncing || offline || outOfDate;
-  // Shown on its own line: beside the buttons, a phone cuts it short.
+  // Takes the place of the save status. Two lines on a phone, which still fit
+  // beside the buttons, so the bar never changes height.
   const notice = offline
     ? conflicted
       ? "Offline."
@@ -484,19 +485,20 @@ export default function EditPostForm({
               <ScheduledLabel scheduledAt={scheduledAt} />
             </p>
           )}
-          {notice && (
-            <p role="status" className="text-xs text-subtle font-semibold">
-              {notice}
-            </p>
-          )}
           <div className="flex items-center gap-2">
             {/* Distinct from the button labels (which only reflect a click
                 on that specific button): this reflects the background
                 autosave interval, so the author has some indication their
                 typing is being captured even if they never touch Save. */}
-            <span className="flex-1 min-w-0 truncate text-xs text-subtle font-semibold">
+            <span
+              role="status"
+              className={cn(
+                "flex-1 min-w-0 text-xs text-subtle font-semibold",
+                notice ? "line-clamp-2 leading-tight" : "truncate",
+              )}
+            >
               {notice
-                ? ""
+                ? notice
                 : pending && pendingIntent === null
                   ? "Saving…"
                   : !dirty && titleValue.trim() !== ""
